@@ -155,7 +155,6 @@
 
 	var/old_direct = mob.dir
 	var/turf/pre_move_turf = get_turf(mob)
-	L.shadow_defer_client_move = TRUE
 
 	. = ..()
 

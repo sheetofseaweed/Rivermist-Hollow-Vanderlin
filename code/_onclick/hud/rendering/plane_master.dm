@@ -435,11 +435,33 @@
 	appearance_flags = PLANE_MASTER
 	render_relay_plane = null
 
+/atom/movable/screen/raw_shadow_fill
+	name = "shadow backdrop"
+	icon = 'icons/effects/shadow_geom.dmi'
+	icon_state = "triangle"
+	screen_loc = "CENTER"
+	plane = RAW_WALL_SHADOW_PLANE
+	color = "#ffffff"
+	alpha = 255
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	appearance_flags = NO_CLIENT_COLOR | RESET_COLOR
+
+/obj/effect/shadow_anchor
+	name = ""
+	icon = 'icons/effects/shadow_geom.dmi'
+	icon_state = "triangle"
+	plane = RAW_WALL_SHADOW_PLANE
+	alpha = 1
+	density = FALSE
+	anchored = TRUE
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	animate_movement = NO_STEPS
+	appearance_flags = NO_CLIENT_COLOR | RESET_COLOR | RESET_TRANSFORM
+
 /atom/movable/screen/plane_master/dynamic_wall_shadows/Initialize(mapload)
 	. = ..()
-	add_filter("raw_shadows", 1, list("type" = "layer", "render_source" = RAW_WALL_SHADOW_TARGET))
-	add_filter("cutout_mask", 2, alpha_mask_filter(render_source = SHADOW_CUTOUT_TARGET, flags = MASK_INVERSE))
-	add_filter("shadow_blur", 3, gauss_blur_filter(size = 1))
+	add_filter("cutout_mask", 1, alpha_mask_filter(render_source = SHADOW_CUTOUT_TARGET, flags = MASK_INVERSE))
+	add_filter("shadow_blur", 2, gauss_blur_filter(size = 1))
 
 /atom/movable/screen/plane_master/floor/backdrop(mob/mymob)
 	. = ..()

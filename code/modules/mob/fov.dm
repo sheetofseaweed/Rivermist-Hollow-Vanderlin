@@ -1,23 +1,52 @@
 #define SHADOW_IMAGE_POOL_SIZE 140
 #define SHADOW_OPACITY         255
 GLOBAL_LIST_EMPTY(fov_cutout_objects)
+GLOBAL_LIST_EMPTY(fov_cutout_by_id)
 GLOBAL_VAR_INIT(fov_box_uid, 0)
 
 /client
 	var/list/image/shadow_images_pool = list()
 	var/list/image/active_shadows = list()
+	var/list/image/active_cutouts = list()
+	var/list/image/shadow_backdrop_images = list()
+	var/list/atom/movable/screen/plane_master/shadow_target_planes = list()
+	var/obj/effect/shadow_anchor/shadow_anchor = null
+	var/shadow_backdrop_toggle = FALSE
+	var/shadow_prof_last_tri_count = 0
 
 /client/proc/init_shadow_pool()
+	if(!shadow_anchor || QDELETED(shadow_anchor))
+		shadow_anchor = new /obj/effect/shadow_anchor(null)
+	if(!shadow_backdrop_images.len)
+		var/image/B1 = image('icons/effects/shadow_geom.dmi', icon_state = "triangle")
+		B1.plane = DYNAMIC_WALL_SHADOW_PLANE
+		B1.color = "#ffffff"
+		B1.alpha = SHADOW_OPACITY
+		B1.appearance_flags = NO_CLIENT_COLOR | RESET_COLOR | RESET_TRANSFORM | RESET_ALPHA
+		B1.transform = matrix(50, 0, -2, 0, 50, -2)
+
+		var/image/B2 = image('icons/effects/shadow_geom.dmi', icon_state = "triangle")
+		B2.plane = DYNAMIC_WALL_SHADOW_PLANE
+		B2.color = "#ffffff"
+		B2.alpha = SHADOW_OPACITY
+		B2.appearance_flags = NO_CLIENT_COLOR | RESET_COLOR | RESET_TRANSFORM | RESET_ALPHA
+		B2.transform = matrix(-50, 0, 2, 0, -50, 2)
+
+		shadow_backdrop_images += B1
+		shadow_backdrop_images += B2
+		images += B1
+		images += B2
+
 	if(shadow_images_pool.len || active_shadows.len)
 		return
 
 	for(var/i in 1 to SHADOW_IMAGE_POOL_SIZE)
 		var/image/I = image('icons/effects/shadow_geom.dmi', icon_state = "triangle")
-		I.plane = RAW_WALL_SHADOW_PLANE
+		I.plane = SHADOW_CUTOUT_PLANE
 		I.blend_mode = BLEND_ADD
 		I.color = "#ffffff"
 		I.alpha = SHADOW_OPACITY
-		I.appearance_flags = NO_CLIENT_COLOR | RESET_COLOR
+		I.appearance_flags = NO_CLIENT_COLOR | RESET_COLOR | RESET_TRANSFORM | RESET_ALPHA
 		shadow_images_pool += I
 		images += I
 
@@ -28,13 +57,59 @@ GLOBAL_VAR_INIT(fov_box_uid, 0)
 		return I
 
 	var/image/I = image('icons/effects/shadow_geom.dmi', icon_state = "triangle")
-	I.plane = RAW_WALL_SHADOW_PLANE
+	I.plane = SHADOW_CUTOUT_PLANE
 	I.blend_mode = BLEND_ADD
 	I.color = "#ffffff"
 	I.alpha = SHADOW_OPACITY
-	I.appearance_flags = NO_CLIENT_COLOR | RESET_COLOR
+	I.appearance_flags = NO_CLIENT_COLOR | RESET_COLOR | RESET_TRANSFORM | RESET_ALPHA
 	images += I
 	return I
+
+/client/proc/trim_unused_shadows(active_count)
+	var/cur_len = active_shadows.len
+	if(cur_len <= active_count)
+		return
+	for(var/i = cur_len; i > active_count; i--)
+		var/image/I = active_shadows[i]
+		if(I)
+			I.loc = null
+			shadow_images_pool += I
+	active_shadows.len = active_count
+
+/client/proc/clear_unused_cutouts(list/keep_ids)
+	if(!active_cutouts.len)
+		return
+	var/list/to_remove = list()
+	for(var/str_id in active_cutouts)
+		if(!keep_ids || !keep_ids[str_id])
+			var/image/C = active_cutouts[str_id]
+			if(C)
+				images -= C
+			to_remove += str_id
+	if(to_remove.len)
+		active_cutouts -= to_remove
+
+/client/proc/set_shadow_backdrop_loc(atom/target)
+	shadow_backdrop_toggle = !shadow_backdrop_toggle
+	var/off_x = shadow_backdrop_toggle ? -2 : -3
+	var/is_first = TRUE
+	for(var/image/B in shadow_backdrop_images)
+		if(B.loc != target)
+			B.loc = target
+		if(is_first)
+			is_first = FALSE
+			if(target)
+				B.transform = matrix(50, 0, off_x, 0, 50, -2)
+
+/client/proc/refresh_shadow_target_planes()
+	if(!shadow_target_planes.len)
+		for(var/atom/movable/screen/plane_master/PM in screen)
+			if(istype(PM, /atom/movable/screen/plane_master/floor) || istype(PM, /atom/movable/screen/plane_master/game_world))
+				shadow_target_planes += PM
+
+	var/target_alpha = shadow_backdrop_toggle ? 255 : 254
+	for(var/atom/movable/screen/plane_master/PM in shadow_target_planes)
+		PM.alpha = target_alpha
 
 /client/proc/clear_unused_shadows(list/used_keys)
 	var/list/keys_to_remove = list()
@@ -51,7 +126,11 @@ GLOBAL_VAR_INIT(fov_box_uid, 0)
 		active_shadows -= keys_to_remove
 
 /client/proc/clear_all_shadows()
-	clear_unused_shadows(null)
+	trim_unused_shadows(0)
+	clear_unused_cutouts(null)
+	set_shadow_backdrop_loc(null)
+	if(shadow_anchor)
+		shadow_anchor.loc = null
 
 /client/proc/init_shadow_images()
 	init_shadow_pool()
@@ -60,35 +139,63 @@ GLOBAL_VAR_INIT(fov_box_uid, 0)
 	clear_unused_shadows(null)
 
 /client/proc/destroy_shadow_pool()
-	for(var/key in active_shadows)
-		var/image/I = active_shadows[key]
+	for(var/image/I in active_shadows)
 		if(I)
 			images -= I
-
 	for(var/image/I in shadow_images_pool)
 		if(I)
 			images -= I
-
+	for(var/str_id in active_cutouts)
+		var/image/C = active_cutouts[str_id]
+		if(C)
+			images -= C
+	for(var/image/B in shadow_backdrop_images)
+		if(B)
+			images -= B
+	if(shadow_anchor)
+		qdel(shadow_anchor)
+		shadow_anchor = null
 	active_shadows.Cut()
 	shadow_images_pool.Cut()
+	active_cutouts.Cut()
+	shadow_backdrop_images.Cut()
+	shadow_target_planes.Cut()
+
+/mob/living/proc/schedule_shadow_settle(this_id)
+	set waitfor = FALSE
+	sleep(world.tick_lag * 2)
+	if(QDELETED(src) || !client || !GLOB.shadows_enabled || this_id != shadow_glide_id)
+		return
+	var/turf/T = get_turf(src)
+	var/obj/effect/shadow_anchor/anchor = client.shadow_anchor
+	if(!T || !anchor)
+		return
+	if(anchor.loc != T)
+		anchor.loc = T
+	anchor.setDir(turn(anchor.dir, 90))
+	client.set_shadow_backdrop_loc(anchor)
+	client.refresh_shadow_target_planes()
 
 /mob/living
 	var/shadow_glide_id = 0
 	var/shadow_curr_px = null
 	var/shadow_curr_py = null
+	var/shadow_last_calc_px = null
+	var/shadow_last_calc_py = null
+	var/shadow_last_calc_z = null
+	var/shadow_last_calc_radius = null
 	var/turf/last_shadow_turf
 	var/is_looking_afar = FALSE
 	var/shadow_glide_time = 0
 	var/shadow_defer_client_move = FALSE
 	var/shadow_gliding = FALSE
 
-/mob/living/proc/update_dynamic_shadows(custom_px = null, custom_py = null, custom_radius = null, custom_glide = 0)
+/mob/living/proc/update_dynamic_shadows(custom_px = null, custom_py = null, custom_radius = null, custom_glide = 0, force = TRUE)
 	if(!client)
 		return
 
 	if(!GLOB.shadows_enabled)
-		if(client.active_shadows.len)
-			client.clear_unused_shadows(null)
+		client.clear_all_shadows()
 		return
 
 	var/bench = GLOB.shadow_profiling_enabled
@@ -122,10 +229,27 @@ GLOBAL_VAR_INIT(fov_box_uid, 0)
 	var/my_z = my_turf.z
 	var/radius = custom_radius ? custom_radius : (is_looking_afar ? 18 : 8)
 
+	if(!force && GLOB.shadow_matrix_threshold > 0 && shadow_last_calc_z == my_z && shadow_last_calc_radius == radius && shadow_last_calc_px != null)
+		var/dx_px = (px - shadow_last_calc_px) * 32.0
+		var/dy_px = (py - shadow_last_calc_py) * 32.0
+		if((dx_px * dx_px + dy_px * dy_px) < GLOB.shadow_matrix_threshold)
+			return
+
+	shadow_last_calc_px = px
+	shadow_last_calc_py = py
+	shadow_last_calc_z = my_z
+	shadow_last_calc_radius = radius
+
+	var/obj/effect/shadow_anchor/anchor = client.shadow_anchor
+	if(anchor.loc != my_turf)
+		anchor.loc = my_turf
+
+	client.set_shadow_backdrop_loc(anchor)
+
 	var/t_rust = 0
 	if(bench) t_rust = TICK_USAGE_REAL
 
-	var/list/quad_data = call_ext(SHADOWCAST_LIB, "byond:calculate_shadows_step")(px, py, px, py, my_z, radius, 1)
+	var/list/quad_data = call_ext(SHADOWCAST_LIB, "byond:calculate_shadows_step")(my_turf.x, my_turf.y, px, py, my_z, radius, 1)
 
 	if(bench)
 		var/d = TICK_USAGE_REAL - t_rust
@@ -135,39 +259,69 @@ GLOBAL_VAR_INIT(fov_box_uid, 0)
 	var/t_matrices = 0
 	if(bench) t_matrices = TICK_USAGE_REAL
 
-	var/list/used_keys_this_frame = list()
+	var/tri_idx = 0
 
 	if(quad_data && islist(quad_data))
 		var/total_len = quad_data.len
-		var/last_ax = -1
-		var/last_ay = -1
-		var/turf/cached_turf = null
+		var/active_len = client.active_shadows.len
+		var/max_tiles = radius * 1.48 + 1.0
 
 		for(var/i = 1; i + 8 <= total_len; i += 9)
-			var/key = num2text(quad_data[i + 8], 12)
-			used_keys_this_frame[key] = TRUE
-
-			var/ax = quad_data[i]
-			var/ay = quad_data[i + 1]
-			if(ax != last_ax || ay != last_ay)
-				cached_turf = locate(ax, ay, my_z)
-				last_ax = ax
-				last_ay = ay
-
-			var/image/I = client.active_shadows[key]
-			if(!I)
+			if(quad_data[i + 8] == 999999)
+				if(bench)
+					GLOB.shadow_prof_anomalies++
+					if(GLOB.shadow_prof_anomaly_logs.len < 12)
+						GLOB.shadow_prof_anomaly_logs += "\[[world.time]] GAP IN FAN at pos=([round(px, 0.01)],[round(py, 0.01)],[my_z])"
+					if(world.time >= GLOB.shadow_prof_last_anomaly_alert + 5)
+						GLOB.shadow_prof_last_anomaly_alert = world.time
+						to_chat(src, "<span class='warning'>\[SHADOW GAP ANOMALY] pos=([round(px, 0.01)],[round(py, 0.01)])</span>")
+				continue
+			tri_idx++
+			var/image/I
+			if(tri_idx <= active_len)
+				I = client.active_shadows[tri_idx]
+			else
 				I = client.alloc_shadow_image()
 				if(!I)
+					tri_idx--
 					continue
-				client.active_shadows[key] = I
-				I.loc = cached_turf
-			else if(I.loc != cached_turf)
-				I.loc = cached_turf
+				client.active_shadows += I
+				active_len++
 
-			I.transform = matrix(
-				quad_data[i + 2], quad_data[i + 3], quad_data[i + 4],
-				quad_data[i + 5], quad_data[i + 6], quad_data[i + 7]
-			)
+			if(I.loc != anchor)
+				I.loc = anchor
+
+			var/ma = quad_data[i + 2]
+			var/mb = quad_data[i + 3]
+			var/mc = quad_data[i + 4]
+			var/md = quad_data[i + 5]
+			var/me = quad_data[i + 6]
+			var/mf = quad_data[i + 7]
+
+			if(bench)
+				var/det = ma * me - mb * md
+				var/ax_t = (mc + 16.0) / 32.0 - 0.5 * (ma + mb)
+				var/ay_t = (mf + 16.0) / 32.0 - 0.5 * (md + me)
+				var/bx_t = ax_t + ma
+				var/by_t = ay_t + md
+				var/cx_t = ax_t + mb
+				var/cy_t = ay_t + me
+				var/max_coord = radius + 1.8
+				if(det <= 0 || abs(ax_t) > max_coord || abs(ay_t) > max_coord || abs(bx_t) > max_coord || abs(by_t) > max_coord || abs(cx_t) > max_coord || abs(cy_t) > max_coord)
+					GLOB.shadow_prof_anomalies++
+					if(GLOB.shadow_prof_anomaly_logs.len < 12)
+						GLOB.shadow_prof_anomaly_logs += "\[[world.time]] tri#[tri_idx] pos=([round(px, 0.01)],[round(py, 0.01)],[my_z]) turf=([my_turf.x],[my_turf.y]) det=[round(det, 0.0001)] A=([round(ax_t, 0.1)],[round(ay_t, 0.1)]) B=([round(bx_t, 0.1)],[round(by_t, 0.1)]) C=([round(cx_t, 0.1)],[round(cy_t, 0.1)])"
+					if(world.time >= GLOB.shadow_prof_last_anomaly_alert + 5)
+						GLOB.shadow_prof_last_anomaly_alert = world.time
+						to_chat(src, "<span class='warning'>\[SHADOW ANOMALY] tri#[tri_idx] det=[round(det, 0.001)] pos=([round(px, 0.01)],[round(py, 0.01)])</span>")
+			I.transform = matrix(ma, mb, mc, md, me, mf)
+
+		if(bench)
+			if(client.shadow_prof_last_tri_count > 0 && abs(tri_idx - client.shadow_prof_last_tri_count) > 65)
+				GLOB.shadow_prof_anomalies++
+				if(GLOB.shadow_prof_anomaly_logs.len < 12)
+					GLOB.shadow_prof_anomaly_logs += "\[[world.time]] TRI JUMP: [client.shadow_prof_last_tri_count] -> [tri_idx] at ([round(px, 0.01)],[round(py, 0.01)],[my_z])"
+			client.shadow_prof_last_tri_count = tri_idx
 
 	if(bench)
 		var/d = TICK_USAGE_REAL - t_matrices
@@ -177,7 +331,7 @@ GLOBAL_VAR_INIT(fov_box_uid, 0)
 	var/t_clean = 0
 	if(bench) t_clean = TICK_USAGE_REAL
 
-	client.clear_unused_shadows(used_keys_this_frame)
+	client.trim_unused_shadows(tri_idx)
 
 	if(bench)
 		var/d = TICK_USAGE_REAL - t_clean
@@ -189,22 +343,35 @@ GLOBAL_VAR_INIT(fov_box_uid, 0)
 
 	if(GLOB.fov_cutout_objects.len)
 		var/list/visible_ids = call_ext(SHADOWCAST_LIB, "byond:get_visible_boxes")(px, py, my_z, radius)
-		var/list/visible_map = list()
+		var/list/keep_ids = list()
 
 		if(islist(visible_ids))
 			for(var/vid in visible_ids)
-				visible_map[num2text(round(vid), 12)] = TRUE
+				var/str_id = num2text(round(vid), 12)
+				var/obj/O = GLOB.fov_cutout_by_id[str_id]
+				if(!O || QDELETED(O) || O.z != my_z)
+					continue
+				keep_ids[str_id] = TRUE
 
-		for(var/obj/O in GLOB.fov_cutout_objects)
-			if(!O.cutout_atom || O.z != my_z || get_dist(my_turf, O) > (radius + 2))
-				continue
+				var/image/C = client.active_cutouts[str_id]
+				if(!C)
+					C = image(O.icon, loc = O, icon_state = O.icon_state, dir = O.dir)
+					C.plane = SHADOW_CUTOUT_PLANE
+					C.layer = FLOAT_LAYER
+					C.color = "#ffffff"
+					C.alpha = 255
+					C.transform = O.transform
+					if(O.overlays.len)
+						C.overlays = O.overlays.Copy()
+					C.appearance_flags = NO_CLIENT_COLOR | RESET_COLOR
+					client.active_cutouts[str_id] = C
+					client.images += C
+				else if(C.loc != O)
+					C.loc = O
 
-			var/str_id = num2text(round(O.fov_box_id), 12)
-
-			if(visible_map[str_id])
-				O.cutout_atom.alpha = 255
-			else
-				O.cutout_atom.alpha = 0
+		client.clear_unused_cutouts(keep_ids)
+	else if(client.active_cutouts.len)
+		client.clear_unused_cutouts(null)
 
 	if(bench)
 		var/d = TICK_USAGE_REAL - t_cutouts
@@ -229,7 +396,14 @@ GLOBAL_VAR_INIT(fov_box_uid, 0)
 	for(var/mob/living/L in range(custom_range, A))
 		if(!L.client || L == skip_mob)
 			continue
-		L.update_dynamic_shadows(custom_glide = 0)
+		L.update_dynamic_shadows(force = TRUE)
+
+/obj
+	var/fov_box_id = 0
+	var/fov_glide_id = 0
+	var/list/fov_shadow_box = null
+	var/fov_shadow_cutout = TRUE
+	var/obj/effect/shadow_cutout/cutout_atom = null
 
 /obj/effect/shadow_cutout
 	name = "shadow cutout"
@@ -237,46 +411,16 @@ GLOBAL_VAR_INIT(fov_box_uid, 0)
 	plane = SHADOW_CUTOUT_PLANE
 	vis_flags = VIS_INHERIT_DIR | VIS_INHERIT_ID
 
-/obj
-	var/fov_shadow_cutout = TRUE
-	var/obj/effect/shadow_cutout/cutout_atom = null
-
 /obj/proc/add_shadow_cutout()
-	if(cutout_atom)
-		vis_contents -= cutout_atom
-		qdel(cutout_atom)
-		cutout_atom = null
-
-	var/obj/effect/shadow_cutout/C = new(null)
-
-	C.icon = src.icon
-	C.icon_state = src.icon_state
-	C.dir = src.dir
-	C.color = src.color
-	C.transform = src.transform
-	if(src.overlays.len)
-		C.overlays = src.overlays.Copy()
-
-	C.pixel_x = 0
-	C.pixel_y = 0
-	C.vis_flags = VIS_INHERIT_DIR | VIS_INHERIT_ID
-
-	C.plane = SHADOW_CUTOUT_PLANE
-	C.layer = FLOAT_LAYER
-	C.mouse_opacity = MOUSE_OPACITY_TRANSPARENT
-	C.blend_mode = BLEND_DEFAULT
-	C.alpha = 0
-
-	cutout_atom = C
-	vis_contents += C
+	if(!fov_box_id)
+		return
 	GLOB.fov_cutout_objects |= src
+	GLOB.fov_cutout_by_id[num2text(round(fov_box_id), 12)] = src
 
 /obj/proc/remove_shadow_cutout()
-	if(cutout_atom)
-		vis_contents -= cutout_atom
-		qdel(cutout_atom)
-		cutout_atom = null
 	GLOB.fov_cutout_objects -= src
+	if(fov_box_id)
+		GLOB.fov_cutout_by_id -= num2text(round(fov_box_id), 12)
 
 
 /obj/proc/on_fov_moved(datum/source, atom/OldLoc, Dir, Forced)
@@ -300,10 +444,6 @@ GLOBAL_VAR_INIT(fov_box_uid, 0)
 		return
 
 	glide_shadow_by_pixels(old_turf, new_turf, total_ticks)
-/obj
-	var/fov_box_id = 0
-	var/fov_glide_id = 0
-	var/list/fov_shadow_box = null
 
 /obj/proc/glide_shadow_by_pixels(turf/old_turf, turf/new_turf, total_ticks)
 	set waitfor = FALSE

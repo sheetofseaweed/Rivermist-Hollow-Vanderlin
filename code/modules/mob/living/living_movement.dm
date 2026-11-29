@@ -9,7 +9,7 @@
 	if(Forced || !shadow_defer_client_move)
 		process_moved_shadows(OldLoc, Forced)
 
-/mob/living/proc/process_moved_shadows(atom/OldLoc, Forced = FALSE)
+/mob/living/proc/process_moved_shadows(atom/OldLoc, Forced = FALSE, exact_glide_delay = 0)
 	if(!client || !GLOB.shadows_enabled)
 		return
 	var/turf/old_turf = get_turf(OldLoc)
@@ -17,16 +17,18 @@
 	if(Forced || !old_turf || !new_turf || old_turf == new_turf || (old_turf.z != new_turf.z) || get_dist(old_turf, new_turf) > 1)
 		shadow_gliding = FALSE
 		shadow_glide_id++
-		update_dynamic_shadows()
+		update_dynamic_shadows(force = TRUE)
 		return
 
 	var/max_points = GLOB.shadow_glide_points
 	if(GLOB.shadow_auto_throttle_cpu > 0 && world.cpu > GLOB.shadow_auto_throttle_cpu)
 		max_points = 1
 
-	var/dist_mult = (old_turf.x != new_turf.x && old_turf.y != new_turf.y) ? 1.4142135 : 1.0
 	var/ticks_to_move = 1
-	if(glide_size > 0)
+	if(exact_glide_delay > 0)
+		ticks_to_move = max(1, round(exact_glide_delay / world.tick_lag))
+	else if(glide_size > 0)
+		var/dist_mult = (old_turf.x != new_turf.x && old_turf.y != new_turf.y) ? 1.4142135 : 1.0
 		ticks_to_move = max(1, round((world.icon_size * dist_mult) / glide_size))
 
 	var/total_points = clamp(ticks_to_move, 1, max_points)
@@ -34,7 +36,8 @@
 	if(total_points <= 1)
 		shadow_gliding = FALSE
 		shadow_glide_id++
-		update_dynamic_shadows()
+		update_dynamic_shadows(force = TRUE)
+		schedule_shadow_settle(shadow_glide_id)
 		return
 
 	var/total_px = (isnum(src.step_x) ? src.step_x : 0) + src.pixel_x
@@ -45,12 +48,10 @@
 	var/end_px = new_turf.x + 0.5 + (total_px / 32.0)
 	var/end_py = new_turf.y + 0.5 + (total_py / 32.0)
 
-	var/step_ticks = max(1, floor(ticks_to_move / total_points))
+	var/step_delay = max(world.tick_lag, (ticks_to_move * world.tick_lag) / total_points)
 
 	shadow_glide_id++
-	smooth_shadow_glide(start_px, start_py, end_px, end_py, shadow_glide_id, total_points, step_ticks * world.tick_lag)
-
-
+	smooth_shadow_glide(start_px, start_py, end_px, end_py, shadow_glide_id, total_points, step_delay)
 
 /mob/living/proc/smooth_shadow_glide(start_px, start_py, end_px, end_py, this_id, total_points, sleep_delay)
 	set waitfor = FALSE
@@ -64,13 +65,14 @@
 		var/curr_px = start_px + (end_px - start_px) * progress
 		var/curr_py = start_py + (end_py - start_py) * progress
 
-		update_dynamic_shadows(curr_px, curr_py)
+		update_dynamic_shadows(curr_px, curr_py, force = (i == total_points))
 
 		if(i < total_points)
 			sleep(sleep_delay)
 
 	if(this_id == shadow_glide_id)
 		shadow_gliding = FALSE
+		schedule_shadow_settle(this_id)
 
 /mob/living/CanAllowThrough(atom/movable/mover, turf/target)
 	. = ..()

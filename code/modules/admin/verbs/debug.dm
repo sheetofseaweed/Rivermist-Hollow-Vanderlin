@@ -697,6 +697,9 @@ GLOBAL_VAR_INIT(shadow_prof_dm_cutouts, 0)
 GLOBAL_LIST_EMPTY(shadow_prof_player_calls)
 GLOBAL_VAR_INIT(shadow_prof_max_spike, 0)
 GLOBAL_VAR_INIT(shadow_prof_spike_count, 0)
+GLOBAL_VAR_INIT(shadow_prof_anomalies, 0)
+GLOBAL_LIST_EMPTY(shadow_prof_anomaly_logs)
+GLOBAL_VAR_INIT(shadow_prof_last_anomaly_alert, 0)
 
 /client/proc/profile_shadows()
 	set category = "Debug"
@@ -743,7 +746,7 @@ GLOBAL_VAR_INIT(shadow_prof_spike_count, 0)
 		for(var/client/C in GLOB.clients)
 			total_active += C.active_shadows.len
 			if(C.shadow_images_pool)
-				total_pool += (C.shadow_images_pool.len - C.active_shadows.len)
+				total_pool += C.shadow_images_pool.len
 
 		msg += "Active Shadow Triangles (All Clients): <b>[total_active]</b> | In Pool: <b>[total_pool]</b><br>"
 
@@ -762,6 +765,8 @@ GLOBAL_VAR_INIT(shadow_prof_spike_count, 0)
 		GLOB.shadow_prof_player_calls.Cut()
 		GLOB.shadow_profiling_start_time = world.time
 		GLOB.shadow_profiling_enabled = TRUE
+		GLOB.shadow_prof_anomalies = 0
+		GLOB.shadow_prof_anomaly_logs.Cut()
 		to_chat(usr, "<span class='notice'>Server-wide Profiling STARTED.</span>")
 
 GLOBAL_VAR_INIT(shadows_enabled, TRUE)
@@ -846,6 +851,11 @@ GLOBAL_DATUM_INIT(shadow_admin_panel, /datum/shadow_admin_panel, new)
 	dat += "<div class='box'>"
 	dat += "<b>Current Summary:</b><br>"
 	dat += "• Clients online: <b>[clients_count]</b> | Server CPU: <b>[round(world.cpu, 0.1)]%</b><br>"
+	dat += "<b>Anomalies Detected:</b> [GLOB.shadow_prof_anomalies]<br>"
+	if(GLOB.shadow_prof_anomaly_logs.len)
+		dat += "<b>Last Anomalies (up to 8):</b><br>"
+		for(var/line in GLOB.shadow_prof_anomaly_logs)
+			dat += "• [line]<br>"
 	dat += "• Active shadow triangles: <b>[total_active_triangles]</b><br>"
 	dat += "• Registered cutouts (statues): <b>[GLOB.fov_cutout_objects.len]</b>"
 	dat += "</div>"
@@ -902,16 +912,14 @@ GLOBAL_DATUM_INIT(shadow_admin_panel, /datum/shadow_admin_panel, new)
 /datum/shadow_admin_panel/proc/clear_shadows_all()
 	for(var/client/C in GLOB.clients)
 		C.clear_all_shadows()
-	for(var/obj/O in GLOB.fov_cutout_objects)
-		if(O.cutout_atom)
-			O.cutout_atom.alpha = 0
 
 /datum/shadow_admin_panel/proc/apply_shadows_all()
 	for(var/client/C in GLOB.clients)
 		if(isliving(C.mob))
 			var/mob/living/L = C.mob
 			L.shadow_glide_id++
-			L.update_dynamic_shadows()
+			L.update_dynamic_shadows(force = TRUE)
+			C.refresh_shadow_target_planes()
 
 
 /client/proc/debugdailysalarypayroll()
