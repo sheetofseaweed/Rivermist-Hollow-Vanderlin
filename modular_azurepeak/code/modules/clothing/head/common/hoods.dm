@@ -78,7 +78,7 @@
 	ported_clothing = TRUE
 
 /obj/item/clothing/head/roguehood/undivided
-	name = "undivided hood"
+	name = "pantheon hood"
 	desc = "A hood of those devoted to upholding the deca-divinity in their dae to dae duties."
 	icon = 'modular_azurepeak/icons/clothing/head.dmi'
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/head.dmi'

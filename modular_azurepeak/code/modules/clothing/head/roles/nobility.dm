@@ -25,7 +25,7 @@
 	ported_adjust = TRUE
 
 /obj/item/clothing/head/crown/circlet/donator_mortosasye_golddiadem
-	name = "gold diadem"
+	name = "heirloom gold diadem"
 	desc = "A simple diadem sporting a diamond-shape at the center, made of gold. It is a simple, yet elegant piece of jewelry - passed down through generations of the Xulu noble house."
 	icon = 'modular_azurepeak/icons/clothing/donor_clothes.dmi'
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/donor_clothes64.dmi'
@@ -217,7 +217,7 @@
 	misc_flags = CRAFTING_TEST_EXCLUDE
 
 /obj/item/clothing/head/chaperon/councillor
-	name = "chaperon hat"
+	name = "fancy chaperon hat"
 	desc = "A fancy hat worn by nobles."
 	icon = 'modular_azurepeak/icons/clothing/head.dmi'
 	mob_overlay_icon = null

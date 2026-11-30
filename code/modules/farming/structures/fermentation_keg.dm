@@ -92,6 +92,32 @@ GLOBAL_LIST_EMPTY(custom_fermentation_recipes)
 	if(master?.glows)
 		. += emissive_appearance(icon, "filling", alpha = used_alpha)
 
+/obj/structure/fermentation_keg/onbite(mob/living/user)
+	. = ..()
+	if(.)
+		return
+	if(!reagents?.total_volume)
+		to_chat(user, span_warning("[src] is empty."))
+		return TRUE
+	user.visible_message(span_info("[user] starts drinking from [src]."))
+	if(!do_after(user, 2.5 SECONDS, src))
+		return TRUE
+	if(!reagents.total_volume)
+		to_chat(user, span_warning("[src] is empty."))
+		return TRUE
+	drink_gulp(user)
+	while(user.auto_consume_continues(TRUE, FALSE, reagents?.total_volume))
+		if(!user.auto_consume_wait(2.5 SECONDS, src) || !reagents?.total_volume)
+			break
+		drink_gulp(user)
+	return TRUE
+
+/// One gulp from this keg.
+/obj/structure/fermentation_keg/proc/drink_gulp(mob/living/user)
+	reagents.trans_to(user, min(5, reagents.total_volume), transfered_by = user, method = INGEST)
+	update_appearance(UPDATE_OVERLAYS)
+	playsound(user, pick('sound/items/drink_gen (1).ogg', 'sound/items/drink_gen (2).ogg', 'sound/items/drink_gen (3).ogg'), 100, TRUE)
+
 /obj/structure/fermentation_keg/attack_hand_secondary(mob/user, list/modifiers)
 	. = ..()
 	if(. == SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN)
@@ -793,14 +819,14 @@ GLOBAL_LIST_EMPTY(custom_fermentation_recipes)
 	update_appearance(UPDATE_OVERLAYS)
 
 /obj/structure/fermentation_keg/whitewine
-	desc = "A barrel that contains a Darkholdian luxury. A sweeter tasting wine that often serves to highlight and enhance savoury notes. The rarer the vintage, the harder the find. The names of the ingredients often grow more ostentatious the closer you get to the capital."
+	desc = "A barrel of Amnian Dessert Wine. A sweet wine from the vineyards of Amn, best enjoyed slowly after a generous meal."
 
 /obj/structure/fermentation_keg/whitewine/Initialize()
 	. = ..()
 	reagents.add_reagent(/datum/reagent/consumable/ethanol/whitewine,900)
 
 /obj/structure/fermentation_keg/redwine
-	desc = "A barrel that contains a Darkholdian luxury. It was originally served as part of Psydonic communion, eventually becoming wildly enjoyed within Darkhold to the point of being oft paired with EVERY meal."
+	desc = "A barrel of Farlindell Red. A red wine from the halfling vineyards of Tethyr's Purple Hills, carrying the pleasant character of the southern countryside."
 
 /obj/structure/fermentation_keg/redwine/Initialize()
 	. = ..()

@@ -39,6 +39,7 @@
 	var/frost_duration = initial(frost_type.duration) * duration_multiplier
 	new /obj/effect/temp_visual/snap_freeze(victim)
 	playsound(victim, 'sound/combat/newstuck.ogg', 80, TRUE)
+	victim.extinguish_turf()
 	for(var/mob/living/L in victim)
 		if(owner?.spares_ally(L))
 			continue

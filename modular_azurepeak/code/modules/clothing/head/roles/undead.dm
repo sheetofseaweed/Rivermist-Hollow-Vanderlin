@@ -29,17 +29,6 @@
 	dyeable = TRUE
 	misc_flags = CRAFTING_TEST_EXCLUDE
 
-/obj/item/clothing/head/witchhat/vamp
-	icon = 'modular_azurepeak/icons/clothing/head.dmi'
-	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/head.dmi'
-	sleeved = null
-	icon_state = "witch"
-	item_state = "witch"
-	color = CLOTHING_WHITE
-	detail_color = CLOTHING_RED
-	dyeable = TRUE
-	misc_flags = CRAFTING_TEST_EXCLUDE
-
 /obj/item/clothing/head/roguehood/studded/vamp
 	icon = 'modular_azurepeak/icons/clothing/head.dmi'
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/head.dmi'

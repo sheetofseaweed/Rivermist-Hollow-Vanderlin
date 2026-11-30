@@ -35,6 +35,7 @@
 	return SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
 
 /obj/item/clothing/armor/brigandine/heavy
+	abstract_type = /obj/item/clothing/armor/brigandine/heavy
 	name = "coat of plates"
 	desc = "A heavyweight coat-of-plates, adorned with a pair of steel vambraces and faulds."
 	icon = 'modular_azurepeak/icons/clothing/armor.dmi'

@@ -295,7 +295,7 @@
 /datum/repeatable_crafting_recipe/sewing/ported/grenzelsallet_visor
 	name = "Darkholdian hat with steel visored sallet"
 	output = /obj/item/clothing/head/helmet/sallet/visored/grenzelhoft
-	requirements = list(/obj/item/clothing/head/grenzelhofthat = 1, /obj/item/clothing/head/helmet/sallet/visored = 1)
+	requirements = list(/obj/item/clothing/head/grenzelhofthat = 1, /obj/item/clothing/head/helmet/visored/sallet = 1)
 	attacked_atom = /obj/item/clothing/head/grenzelhofthat
 	category = "Hat"
 	craftdiff = 0
@@ -393,9 +393,9 @@
 /datum/repeatable_crafting_recipe/survival/ported/grenzelchain_legs
 	name = "layer Darkholdian paumpers atop chain chausses"
 	output = /obj/item/clothing/pants/chainlegs/grenzelhoft
-	requirements = list(/obj/item/clothing/pants/chainlegs = 1, /obj/item/clothing/pants/heavy_leather_pants/grenzelpants = 1)
+	requirements = list(/obj/item/clothing/pants/chainlegs = 1, /obj/item/clothing/pants/grenzelpants = 1)
 	starting_atom = /obj/item/clothing/pants/chainlegs
-	attacked_atom = /obj/item/clothing/pants/heavy_leather_pants/grenzelpants
+	attacked_atom = /obj/item/clothing/pants/grenzelpants
 	subtypes_allowed = TRUE
 	category = "Pants"
 	craftdiff = 0

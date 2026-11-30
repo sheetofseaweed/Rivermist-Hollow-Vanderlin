@@ -119,7 +119,13 @@ GLOBAL_LIST_INIT(ghost_verbs, list(
 
 /mob/dead/observer/screye/Initialize()
 	. = ..()
+	var/mob/living/caster = get_scrying_mage_hand_caster()
+	var/datum/action/cooldown/spell/mage_hand/mage_hand = caster?.get_spell(/datum/action/cooldown/spell/mage_hand, TRUE)
+	if(!mage_hand?.can_scrying)
+		return
 	add_verb(src, /mob/dead/observer/screye/proc/reach_with_mage_hand)
+	var/datum/action/scrying_mage_hand/reach = new(src)
+	reach.Grant(src)
 
 /mob/dead/observer/screye/blackmirror
 	sight = SEE_TURFS | SEE_MOBS | SEE_OBJS
@@ -159,11 +165,17 @@ GLOBAL_LIST_INIT(ghost_verbs, list(
 		to_chat(src, span_warning("No living target is close enough to this vision."))
 		return
 
-	var/mob/living/target = input(src, "Reach toward whom?", "Scrying Mage Hand") as null|anything in targets
+	// The vision is brief, so a lone candidate skips the prompt.
+	var/mob/living/target = targets[1]
+	if(length(targets) > 1)
+		target = input(src, "Reach toward whom?", "Scrying Mage Hand") as null|anything in targets
 	if(!target || !client)
 		return
 	if(!(target in view(client.view, src)))
 		to_chat(src, span_warning("[target] is no longer within this vision."))
+		return
+	if(is_mage_hand_warded(caster, target))
+		to_chat(src, span_warning("[target] tore free of a ghostly hand not long ago. Mine will not take hold."))
 		return
 	if(!can_start_scrying_mage_hand(caster, target))
 		to_chat(src, span_warning("I can't project Mage Hand toward [target]."))
@@ -488,27 +500,30 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 	log_game("[key_name(usr)] used abandon mob.")
 
 	to_chat(src, "<span class='info'>Returned to lobby successfully.</span>")
+	send_to_lobby()
 
+/// Swaps this ghost for a fresh lobby mob without respawn or spectate timers; returns it, or null if the client left.
+/mob/dead/observer/proc/send_to_lobby()
 	if(!client)
-		log_game("[key_name(usr)] AM failed due to disconnect.")
+		log_game("[key_name(src)] AM failed due to disconnect.")
 		return
 	client.screen.Cut()
 	client.screen += client.void
 	remove_client_colour(/datum/client_colour/monochrome)
 	if(!client)
-		log_game("[key_name(usr)] AM failed due to disconnect.")
+		log_game("[key_name(src)] AM failed due to disconnect.")
 		return
 
 	var/mob/dead/new_player/M = new /mob/dead/new_player()
 	if(!client)
-		log_game("[key_name(usr)] AM failed due to disconnect.")
+		log_game("[key_name(src)] AM failed due to disconnect.")
 		qdel(M)
 		return
 
 	M.key = key
 	// The empty ghost would otherwise linger for the rest of the round.
 	qdel(src)
-//	M.Login()	//wat
+	return M
 
 /mob/dead/observer/verb/stay_dead()
 	set category = "Spirit"
@@ -800,18 +815,6 @@ This is the proc mobs get to turn into a ghost. Forked from ghostize due to comp
 
 	for (var/mob/dead/observer/O in GLOB.player_list)
 		O.updateghostimages()
-
-/mob/dead/observer/proc/horde_respawn()
-	if(istype(src, /mob/dead/observer/rogue/arcaneeye))
-		return
-	var/bt = world.time
-	SEND_SOUND(src, sound('sound/misc/notice (2).ogg'))
-	if(alert(src, "You have been summoned to destroy Rivermist Hollow!", "Join the Horde", "Yes", "No") == "Yes")
-		if(world.time > bt + 5 MINUTES)
-			to_chat(src, "<span class='warning'>Too late.</span>")
-			return FALSE
-		returntolobby(RESPAWNTIME*-1)
-
 
 /mob/dead/observer/proc/updateghostimages()
 	if (!client)

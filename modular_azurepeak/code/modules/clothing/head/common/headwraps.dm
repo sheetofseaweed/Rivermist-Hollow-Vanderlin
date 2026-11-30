@@ -95,17 +95,3 @@
 	body_parts_covered = HEAD|HAIR|EARS
 	salvage_result = /obj/item/natural/hide/cured
 	ported_clothing = TRUE
-
-/obj/item/clothing/head/necrahood
-	name = "death shroud"
-	desc = "Wisps of dark fabric that cover your entire head and flutter gently in the breeze. Often worn by those who usher the dead to the afterlife."
-	icon = 'modular_azurepeak/icons/clothing/head.dmi'
-	mob_overlay_icon = null
-	sleeved = null
-	icon_state = "necrahood"
-	item_state = "necrahood"
-	color = null
-	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDEFACIALHAIR
-	dynamic_hair_suffix = ""
-	sewrepair = TRUE
-	ported_clothing = TRUE

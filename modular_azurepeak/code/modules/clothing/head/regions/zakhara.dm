@@ -1,4 +1,5 @@
 /obj/item/clothing/head/roguehood/shalal
+	abstract_type = /obj/item/clothing/head/roguehood/shalal
 	name = "keffiyeh"
 	desc = "A protective covering worn by those native to the desert."
 	icon = 'modular_azurepeak/icons/clothing/head.dmi'
@@ -36,7 +37,7 @@
 
 /obj/item/clothing/head/roguehood/shalal/hijab
 	name = "hijab"
-	desc = "Flowing like blood from a wound, this tithe of cloth-and-silk spills out to the shoulders. It carries the telltale mark of Chultan stitcheries."
+	desc = "Flowing like blood from a wound, this tithe of cloth-and-silk spills out to the shoulders. It carries the telltale mark of Zakharan stitcheries."
 	icon = 'modular_azurepeak/icons/clothing/head.dmi'
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/head.dmi'
 	sleeved = null

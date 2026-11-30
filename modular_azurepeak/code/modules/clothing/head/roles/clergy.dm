@@ -76,27 +76,6 @@
 	salvage_amount = 1
 	ported_clothing = TRUE
 
-/obj/item/clothing/head/roguehood/eorahood
-	name = "opera hood"
-	desc = "An opera mask worn by the faithful of Sune, usually during their rituals. Comes with a hood that can be pulled up for warmth."
-	icon = 'modular_azurepeak/icons/clothing/head.dmi'
-	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/64x64/head.dmi'
-	sleeved = null
-	icon_state = "eorahood"
-	color = null
-	bloody_icon_state = "helmetblood"
-	worn_x_dimension = 64
-	worn_y_dimension = 64
-	resistance_flags = FIRE_PROOF
-	dynamic_hair_suffix = ""
-	edelay_type = 1
-	adjustable = CAN_CADJUST
-	toggle_icon_state = TRUE
-	max_integrity = 180
-	salvage_result = /obj/item/natural/cloth
-	salvage_amount = 1
-	ported_clothing = TRUE
-
 /obj/item/clothing/head/roguehood/hierophant
 	name = "hierophant's pashmina"
 	desc = "A thick hood that covers one's entire head, should they desire, or merely acts as a scarf otherwise. Made with spell-laced fabric to provide some protection against daemons and mortals alike."
@@ -197,7 +176,7 @@
 	adjustable = CANT_CADJUST
 
 /obj/item/clothing/head/roguehood/undividedcleric
-	name = "undivided clerical hood"
+	name = "pantheon clerical hood"
 	desc = "A hood worn by those who guide the faithful of the whole pantheon across Faerun."
 	icon = 'modular_azurepeak/icons/clothing/head.dmi'
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/head.dmi'
@@ -293,22 +272,6 @@
 				return ..()
 			return
 	return ..()
-
-/obj/item/clothing/head/necramask
-	name = "death mask"
-	desc = "A hood with a decorated jaw bone at the chin, normally worn by some followers of Jergal as a form of devotion."
-	icon = 'modular_azurepeak/icons/clothing/head.dmi'
-	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/head.dmi'
-	sleeved = null
-	icon_state = "deathface"
-	item_state = "deathface"
-	color = null
-	body_parts_covered = NECK|MOUTH
-	slot_flags = ITEM_SLOT_HEAD|ITEM_SLOT_MASK
-	flags_inv = HIDEEARS|HIDEHAIR|HIDEFACIALHAIR
-	dynamic_hair_suffix = ""
-	sewrepair = TRUE
-	ported_clothing = TRUE
 
 /obj/item/clothing/head/roguehood/abyssor_painter
 	name = "quicksilver hood"
