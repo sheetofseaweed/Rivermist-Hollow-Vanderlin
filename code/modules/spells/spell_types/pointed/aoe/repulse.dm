@@ -84,6 +84,7 @@
 /datum/action/cooldown/spell/aoe/repulse/dragon
 	name = "Tail Sweep"
 	desc = "Throw back attackers with a sweep of your tail."
+	spell_cost = 25
 	button_icon_state = "tailsweep"
 
 	point_cost = 0

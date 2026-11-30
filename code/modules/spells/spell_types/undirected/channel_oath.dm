@@ -117,11 +117,12 @@
 
 /// Frightens one foe; returns TRUE when the roll failed and the fear took hold.
 /datum/action/cooldown/spell/undirected/conquering_presence/proc/frighten(mob/living/target)
-	if(target.diceroll(target.get_stat(STAT_CONSTITUTION), context = DICE_CONTEXT_MENTAL) > DICE_FAILURE)
+	if(target.diceroll(target.get_stat(STAT_CONSTITUTION) - get_spell_save_penalty(), context = DICE_CONTEXT_MENTAL) > DICE_FAILURE)
 		target.visible_message(span_notice("[target] stands firm before [owner]'s presence."), span_notice("I hold my ground against [owner]'s dread presence."))
 		return FALSE
-	target.apply_status_effect(/datum/status_effect/incapacitating/off_balanced, CONQUERING_PRESENCE_DURATION)
-	target.apply_status_effect(/datum/status_effect/debuff/frightened, CONQUERING_PRESENCE_DURATION, owner)
+	var/fright_length = CONQUERING_PRESENCE_DURATION * get_casting_stat_multiplier()
+	target.apply_status_effect(/datum/status_effect/incapacitating/off_balanced, fright_length)
+	target.apply_status_effect(/datum/status_effect/debuff/frightened, fright_length, owner)
 	target.visible_message(span_warning("[target] quails before [owner]!"), span_userdanger("Dread crushes my will before [owner]!"))
 	return TRUE
 
@@ -199,7 +200,7 @@
 	return isliving(owner)
 
 /datum/action/cooldown/spell/undirected/undying_sentinel/proc/get_heal_amount()
-	return max(UNDYING_SENTINEL_HEAL_PER_RANK, UNDYING_SENTINEL_HEAL_PER_RANK * get_feature_rank())
+	return round(max(UNDYING_SENTINEL_HEAL_PER_RANK, UNDYING_SENTINEL_HEAL_PER_RANK * get_feature_rank()) * get_casting_stat_multiplier(), 1)
 
 /datum/action/cooldown/spell/undirected/undying_sentinel/cast(mob/living/cast_on)
 	. = ..()

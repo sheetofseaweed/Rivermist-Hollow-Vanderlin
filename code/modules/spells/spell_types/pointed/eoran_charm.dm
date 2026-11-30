@@ -10,7 +10,7 @@
 	charge_drain = 1
 	charge_slowdown = 1.3
 	cooldown_time = 2 MINUTES
-	spell_cost = 100
+	spell_cost = 40
 
 /datum/action/cooldown/spell/charm/is_hostile_to(atom/cast_on)
 	return TRUE

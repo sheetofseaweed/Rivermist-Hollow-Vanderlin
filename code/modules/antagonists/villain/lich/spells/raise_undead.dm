@@ -8,7 +8,7 @@
 	charge_drain = 1
 	charge_slowdown = 0.3
 	cooldown_time = 30 SECONDS
-	spell_cost = 40
+	spell_cost = 20
 
 /datum/action/cooldown/spell/raise_undead/is_valid_target(atom/cast_on)
 	. = ..()

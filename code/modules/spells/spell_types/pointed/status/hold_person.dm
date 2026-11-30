@@ -42,8 +42,8 @@
 		return . | SPELL_CANCEL_CAST
 
 /datum/action/cooldown/spell/status/hold_person/cast(mob/living/cast_on)
-	// The hold checks antimagic as it lands, so the flags ride along with the status.
-	extra_args = list(antimagic_flags)
+	// Antimagic flags for the landing check, then the save penalty for break-free rolls.
+	extra_args = list(antimagic_flags, get_spell_save_penalty())
 	return ..()
 
 /datum/status_effect/debuff/held_person
@@ -58,9 +58,12 @@
 	var/break_interval = 3 SECONDS
 	/// Paralysis renewed each tick; long enough to bridge a late tick.
 	var/hold_refresh = 2 SECONDS
+	/// Subtracted from the break-free requirement; the caster's casting modifier at cast time.
+	var/save_penalty = 0
 	COOLDOWN_DECLARE(break_roll_cooldown)
 
-/datum/status_effect/debuff/held_person/on_creation(mob/living/new_owner, duration_override, antimagic_flags = NONE)
+/datum/status_effect/debuff/held_person/on_creation(mob/living/new_owner, duration_override, antimagic_flags = NONE, save_penalty = 0)
+	src.save_penalty = save_penalty
 	// A warded target shrugs the hold off before it takes; the cast stays paid.
 	if(antimagic_flags && new_owner?.can_block_magic(antimagic_flags))
 		new_owner.visible_message(span_warning("The arcyne hold slides off [new_owner]!"), span_warning("Something grasps at my limbs and slides away."))
@@ -98,7 +101,7 @@
 
 /// Constitution in the mental context, the same roll that holds concentration through a wound.
 /datum/status_effect/debuff/held_person/proc/try_break_free()
-	var/result = owner.diceroll(owner.get_stat(STAT_CONSTITUTION), context = DICE_CONTEXT_MENTAL)
+	var/result = owner.diceroll(owner.get_stat(STAT_CONSTITUTION) - save_penalty, context = DICE_CONTEXT_MENTAL)
 	if(result != DICE_SUCCESS && result != DICE_CRIT_SUCCESS)
 		to_chat(owner, span_warning("I strain against the hold, but it does not give."))
 		return FALSE

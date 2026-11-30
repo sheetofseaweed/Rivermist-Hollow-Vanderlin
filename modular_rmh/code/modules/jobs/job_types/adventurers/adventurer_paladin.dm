@@ -43,6 +43,7 @@ GLOBAL_LIST_EMPTY(paladin_evil_subclasses)
 	spell_points = 20
 	caster_archetype = CASTER_HALF
 	caster_rank_skill = /datum/attribute/skill/magic/holy
+	caster_stat = STAT_CHARISMA
 
 	job_subclasses = list(
 		/datum/job/advclass/combat/adventurer_paladin/immortal,
@@ -65,6 +66,7 @@ GLOBAL_LIST_EMPTY(paladin_evil_subclasses)
 /datum/job/advclass/combat/adventurer_paladin
 	caster_archetype = CASTER_HALF
 	caster_rank_skill = /datum/attribute/skill/magic/holy
+	caster_stat = STAT_CHARISMA
 
 
 /datum/job/advclass/combat/adventurer_paladin/check_requirements(mob/living/carbon/human/to_check)

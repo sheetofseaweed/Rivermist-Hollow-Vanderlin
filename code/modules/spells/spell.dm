@@ -281,8 +281,6 @@
 	if(spell_requirements & (SPELL_REQUIRES_NO_ANTIMAGIC|SPELL_REQUIRES_WIZARD_GARB))
 		RegisterSignal(owner, COMSIG_MOB_EQUIPPED_ITEM, PROC_REF(update_status_on_signal))
 
-	if(spell_type == SPELL_MANA)
-		RegisterSignal(owner, COMSIG_LIVING_MANA_CHANGED, PROC_REF(update_status_on_signal))
 	if(spell_type == SPELL_MIRACLE)
 		RegisterSignal(owner, COMSIG_LIVING_DEVOTION_CHANGED, PROC_REF(update_status_on_signal))
 	if(spell_type == SPELL_RAGE)
@@ -296,7 +294,6 @@
 		COMSIG_MOB_ENTER_JAUNT,
 		COMSIG_MOB_EQUIPPED_ITEM,
 		COMSIG_MOVABLE_Z_CHANGED,
-		COMSIG_LIVING_MANA_CHANGED,
 		COMSIG_LIVING_DEVOTION_CHANGED,
 		COMSIG_RAGE_CHANGED
 	))
@@ -435,11 +432,15 @@
 
 	return max(new_time, 1 DECISECONDS)
 
-/// Miracles that keep the default stat read Perception; everything else reads its own.
+/// Stat behind cast time, cost and practice: the caster's class stat unless the spell names its own.
 /datum/action/cooldown/spell/proc/get_associated_stat()
-	if(spell_type == SPELL_MIRACLE && associated_stat == STAT_INTELLIGENCE)
-		return STAT_PERCEPTION
-	return associated_stat
+	if(associated_stat != STAT_INTELLIGENCE)
+		return associated_stat
+	var/class_stat = get_spell_slots()?.casting_stat
+	if(class_stat)
+		return class_stat
+	// Casters without a class stat keep the old rule: Wisdom for miracles, Intelligence otherwise.
+	return spell_type == SPELL_MIRACLE ? STAT_WISDOM : associated_stat
 
 /// Adjust the base spell cost based on the users stats
 /datum/action/cooldown/spell/proc/get_adjusted_cost(cost_override)
@@ -983,10 +984,13 @@
 		. += span_info(desc)
 
 	var/caster_known = isliving(owner)
-	var/cost = caster_known ? get_adjusted_cost() : spell_cost
-	var/cost_name = get_cost_name()
-	if(cost > 0 && cost_name)
-		. += "<b>COST:</b> [round(cost, 0.1)] [cost_name]"
+	if(caster_known && uses_spell_slots())
+		. += "<b>COST:</b> [get_slot_cost_text()]"
+	else
+		var/cost = caster_known ? get_adjusted_cost() : spell_cost
+		var/cost_name = get_cost_name()
+		if(cost > 0 && cost_name)
+			. += "<b>COST:</b> [round(cost, 0.1)] [cost_name]"
 	if(cooldown_time > 0)
 		. += "<b>COOLDOWN:</b> [DisplayTimeText(cooldown_time)]"
 	if(charge_required)
@@ -1003,9 +1007,7 @@
 /// The resource name for [spell_type], as the player sees it.
 /datum/action/cooldown/spell/proc/get_cost_name()
 	switch(spell_type)
-		if(SPELL_MANA)
-			return "mana"
-		if(SPELL_STAMINA)
+		if(SPELL_MANA, SPELL_STAMINA)
 			return "stamina"
 		if(SPELL_MIRACLE)
 			return "devotion"
@@ -1041,25 +1043,18 @@
 	if(used_cost <= 0)
 		return TRUE
 
-	if(!HAS_TRAIT(owner, TRAIT_NOSTAMINA))
-		var/not_stamina_spell = (spell_type != SPELL_STAMINA)
-		if(!caster.check_stamina(used_cost / (1 + not_stamina_spell)))
-			if(feedback)
-				owner.balloon_alert(owner, "not enough stamina to cast!")
-			return FALSE
+	var/pays_stamina = SPELL_PAYS_STAMINA(spell_type)
+	// Stamina-paid spells need their whole price; the rest only need a caster who is not spent.
+	var/can_bear = pays_stamina ? has_stamina_for(get_stamina_price(used_cost)) : (HAS_TRAIT(owner, TRAIT_NOSTAMINA) || caster.check_stamina(used_cost / 2))
+	if(!can_bear)
+		if(feedback)
+			owner.balloon_alert(owner, "too winded to cast!")
+		return FALSE
 
-	if(spell_type == NONE || spell_type == SPELL_STAMINA)
+	if(spell_type == NONE || pays_stamina)
 		return TRUE
 
 	switch(spell_type)
-		if(SPELL_MANA)
-			if(!caster.has_mana_available(used_cost))
-				if(feedback)
-					owner.balloon_alert(owner, "not enough mana to cast!")
-				return FALSE
-
-			return TRUE
-
 		if(SPELL_BLOOD)
 			if(!caster.has_bloodpool_cost(used_cost))
 				if(feedback)
@@ -1128,7 +1123,7 @@
 
 	// Slot spells already paid at commitment. Only paid tiers grant casting XP.
 	if(uses_spell_slots())
-		return cast_paid ? cast_slot_level * 10 : 0
+		return cast_paid ? cast_slot_level * SPELL_SLOT_LEVEL_WEIGHT : 0
 
 	var/used_cost = get_adjusted_cost(cost_override)
 
@@ -1140,17 +1135,13 @@
 		used_type = type_override
 
 	if(!re_run)
-		if(used_type == SPELL_STAMINA)
-			owner.adjust_stamina(used_cost)
+		if(SPELL_PAYS_STAMINA(used_type))
+			pay_stamina_price(used_cost)
 
 	if(spell_type == NONE)
 		return // No return value == No exp
 
 	switch(used_type)
-		if(SPELL_MANA)
-			var/mob/living/caster = owner
-			caster.consume_mana(used_cost)
-
 		if(SPELL_MIRACLE)
 			var/mob/living/carbon/human/H = owner
 			if(!istype(H))
@@ -1182,6 +1173,34 @@
 			caster.adjust_bloodpool(-used_cost)
 
 	return used_cost
+
+/// Stamina a spell cost comes to under the current world boon.
+/datum/action/cooldown/spell/proc/get_stamina_price(amount)
+	if(has_world_trait(/datum/world_trait/noc_wisdom))
+		amount *= SPELL_BOON_COST_MULTIPLIER
+	return amount
+
+/// TRUE when the caster can pay this stamina and keep some; a spell never takes the last of it.
+/datum/action/cooldown/spell/proc/has_stamina_for(amount)
+	var/mob/living/caster = owner
+	if(!istype(caster) || HAS_TRAIT(caster, TRAIT_NOSTAMINA))
+		return TRUE
+	return amount < caster.maximum_stamina - caster.stamina
+
+/// Tires the caster by a spell cost and counts the cast in the round's magic tally.
+/datum/action/cooldown/spell/proc/pay_stamina_price(amount)
+	amount = get_stamina_price(amount)
+	if(amount <= 0)
+		return
+	owner.adjust_stamina(amount)
+	record_magic_worked(amount)
+
+/// Adds an arcane cast to the round's magic tally and the caster's standing among mages.
+/datum/action/cooldown/spell/proc/record_magic_worked(amount)
+	if(spell_type != SPELL_MANA || amount <= 0)
+		return
+	record_featured_stat(FEATURED_STATS_MAGES, owner, amount)
+	record_round_statistic(STATS_MANA_SPENT, amount)
 
 /datum/action/cooldown/spell/proc/handle_exp(cost_in)
 	if(experience_modifier <= 0 || !associated_skill)

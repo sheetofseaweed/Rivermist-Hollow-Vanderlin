@@ -78,10 +78,11 @@
 			return spell
 	return null
 
-/// Arcyne check against a stronger spell: effective skill over four, minus one per level of difference.
+/// Check against a stronger spell: skill over four plus casting modifier, minus one per level of difference.
 /datum/action/cooldown/spell/counterspell/proc/win_counter_roll(level_gap)
 	var/mob/living/caster = owner
 	var/requirement = floor(nulltozero(GET_MOB_SKILL_VALUE(caster, associated_skill)) / 4) - level_gap
+	requirement += get_casting_modifier()
 	var/result = caster.diceroll(requirement, context = DICE_CONTEXT_MENTAL)
 	return result == DICE_SUCCESS || result == DICE_CRIT_SUCCESS
 

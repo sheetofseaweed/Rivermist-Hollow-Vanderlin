@@ -21,6 +21,7 @@
 	magic_user = TRUE
 	spell_points = 30
 	caster_archetype = CASTER_FULL
+	caster_stat = STAT_CHARISMA
 	prepares_spells = FALSE
 	form_points = 7
 	technique_points = 3
@@ -39,6 +40,7 @@
 // Shared by every subclass. Points match the top-level job; the mastery grants them only once.
 /datum/job/advclass/combat/adventurer_sorcerer
 	caster_archetype = CASTER_FULL
+	caster_stat = STAT_CHARISMA
 	prepares_spells = FALSE
 	form_points = 7
 	technique_points = 3

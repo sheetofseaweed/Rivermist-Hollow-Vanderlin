@@ -31,7 +31,7 @@
 	if(get_effect_level() >= 4)
 		to_chat(owner, span_warning("This level-[get_effect_level()] [get_slot_label()] has a wide blast; stay well back from where it lands."))
 
-/// Slot profiles. Legacy mana casts never reach this and keep the projectile's own numbers.
+/// Slot profiles. Unslotted stamina casts never reach this and keep the projectile's own numbers.
 /datum/action/cooldown/spell/projectile/fireball/proc/apply_level_profile(obj/projectile/magic/aoe/fireball/to_fire, level)
 	switch(level)
 		if(1)

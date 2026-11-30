@@ -65,8 +65,8 @@
 /datum/unit_test/spell_slots/Run()
 	var/mob/living/carbon/human/caster = allocate(/mob/living/carbon/human)
 	caster.mind_initialize()
-	caster.mana_pool.set_max_mana(100, TRUE)
-	caster.mana_pool.adjust_mana(100)
+	caster.stamina = 0
+	var/mana_before = caster.mana_pool.amount
 	var/datum/action/cooldown/spell/slot_test_probe/probe = allocate(/datum/action/cooldown/spell/slot_test_probe)
 	probe.Grant(caster)
 	TEST_ASSERT(!probe.uses_spell_slots(), "A caster without slot state used slots.")
@@ -75,9 +75,10 @@
 	TEST_ASSERT(probe.uses_spell_slots(), "Slot state did not switch the spell to slot casting.")
 
 	TEST_ASSERT(slots.select_level(SPELL_SLOT_MINOR), "Minor must be selectable while slots remain.")
-	TEST_ASSERT(probe.Activate(caster), "Minor cast failed with sufficient mana.")
+	TEST_ASSERT(probe.Activate(caster), "Minor cast failed on a rested caster.")
 	TEST_ASSERT_EQUAL(probe.last_cast_level, SPELL_SLOT_MINOR, "Zero was mistaken for an unset tier.")
-	TEST_ASSERT_EQUAL(caster.mana_pool.amount, 98, "Minor must spend mana exactly once.")
+	TEST_ASSERT_EQUAL(caster.stamina, 2, "Minor must tire the caster by its cost exactly once.")
+	TEST_ASSERT_EQUAL(caster.mana_pool.amount, mana_before, "A Minor cast spent mana.")
 	TEST_ASSERT_EQUAL(slots.get_current(1), 1, "Minor consumed a slot.")
 	TEST_ASSERT_EQUAL(probe.last_xp_cost, 0, "Minor casts must not grant repeatable casting XP.")
 	TEST_ASSERT_NULL(probe.cast_slot_level, "Cast tier was not cleared after casting.")
@@ -86,7 +87,7 @@
 	slots.select_level(1)
 	TEST_ASSERT(probe.Activate(caster), "Paid cast failed.")
 	TEST_ASSERT_EQUAL(slots.get_current(1), 0, "Paid cast did not consume exactly one slot.")
-	TEST_ASSERT_EQUAL(caster.mana_pool.amount, 98, "Paid cast also consumed mana.")
+	TEST_ASSERT_EQUAL(caster.stamina, 2, "A slot cast also tired the caster.")
 	TEST_ASSERT(probe.last_xp_cost > 0, "Paid cast lost its casting XP.")
 	TEST_ASSERT(!probe.Activate(caster), "An empty selected tier silently fell back or upcast.")
 	TEST_ASSERT_EQUAL(slots.get_current(2), 1, "Empty tier consumed a higher slot.")
@@ -104,25 +105,26 @@
 	probe.on_end_charge(TRUE)
 	TEST_ASSERT(probe.Activate(caster), "Locked paid cast failed after changing the selector.")
 	TEST_ASSERT_EQUAL(probe.last_cast_level, 2, "Released cast used the new selector instead of the locked tier.")
-	TEST_ASSERT_EQUAL(caster.mana_pool.amount, 98, "Locked paid cast switched to mana payment.")
+	TEST_ASSERT_EQUAL(caster.stamina, 2, "Locked paid cast switched to stamina payment.")
 
 	probe.on_start_charge()
 	probe.on_end_charge(FALSE)
 	TEST_ASSERT_NULL(probe.cast_slot_level, "Interrupted charge retained its tier.")
-	caster.mana_pool.adjust_mana(-100)
-	TEST_ASSERT(!probe.Activate(caster), "Minor cast succeeded without mana.")
+	// One point short of the cost refuses the cast; one point to spare lets it through.
+	caster.stamina = caster.maximum_stamina - 1
+	TEST_ASSERT(!probe.Activate(caster), "Minor cast succeeded on a spent caster.")
 	TEST_ASSERT_EQUAL(probe.cast_count, 3, "Rejected casts released effects.")
-	caster.mana_pool.adjust_mana(2)
-	TEST_ASSERT(probe.Activate(caster), "Minor cast rejected exactly enough mana.")
-	TEST_ASSERT_EQUAL(caster.mana_pool.amount, 0, "Exact-cost minor cast did not consume its mana.")
+	caster.stamina = caster.maximum_stamina - 3
+	TEST_ASSERT(probe.Activate(caster), "Minor cast rejected a caster with stamina to spare.")
+	TEST_ASSERT_EQUAL(caster.stamina, caster.maximum_stamina - 1, "A minor cast did not tire the caster by its cost.")
 
 	var/datum/action/cooldown/spell/healing/healing = allocate(/datum/action/cooldown/spell/healing)
 	healing.Grant(caster)
 	var/datum/action/cooldown/spell/conjure/familiar/familiar = allocate(/datum/action/cooldown/spell/conjure/familiar)
 	familiar.Grant(caster)
-	caster.mana_pool.adjust_mana(100)
-	TEST_ASSERT(healing.check_cost(feedback = FALSE), "Healing refused a Minor cast on mana without a devotion datum.")
-	TEST_ASSERT(!familiar.check_cost(feedback = FALSE), "Familiar accepted mana in place of a slot.")
+	caster.stamina = 0
+	TEST_ASSERT(healing.check_cost(feedback = FALSE), "Healing refused a Minor cast on stamina without a devotion datum.")
+	TEST_ASSERT(!familiar.check_cost(feedback = FALSE), "Familiar accepted stamina in place of a slot.")
 	slots.set_fixed_slots(list(1, 1, 0, 0, 0))
 	slots.select_level(1)
 	TEST_ASSERT(!familiar.check_cost(feedback = FALSE), "Familiar accepted a tier below its minimum.")
@@ -182,21 +184,20 @@
 	slots.archetype = CASTER_FULL
 	slots.sync_to_rank(TRUE)
 
+	// Without slot state a slot spell costs its own price in stamina, never mana.
 	var/mob/living/carbon/human/mundane = allocate(/mob/living/carbon/human)
-	mundane.mana_pool.set_max_mana(100, TRUE)
-	mundane.mana_pool.adjust_mana(100)
 	var/datum/action/cooldown/spell/projectile/frost_bolt/ordinary = allocate(/datum/action/cooldown/spell/projectile/frost_bolt)
 	ordinary.Grant(mundane)
-	var/mana_before = mundane.mana_pool.amount
-	ordinary.invoke_cost()
-	TEST_ASSERT(mundane.mana_pool.amount < mana_before, "Legacy casters stopped spending mana on slot spells.")
 	var/legacy_cost = ordinary.get_adjusted_cost()
-	TEST_ASSERT(legacy_cost > 0, "The legacy frost bolt lost its mana cost.")
-	mundane.mana_pool.adjust_mana(-mundane.mana_pool.amount)
-	mundane.mana_pool.adjust_mana(legacy_cost)
-	TEST_ASSERT(ordinary.check_cost(feedback = FALSE), "Exactly enough mana failed the legacy cost check.")
+	TEST_ASSERT(legacy_cost > 0, "The legacy frost bolt lost its cost.")
+	var/legacy_mana = mundane.mana_pool.amount
+	mundane.stamina = 0
+	TEST_ASSERT(ordinary.check_cost(feedback = FALSE), "A rested legacy caster failed the cost check.")
 	ordinary.invoke_cost()
-	TEST_ASSERT(abs(mundane.mana_pool.amount) < 0.01, "A legacy cast did not spend exactly its flat cost (left [mundane.mana_pool.amount]).")
+	TEST_ASSERT(abs(mundane.stamina - legacy_cost) < 0.01, "A legacy cast did not tire its caster by its flat cost (got [mundane.stamina]).")
+	TEST_ASSERT_EQUAL(mundane.mana_pool.amount, legacy_mana, "A legacy cast spent mana.")
+	mundane.stamina = mundane.maximum_stamina - legacy_cost + 1
+	TEST_ASSERT(!ordinary.check_cost(feedback = FALSE), "A legacy cast was allowed one point short of its cost.")
 	mundane.set_skillrank(/datum/attribute/skill/magic/arcane, SKILL_RANK_JOURNEYMAN)
 	var/obj/projectile/legacy_bolt = allocate(ordinary.projectile_type)
 	ordinary.ready_projectile(legacy_bolt, get_step(mundane, NORTH), mundane, 1)

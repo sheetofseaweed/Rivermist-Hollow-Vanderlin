@@ -2,13 +2,25 @@
 #define SPELL_SLOT_MINOR 0
 #define SPELL_SLOT_MIN 1
 #define SPELL_SLOT_MAX 5
-/// Reserve mana cost of a Minor cast for spells that do not set their own.
-#define SPELL_MINOR_COST_DEFAULT 10
-/// Reserve mana cost of a combat cantrip; utility cantrips cost less.
-#define SPELL_CANTRIP_COST 10
-#define SPELL_UTILITY_CANTRIP_COST 5
-/// Natural reserve recharge per second for archetype casters; leylines stay the fast refill.
-#define CASTER_BASE_MANA_RECHARGE 0.5
+/// Stamina a Minor cast costs; a normal body holds about 150.
+#define SPELL_MINOR_COST_DEFAULT 4
+/// Stamina cost of a combat cantrip; utility cantrips cost less.
+#define SPELL_CANTRIP_COST 3
+#define SPELL_UTILITY_CANTRIP_COST 1
+/// Mana-typed spells pay their cost as stamina, the same as stamina-typed ones.
+#define SPELL_PAYS_STAMINA(cost_type) ((cost_type) == SPELL_STAMINA || (cost_type) == SPELL_MANA)
+/// Stamina cost multiplier while the noc_wisdom world trait is active.
+#define SPELL_BOON_COST_MULTIPLIER 0.8
+/// What one slot level counts for in casting practice and the round's magic tally.
+#define SPELL_SLOT_LEVEL_WEIGHT 10
+
+// Casting stat: the class stat's modifier is half the points above or below ten.
+#define CASTING_MODIFIER_MIN -4
+#define CASTING_MODIFIER_MAX 5
+/// Spell power each modifier point adds or removes.
+#define CASTING_STAT_POWER_STEP 0.05
+/// Lay on Hands pool points each modifier point adds or removes.
+#define LAY_ON_HANDS_POOL_PER_MODIFIER 10
 
 // Caster archetypes pick the slot ladder a job follows.
 #define CASTER_FULL "full"

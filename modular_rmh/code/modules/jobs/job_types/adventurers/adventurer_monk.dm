@@ -19,6 +19,7 @@
 
 	caster_archetype = CASTER_NONE
 	caster_rank_skill = /datum/attribute/skill/combat/unarmed
+	caster_stat = STAT_WISDOM
 
 	job_subclasses = list(
 		/datum/job/advclass/combat/adventurer_monk/drunk_master,
@@ -30,6 +31,7 @@
 /datum/job/advclass/combat/adventurer_monk
 	caster_archetype = CASTER_NONE
 	caster_rank_skill = /datum/attribute/skill/combat/unarmed
+	caster_stat = STAT_WISDOM
 
 /datum/job/adventurer_monk/after_spawn(mob/living/carbon/human/spawned, client/player_client)
 	. = ..()

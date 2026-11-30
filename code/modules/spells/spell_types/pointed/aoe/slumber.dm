@@ -81,7 +81,7 @@
 	if(victim.cmode && resists_sleep(victim))
 		victim.visible_message(span_warning("[victim] shakes off a wave of drowsiness!"), span_notice("I fight off a wave of drowsiness!"))
 		return
-	victim.Sleeping(sleep_duration)
+	victim.Sleeping(sleep_duration * get_casting_stat_multiplier())
 	sleepers_felled++
 	victim.visible_message(span_warning("[victim] slumps into a magical sleep!"), span_userdanger("An overwhelming drowsiness drags me under..."))
 
@@ -93,7 +93,7 @@
 
 /// A target braced for a fight rolls constitution in the mental context to stay awake.
 /datum/action/cooldown/spell/aoe/slumber/proc/resists_sleep(mob/living/victim)
-	var/result = victim.diceroll(victim.get_stat(STAT_CONSTITUTION), context = DICE_CONTEXT_MENTAL)
+	var/result = victim.diceroll(victim.get_stat(STAT_CONSTITUTION) - get_spell_save_penalty(), context = DICE_CONTEXT_MENTAL)
 	return result == DICE_SUCCESS || result == DICE_CRIT_SUCCESS
 
 /// The cast reports its own outcome once the pool is spent.

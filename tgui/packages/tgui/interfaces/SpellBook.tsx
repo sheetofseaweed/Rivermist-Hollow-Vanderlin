@@ -39,7 +39,7 @@ type SpellEntry = {
   technique: string | null;
   form: string | null;
   level: number;
-  // null for legacy mana spells, 0 for cantrips, 1-5 for slot spells.
+  // null for legacy spells, 0 for cantrips, 1-5 for slot spells.
   slotLevel: number | null;
   formCost: number;
   techniqueCost: number;
@@ -79,6 +79,11 @@ type SlotInfo = {
   unlimitedShortRests: BooleanLike;
   longRestIn: string | null;
   pools: SlotPool[];
+  castingStat?: string | null;
+  castingStatValue?: number | null;
+  castingModifier?: number;
+  // The modifier without temporary bonuses; pools and the prepared count use it.
+  castingPoolModifier?: number;
 };
 
 type SpellBookData = {
@@ -116,7 +121,7 @@ const formatModifierWhole = (label: string, amount: number) => {
 const formatModifiers = (modifiers: Track['modifiers']) => {
   if (!modifiers) return null;
   const parts = [
-    formatModifierPart('mana cost', modifiers.cost),
+    formatModifierPart('stamina cost', modifiers.cost),
     formatModifierPart('cast speed', modifiers.castSpeed),
     formatModifierWhole('magnitude', modifiers.magnitude),
   ].filter(Boolean);
@@ -170,15 +175,37 @@ const ladderText = (row: number[] | null | undefined) => {
   return parts.length ? parts.join(', ') : 'none';
 };
 
+const signedNumber = (amount: number) => `${amount < 0 ? '' : '+'}${amount}`;
+
+// "Charisma 16 (+3)", or "Charisma 16 (+3; pools +2)" under a temporary bonus. Null without a casting stat.
+const castingStatText = (info: SlotInfo) => {
+  if (!info.castingStat) {
+    return null;
+  }
+  const mod = info.castingModifier ?? 0;
+  const pool = info.castingPoolModifier ?? mod;
+  const value =
+    typeof info.castingStatValue === 'number'
+      ? ` ${info.castingStatValue}`
+      : '';
+  const poolPart = pool !== mod ? `; pools ${signedNumber(pool)}` : '';
+  return `${info.castingStat}${value} (${signedNumber(mod)}${poolPart})`;
+};
+
+const CASTING_STAT_HINT =
+  "Each modifier point: 5% to spell damage, healing and duration, 1 against a target's roll to resist, 1 charge in class pools. Pools and prepared spells ignore temporary bonuses.";
+
 const slotSummaryText = (info: SlotInfo) => {
   const skill = `${info.skillName} (${info.rankName}, ${info.skillValue})`;
+  const stat = castingStatText(info);
+  const statPart = stat ? `; casting stat ${stat}` : '';
   if (!info.hasLadder) {
-    return `${info.archetype}; powers follow ${skill}`;
+    return `${info.archetype}; powers follow ${skill}${statPart}`;
   }
   const next = info.nextRankName
     ? `; ${info.nextRankName} at ${info.nextRankValue} gives ${ladderText(info.nextMaximum)}`
     : '';
-  return `${info.archetype}; slots follow ${skill}: ${ladderText(info.maximum)}${next}`;
+  return `${info.archetype}; slots follow ${skill}: ${ladderText(info.maximum)}${next}${statPart}`;
 };
 
 const SlotSection = (props: { info: SlotInfo }) => {
@@ -189,6 +216,7 @@ const SlotSection = (props: { info: SlotInfo }) => {
     )
     .filter(Boolean)
     .join(', ');
+  const castingStat = castingStatText(info);
   return (
     <Section title="Spell Slots" fill scrollable>
       <LabeledList>
@@ -197,6 +225,14 @@ const SlotSection = (props: { info: SlotInfo }) => {
           {info.skillName} at {info.skillValue}
         </LabeledList.Item>
         <LabeledList.Item label="Rank">{info.rankName}</LabeledList.Item>
+        {castingStat && (
+          <LabeledList.Item label="Casting stat">
+            {castingStat}
+            <Box color="label" fontSize="0.9em">
+              {CASTING_STAT_HINT}
+            </Box>
+          </LabeledList.Item>
+        )}
         {!!info.hasLadder && (
           <LabeledList.Item label="Slots now">
             {levels || 'none'}

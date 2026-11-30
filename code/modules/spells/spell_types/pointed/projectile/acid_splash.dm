@@ -57,6 +57,7 @@
 
 /datum/action/cooldown/spell/projectile/acid_splash/quietus
 	name = "Caustic Splash"
+	spell_cost = 15
 	learnable = FALSE
 	// The coven power keeps its own 80 damage instead of the Acid Splash slot table.
 	slot_level = null

@@ -46,7 +46,7 @@
 	charge_drain = 1
 	charge_slowdown = 1.3
 	cooldown_time = 2 MINUTES
-	spell_cost = 15
+	spell_cost = 10
 	spell_flags = SPELL_RITUOS
 	summon_type = list(/mob/living/simple_animal/hostile/retaliate/bat/crow/companion)
 	summon_radius = 0

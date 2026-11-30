@@ -10,7 +10,7 @@
 	charge_time = 3 SECONDS
 	charge_drain = 1
 	cooldown_time = 4 MINUTES
-	spell_cost = 15
+	spell_cost = 10
 
 	var/datum/weakref/dna_ref
 	var/old_hair

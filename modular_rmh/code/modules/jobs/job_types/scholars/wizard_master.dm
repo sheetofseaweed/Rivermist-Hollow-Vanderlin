@@ -46,6 +46,7 @@
 	magic_user = TRUE
 	spell_points = 70
 	caster_archetype = CASTER_FULL
+	caster_stat = STAT_INTELLIGENCE
 	prepares_spells = TRUE
 	form_points = 8
 	technique_points = 4

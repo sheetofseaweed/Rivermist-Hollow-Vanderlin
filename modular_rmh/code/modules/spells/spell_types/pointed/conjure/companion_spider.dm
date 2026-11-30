@@ -38,7 +38,7 @@
 	charge_drain = 1
 	charge_slowdown = 1.3
 	cooldown_time = 8 MINUTES
-	spell_cost = 35
+	spell_cost = 15
 	spell_flags = SPELL_RITUOS
 	summon_type = list(/mob/living/simple_animal/hostile/retaliate/spider/companion)
 	summon_radius = 0

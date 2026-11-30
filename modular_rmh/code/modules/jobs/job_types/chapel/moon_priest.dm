@@ -63,6 +63,7 @@
 	spell_points = 30
 	caster_archetype = CASTER_FULL
 	caster_rank_skill = /datum/attribute/skill/magic/holy
+	caster_stat = STAT_WISDOM
 
 	spells = list(/datum/action/cooldown/spell/undirected/list_target/convert_role/chapel_acolyte,
 		/datum/action/cooldown/spell/undirected/call_bird/priest,

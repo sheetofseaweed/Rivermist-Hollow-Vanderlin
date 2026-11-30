@@ -21,6 +21,7 @@
 	spell_points = 20
 	caster_archetype = CASTER_HALF
 	caster_rank_skill = /datum/attribute/skill/misc/tracking
+	caster_stat = STAT_WISDOM
 	allowed_spell_forms = list(FORM_LIFE, FORM_EARTH, FORM_AIR)
 
 	job_subclasses = list(
@@ -45,6 +46,7 @@
 /datum/job/advclass/combat/adventurer_ranger
 	caster_archetype = CASTER_HALF
 	caster_rank_skill = /datum/attribute/skill/misc/tracking
+	caster_stat = STAT_WISDOM
 	// A ranger's craft stays on the nature forms; tomes and lessons cannot push it into Fire or Arcane.
 	allowed_spell_forms = list(FORM_LIFE, FORM_EARTH, FORM_AIR)
 	spells = list(

@@ -141,7 +141,7 @@
 
 /datum/reagent/consumable/tea/manabloom
 	name = "Manabloom tea"
-	description = "If you see this, stop using moondust"
+	description = "A floral tea that restores a little energy."
 	color = "#5986b1"
 	nutriment_factor = 2
 	metabolization_rate = 0.2 // 20% of normal metab
@@ -163,7 +163,8 @@
 		M.add_nausea(1 * efficiency)
 		to_chat(M, "<span class='danger'>It feels as if someone just conjured fireball in my stomach!</span>")
 	if(volume > 0.99)
-		M.mana_pool.adjust_mana(0.25 * efficiency) //it's very weak, but works longer (0.25 mana per metab, 1.25 mana per 1 unit of tea, 24 mana per 20 units drank, 320% weaker than standart manapot)
+		// Weak but long-lasting: it metabolizes at a fifth of the normal rate.
+		M.adjust_energy(0.5 * efficiency)
 	..()
 
 /datum/reagent/consumable/tea/compot

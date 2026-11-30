@@ -246,10 +246,9 @@
 		to_chat(human, span_warning("A tingling chill spreads under your skin as your hair falls away."))
 	..()
 
-//Someone please remember to change this to actually do mana at some point?
 /datum/reagent/medicine/manapot
-	name = "Mana Potion"
-	description = "Gradually regenerates energy."
+	name = "Potion of Vitality"
+	description = "Restores energy and a little stamina."
 	reagent_state = LIQUID
 	color = "#000042"
 	taste_description = "sweet mana"
@@ -257,21 +256,25 @@
 	metabolization_rate = REAGENTS_METABOLISM
 	alpha = 173
 	price_per_unit = 0.5
+	/// Stamina restored per tick, before efficiency. Stamina potions restore more.
+	var/stamina_restored = 1
+	/// Energy restored per tick, before efficiency.
+	var/energy_restored = 8
 
 /datum/reagent/medicine/manapot/on_mob_life(mob/living/carbon/M, efficiency)
-	M.mana_pool.adjust_mana(4 * efficiency)
+	if(!HAS_TRAIT(M,TRAIT_NOSTAMINA))
+		M.adjust_stamina(-stamina_restored * efficiency, internal_regen = FALSE)
+		M.adjust_energy(energy_restored * efficiency)
 	..()
 
 /datum/reagent/medicine/manapot/weak
-	name = "Weak Mana Potion"
-
-/datum/reagent/medicine/manapot/weak/on_mob_life(mob/living/carbon/M, efficiency)
-	M.mana_pool.adjust_mana(2 * efficiency)
-	..()
+	name = "Weak Potion of Vitality"
+	stamina_restored = 0.5
+	energy_restored = 4
 
 /datum/reagent/medicine/strongmana
-	name = "Strong Mana Potion"
-	description = "Rapidly regenerates energy."
+	name = "Strong Potion of Vitality"
+	description = "Restores energy quickly, and some stamina."
 	color = "#0000ff"
 	taste_description = "raw power"
 	scent_description = "dry air"
@@ -279,7 +282,9 @@
 	price_per_unit = 3
 
 /datum/reagent/medicine/strongmana/on_mob_life(mob/living/carbon/M, efficiency)
-	M.mana_pool.adjust_mana(8 * efficiency)
+	if(!HAS_TRAIT(M,TRAIT_NOSTAMINA))
+		M.adjust_stamina(-4 * efficiency, internal_regen = FALSE)
+		M.adjust_energy(16 * efficiency)
 	..()
 
 /// Shared gate for slot draughts; returns the drinker's spell slots or explains why nothing happens.

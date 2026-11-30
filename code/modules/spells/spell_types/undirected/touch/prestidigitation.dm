@@ -86,7 +86,7 @@
 			span_notice("I begin to scour \the [target.name] away with my arcyne power..."),
 		)
 		if(do_after(owner, cleanspeed, target))
-			to_chat(owner, span_notice("I expunge \the [target.name] with my mana."))
+			to_chat(owner, span_notice("I expunge \the [target.name] with my arcyne power."))
 			target.wash(CLEAN_WASH)
 			return TRUE
 		return FALSE

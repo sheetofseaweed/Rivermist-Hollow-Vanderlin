@@ -49,14 +49,16 @@ GLOBAL_LIST_INIT(pact_slot_ladder, list(
 	var/datum/spell_slots/spell_slots
 
 /// Creates the caster state, or re-archetypes an existing one.
-/datum/mind/proc/setup_spell_slots(archetype = CASTER_FULL, rank_skill)
+/datum/mind/proc/setup_spell_slots(archetype = CASTER_FULL, rank_skill, casting_stat)
 	RETURN_TYPE(/datum/spell_slots)
 	if(!spell_slots)
-		spell_slots = new(src, archetype, rank_skill)
+		spell_slots = new(src, archetype, rank_skill, casting_stat)
 		return spell_slots
 	spell_slots.archetype = archetype
 	if(rank_skill)
 		spell_slots.rank_skill = rank_skill
+	if(casting_stat)
+		spell_slots.casting_stat = casting_stat
 	spell_slots.sync_to_rank(TRUE)
 	return spell_slots
 
@@ -67,13 +69,15 @@ GLOBAL_LIST_INIT(pact_slot_ladder, list(
 	var/datum/job/role = mind.assigned_role
 	if(!role?.caster_archetype)
 		return null
-	return mind.setup_spell_slots(role.caster_archetype, role.caster_rank_skill)
+	return mind.setup_spell_slots(role.caster_archetype, role.caster_rank_skill, role.caster_stat)
 
 /datum/spell_slots
 	var/datum/mind/mind
 	var/archetype = CASTER_FULL
 	/// Skill whose rank drives the ladder.
 	var/rank_skill = /datum/attribute/skill/magic/arcane
+	/// Stat behind the class's spells and pools. Null gives no bonus or penalty.
+	var/casting_stat
 	/// Level 1 to 5 maxima that replace the ladder; debug grants and tests use this.
 	var/list/fixed_slots
 	var/list/slots_max = list()
@@ -97,13 +101,15 @@ GLOBAL_LIST_INIT(pact_slot_ladder, list(
 	var/tmp/rest_last_health
 	var/tmp/rest_started_at
 
-/datum/spell_slots/New(datum/mind/owner, caster_archetype, skill)
+/datum/spell_slots/New(datum/mind/owner, caster_archetype, skill, stat)
 	. = ..()
 	mind = owner
 	if(caster_archetype)
 		archetype = caster_archetype
 	if(skill)
 		rank_skill = skill
+	if(stat)
+		casting_stat = stat
 	for(var/level in SPELL_SLOT_MIN to SPELL_SLOT_MAX)
 		slots_max[num2text(level)] = 0
 		slots_current[num2text(level)] = 0
@@ -179,6 +185,16 @@ GLOBAL_LIST_INIT(pact_slot_ladder, list(
 	if(!body)
 		return max(last_rank, 0)
 	return clamp(round(body.get_skill_level(rank_skill)), SKILL_RANK_NONE, SKILL_RANK_LEGENDARY)
+
+/// Half the casting stat's points above or below ten. own skips temporary bonuses; pool sizes use it.
+/datum/spell_slots/proc/get_casting_modifier(own = FALSE)
+	var/mob/living/body = get_body()
+	if(!casting_stat || !body)
+		return 0
+	var/value = own ? GET_MOB_ATTRIBUTE_VALUE_RAW(body, casting_stat) : body.get_stat(casting_stat)
+	if(isnull(value))
+		return 0
+	return clamp(floor((value - ATTRIBUTE_DEFAULT) / 2), CASTING_MODIFIER_MIN, CASTING_MODIFIER_MAX)
 
 /datum/spell_slots/proc/on_rank_change(datum/source, skill_type, new_rank, old_rank)
 	SIGNAL_HANDLER
@@ -311,7 +327,7 @@ GLOBAL_LIST_INIT(pact_slot_ladder, list(
 	var/mob/living/body = get_body()
 	if(body)
 		if(level == SPELL_SLOT_MINOR)
-			to_chat(body, span_notice("Minor casting selected. Supported spells use mana; slot-only spells cannot be cast."))
+			to_chat(body, span_notice("Minor casting selected. Supported spells cost a little stamina; slot-only spells cannot be cast."))
 		else
 			to_chat(body, span_notice("Selected level [level] spell slot. Charges: [get_current(level)]/[get_max(level)]."))
 			body.balloon_alert(body, "level [level] selected")
@@ -662,6 +678,7 @@ GLOBAL_LIST_INIT(pact_slot_ladder, list(
 	var/mob/living/body = get_body()
 	var/rank = get_rank()
 	var/datum/attribute/skill/skill_path = rank_skill
+	var/datum/attribute/stat/stat_path = casting_stat
 	var/list/current = list()
 	var/list/maximum = list()
 	for(var/level in SPELL_SLOT_MIN to SPELL_SLOT_MAX)
@@ -686,6 +703,10 @@ GLOBAL_LIST_INIT(pact_slot_ladder, list(
 		"skillValue" = body ? round(body.get_skill_level(rank_skill) * 10) : rank * 10,
 		"nextRankName" = has_next ? get_caster_rank_name(rank + 1) : null,
 		"nextRankValue" = has_next ? (rank + 1) * 10 : null,
+		"castingStat" = stat_path ? initial(stat_path.name) : null,
+		"castingStatValue" = (stat_path && body) ? body.get_stat(stat_path) : null,
+		"castingModifier" = get_casting_modifier(),
+		"castingPoolModifier" = get_casting_modifier(TRUE),
 		"current" = current,
 		"maximum" = maximum,
 		"nextMaximum" = has_next ? get_ladder_row(rank + 1) : null,

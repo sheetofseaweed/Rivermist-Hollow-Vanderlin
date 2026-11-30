@@ -55,6 +55,7 @@
 	magic_user = TRUE
 	spell_points = 20
 	caster_archetype = CASTER_FULL
+	caster_stat = STAT_CHARISMA
 	prepares_spells = FALSE
 	form_points = 3
 	technique_points = 1
@@ -147,6 +148,7 @@
 	magic_user = TRUE
 	spell_points = 30
 	caster_archetype = CASTER_FULL
+	caster_stat = STAT_CHARISMA
 	prepares_spells = FALSE
 	form_points = 4
 	technique_points = 2
@@ -232,6 +234,7 @@
 	magic_user = TRUE
 	spell_points = 30
 	caster_archetype = CASTER_FULL
+	caster_stat = STAT_CHARISMA
 	prepares_spells = FALSE
 	form_points = 4
 	technique_points = 2
@@ -320,6 +323,7 @@
 	magic_user = TRUE
 	spell_points = 25
 	caster_archetype = CASTER_FULL
+	caster_stat = STAT_CHARISMA
 	prepares_spells = FALSE
 	form_points = 3
 	technique_points = 1

@@ -326,9 +326,10 @@
 	var/level = initial(spell_path.slot_level)
 	return !isnull(level) && level >= 1
 
-// CHARISMA_LATER: innate casters should add a Charisma bonus to this cap once the stat exists.
+/// Spells held in mind at once: by rank, plus the caster's own casting stat modifier.
 /datum/spell_mastery/proc/get_max_prepared()
-	return MAX_PREPARED_SPELLS(get_rank())
+	var/modifier = owner?.spell_slots?.get_casting_modifier(TRUE) || 0
+	return max(MAX_PREPARED_SPELLS(get_rank()) + modifier, 1)
 
 /datum/spell_mastery/proc/is_prepared(spell_path)
 	return !uses_preparation || !needs_preparation(spell_path) || (spell_path in prepared_spells)

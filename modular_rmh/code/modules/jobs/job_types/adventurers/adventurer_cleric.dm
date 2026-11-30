@@ -66,6 +66,7 @@
 	spell_points = 30
 	caster_archetype = CASTER_FULL
 	caster_rank_skill = /datum/attribute/skill/magic/holy
+	caster_stat = STAT_WISDOM
 
 	job_subclasses = list(
 		/datum/job/advclass/combat/adventurer_cleric/death_domain,
@@ -86,4 +87,5 @@
 /datum/job/advclass/combat/adventurer_cleric
 	caster_archetype = CASTER_FULL
 	caster_rank_skill = /datum/attribute/skill/magic/holy
+	caster_stat = STAT_WISDOM
 

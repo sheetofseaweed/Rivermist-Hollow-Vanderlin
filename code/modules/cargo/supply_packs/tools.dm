@@ -226,7 +226,7 @@
 	contains = /obj/item/reagent_containers/glass/bottle/antidote
 
 /datum/supply_pack/tools/medical/mana
-	name = "Mana Potion"
+	name = "Potion of Vitality"
 	cost = 50
 	contains = /obj/item/reagent_containers/glass/bottle/manapot
 

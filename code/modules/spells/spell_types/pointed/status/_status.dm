@@ -67,7 +67,12 @@
 			new_duration += duration_modification * get_rank_multiplier()
 		else
 			new_duration *= get_rank_multiplier()
-	new_duration *= get_metamagic_duration_multiplier() * get_upcast_duration_multiplier()
+	// A negative length never ends, so only timed effects scale.
+	if(new_duration > 0)
+		new_duration *= get_metamagic_duration_multiplier() * get_upcast_duration_multiplier()
+		// Rank scaling already carries the casting stat.
+		if(!duration_scaling)
+			new_duration *= get_casting_stat_multiplier()
 	var/list/status_args = list(
 		status_effect,
 		new_duration,

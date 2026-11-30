@@ -20,8 +20,9 @@
 	magic_user = TRUE
 	spell_points = 25
 	caster_archetype = CASTER_FULL
-	// CHARISMA_LATER: performance stands in for Charisma; no bard sheet trains arcane.
+	// Slots follow the music skill; Charisma is the casting stat.
 	caster_rank_skill = /datum/attribute/skill/misc/music
+	caster_stat = STAT_CHARISMA
 	prepares_spells = FALSE
 	form_points = 3
 	technique_points = 2
@@ -39,6 +40,7 @@
 /datum/job/advclass/combat/adventurer_bard
 	caster_archetype = CASTER_FULL
 	caster_rank_skill = /datum/attribute/skill/misc/music
+	caster_stat = STAT_CHARISMA
 	prepares_spells = FALSE
 	form_points = 3
 	technique_points = 2

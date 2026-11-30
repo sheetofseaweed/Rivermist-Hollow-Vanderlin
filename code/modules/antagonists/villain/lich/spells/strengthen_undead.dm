@@ -6,7 +6,7 @@
 
 	charge_required = FALSE
 	cooldown_time = 15 SECONDS
-	spell_cost = 30
+	spell_cost = 15
 
 /datum/action/cooldown/spell/strengthen_undead/is_valid_target(atom/cast_on)
 	. = ..()

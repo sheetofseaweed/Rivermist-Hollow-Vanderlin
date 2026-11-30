@@ -38,7 +38,7 @@
 	. = ..()
 	var/level = get_effect_level()
 	var/steps = isnull(level) ? 0 : max(level - slot_level, 0)
-	base_healing = initial(base_healing) * (1 + 0.5 * steps)
+	base_healing = initial(base_healing) * (1 + 0.5 * steps) * get_casting_stat_multiplier()
 	wound_modifier = min(initial(wound_modifier) * (1 + 0.5 * steps), 1)
 	blood_restoration = initial(blood_restoration)
 	if(!initial(blood_restoration) && steps >= 2)

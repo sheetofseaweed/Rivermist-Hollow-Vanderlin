@@ -164,12 +164,12 @@
 
 /datum/action/cooldown/spell/undirected/summon_worker
 	name = "Summon Worker"
-	desc = "Uses an astronomical amount of mana to summon a worker if you are lacking."
+	desc = "Summon a worker if you have none. Very tiring."
 	button_icon_state = "blind"
 	cooldown_time = 10 MINUTES
 	charge_time = 10 SECONDS
 	spell_requirements = NONE
-	spell_cost = 100
+	spell_cost = 40
 
 /datum/action/cooldown/spell/undirected/summon_worker/before_cast(atom/cast_on)
 	. = ..()

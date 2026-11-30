@@ -381,6 +381,11 @@ interface ClassResources {
   unlimitedShortRests: BooleanLike;
   longRestIn: string | null;
   pools: ClassResourcePool[];
+  castingStat?: string | null;
+  castingStatValue?: number | null;
+  castingModifier?: number;
+  // The modifier without temporary bonuses; pools and the prepared count use it.
+  castingPoolModifier?: number;
 }
 
 interface AttributeData {
@@ -822,9 +827,30 @@ const classResourceSummary = (info: ClassResources) => {
   return `${info.archetype}; ${info.hasLadder ? 'slots' : 'powers'} follow ${skill}`;
 };
 
+const signedNumber = (amount: number) => `${amount < 0 ? '' : '+'}${amount}`;
+
+// "Charisma 16 (+3)", or "Charisma 16 (+3; pools +2)" under a temporary bonus. Null without a casting stat.
+const castingStatText = (info: ClassResources) => {
+  if (!info.castingStat) {
+    return null;
+  }
+  const mod = info.castingModifier ?? 0;
+  const pool = info.castingPoolModifier ?? mod;
+  const value =
+    typeof info.castingStatValue === 'number'
+      ? ` ${info.castingStatValue}`
+      : '';
+  const poolPart = pool !== mod ? `; pools ${signedNumber(pool)}` : '';
+  return `${info.castingStat}${value} (${signedNumber(mod)}${poolPart})`;
+};
+
+const CASTING_STAT_HINT =
+  "Each modifier point: 5% to spell damage, healing and duration, 1 against a target's roll to resist, 1 charge in class pools. Pools and prepared spells ignore temporary bonuses.";
+
 const ClassResourcesSection = memo((props: { info: ClassResources }) => {
   const { info } = props;
   const hasLadder = !!info.hasLadder;
+  const castingStat = castingStatText(info);
 
   return (
     <Section
@@ -840,6 +866,13 @@ const ClassResourcesSection = memo((props: { info: ClassResources }) => {
       <p className="AttributeMenu__description">{classResourceSummary(info)}</p>
       <Box className="AttributeMenu__divider" />
       <Box className="AttributeMenu__detailGrid">
+        {castingStat && (
+          <Tooltip content={CASTING_STAT_HINT} position="bottom">
+            <Box>
+              <DetailLine label="Casting stat" value={castingStat} />
+            </Box>
+          </Tooltip>
+        )}
         {hasLadder && <DetailLine label="Slots now" value={slotsNowText(info)} />}
         {!!info.pactLevel && (
           <DetailLine

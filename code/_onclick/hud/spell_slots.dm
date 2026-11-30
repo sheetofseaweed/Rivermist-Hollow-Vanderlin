@@ -191,10 +191,10 @@
 		var/datum/devotion/faith = owner_mob.cleric
 		if(faith)
 			name = "[selected ? "Selected: " : ""]Minor Casting (Devotion)"
-			desc = "Minor miracles draw devotion ([faith.devotion]/[faith.max_devotion]); arcane minor forms use mana. Slot-only spells require a numbered tier."
+			desc = "Minor miracles draw devotion ([faith.devotion]/[faith.max_devotion]); arcane minor forms cost a little stamina. Slot-only spells require a numbered tier."
 		else
-			name = "[selected ? "Selected: " : ""]Minor Casting (Mana)"
-			desc = "Cast supported minor forms using mana. Healing, summons and other slot-only spells require a numbered tier."
+			name = "[selected ? "Selected: " : ""]Minor Casting"
+			desc = "Cast supported minor forms for a little stamina. Healing, summons and other slot-only spells require a numbered tier."
 		return TRUE
 	var/current = slots.get_current(slot_level)
 	var/maximum = slots.get_max(slot_level)

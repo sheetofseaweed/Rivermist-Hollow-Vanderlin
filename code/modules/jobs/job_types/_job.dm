@@ -204,6 +204,8 @@
 	var/caster_archetype
 	/// Skill whose rank drives the slot ladder. Null uses the arcane skill.
 	var/caster_rank_skill
+	/// Stat behind the class's spell power, save rolls and pools. Null gives no bonus or penalty.
+	var/caster_stat
 	/// Innate form mastery points granted at spawn.
 	var/form_points = 0
 	/// Innate technique mastery points granted at spawn.
@@ -403,15 +405,9 @@
 		spawned.set_apprentice_name(apprentice_name)
 
 	if(caster_archetype)
-		spawned.mind?.setup_spell_slots(caster_archetype, caster_rank_skill)
-	if(is_slot_caster())
-		var/datum/mana_pool/pool = spawned.mana_pool
-		if(pool)
-			// Slot casters pace Minor casts on a steady trickle and start with a full reserve.
-			pool.set_natural_recharge(max(pool.ethereal_recharge_rate, CASTER_BASE_MANA_RECHARGE))
-			pool.adjust_mana(pool.get_softcap() - pool.amount)
-		if(HAS_TRAIT(spawned, TRAIT_SORCERER))
-			spawned.grant_sorcery_kit()
+		spawned.mind?.setup_spell_slots(caster_archetype, caster_rank_skill, caster_stat)
+	if(is_slot_caster() && HAS_TRAIT(spawned, TRAIT_SORCERER))
+		spawned.grant_sorcery_kit()
 	if(spawned.mind && (form_points || technique_points || prepares_spells))
 		var/datum/spell_mastery/mastery = spawned.mind.get_spell_mastery()
 		mastery.uses_preparation = prepares_spells

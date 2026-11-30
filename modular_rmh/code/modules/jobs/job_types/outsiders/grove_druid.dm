@@ -56,6 +56,7 @@
 	spell_points = 20
 	caster_archetype = CASTER_FULL
 	caster_rank_skill = /datum/attribute/skill/magic/druidic
+	caster_stat = STAT_WISDOM
 
 	spells = list(
 		/datum/action/cooldown/spell/healing,

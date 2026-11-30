@@ -62,7 +62,7 @@
 		return TRUE
 	return ..()
 
-/// A spent charge makes this cast free of its slot, mana and casting experience.
+/// A spent charge makes this cast free of its slot, stamina cost and casting experience.
 /datum/action/cooldown/spell/status/hunters_mark/spend_feature(amount = 1)
 	. = ..()
 	if(.)

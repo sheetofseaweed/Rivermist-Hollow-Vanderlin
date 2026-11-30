@@ -64,7 +64,7 @@
 
 /datum/action/cooldown/spell/aoe/preserve_life/proc/get_heal_amount()
 	var/datum/spell_slots/slots = get_spell_slots()
-	return PRESERVE_LIFE_HEAL_PER_RANK * max(slots ? slots.get_rank() : 1, 1)
+	return round(PRESERVE_LIFE_HEAL_PER_RANK * max(slots ? slots.get_rank() : 1, 1) * get_casting_stat_multiplier(), 1)
 
 /datum/action/cooldown/spell/aoe/preserve_life/cast_on_thing_in_aoe(mob/living/victim, atom/caster)
 	var/amount = get_heal_amount()
@@ -174,7 +174,8 @@
 /datum/action/cooldown/spell/undirected/divine_smite/cast(mob/living/cast_on)
 	. = ..()
 	var/level = get_effect_level() || 1
-	cast_on.apply_status_effect(/datum/status_effect/divine_smite, cast_on.get_active_held_item(), level)
+	// The second argument is the effect's length; null keeps its own.
+	cast_on.apply_status_effect(/datum/status_effect/divine_smite, null, cast_on.get_active_held_item(), level, get_casting_stat_multiplier())
 
 /datum/status_effect/divine_smite
 	id = "divine_smite"
@@ -184,15 +185,18 @@
 	on_remove_on_mob_delete = TRUE
 	var/datum/weakref/buffed_item
 	var/smite_level = 1
+	/// The paladin's casting stat multiplier at the moment of the cast.
+	var/damage_multiplier = 1
 
 /atom/movable/screen/alert/status_effect/buff/divine_smite
 	name = "Divine Smite"
 	desc = "My next melee hit bursts with radiant fire."
 	icon_state = "stressvg"
 
-/datum/status_effect/divine_smite/on_creation(mob/living/new_owner, duration_override, obj/item/I, level)
+/datum/status_effect/divine_smite/on_creation(mob/living/new_owner, duration_override, obj/item/I, level, multiplier = 1)
 	. = ..()
 	smite_level = max(level, 1)
+	damage_multiplier = multiplier
 	if(istype(I) && !(I.item_flags & ABSTRACT))
 		buffed_item = WEAKREF(I)
 		if(!I.light_outer_range && I.light_system == STATIC_LIGHT)
@@ -228,7 +232,7 @@
 		damage += DIVINE_SMITE_DAMAGE_PER_LEVEL
 		target.adjust_divine_fire_stacks(smite_level)
 		target.IgniteMob()
-	target.adjustFireLoss(damage)
+	target.adjustFireLoss(round(damage * damage_multiplier, 1))
 	target.visible_message(span_warning("Radiant fire bursts from [user]'s strike into [target]!"), vision_distance = COMBAT_MESSAGE_RANGE)
 	qdel(src)
 

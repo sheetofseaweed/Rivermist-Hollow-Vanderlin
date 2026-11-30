@@ -84,6 +84,7 @@
 	spell_points = 15
 	caster_archetype = CASTER_FULL
 	caster_rank_skill = /datum/attribute/skill/magic/holy
+	caster_stat = STAT_WISDOM
 
 /datum/job/acolyte/after_spawn(mob/living/carbon/human/spawned, client/player_client)
 	. = ..()
@@ -100,6 +101,7 @@
 /datum/job/advclass/acolyte
 	caster_archetype = CASTER_FULL
 	caster_rank_skill = /datum/attribute/skill/magic/holy
+	caster_stat = STAT_WISDOM
 
 // ─────────────────────────────
 

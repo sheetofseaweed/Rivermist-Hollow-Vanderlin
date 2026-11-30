@@ -19,20 +19,24 @@
 	var/datum/spell_slots/slots = get_feature_slots()
 	return slots ? slots.get_rank() : 0
 
-/// Pool size by rank. Channel pools hold one charge, two from Expert; other classes scale their own way.
+/// The owner's own casting stat modifier, without temporary bonuses; pools are sized by it.
+/datum/action/cooldown/spell/proc/get_feature_modifier()
+	return get_feature_slots()?.get_casting_modifier(TRUE) || 0
+
+/// Pool size by rank and casting stat. Channel pools hold one charge, two from Expert.
 /datum/action/cooldown/spell/proc/get_feature_max_charges()
 	var/rank = get_feature_rank()
 	switch(feature_id)
 		if(FEATURE_ARCANE_RECOVERY)
 			return 1
 		if(FEATURE_LAY_ON_HANDS)
-			return max(LAY_ON_HANDS_POOL_PER_RANK, LAY_ON_HANDS_POOL_PER_RANK * rank)
+			return max(LAY_ON_HANDS_POOL_PER_RANK, LAY_ON_HANDS_POOL_PER_RANK * rank + LAY_ON_HANDS_POOL_PER_MODIFIER * get_feature_modifier())
 		if(FEATURE_CHANNEL_OATH)
 			return 1
 		if(FEATURE_WILD_SHAPE)
 			return WILD_SHAPE_CHARGES
 		if(FEATURE_SORCERY_POINTS, FEATURE_BARDIC_INSPIRATION, FEATURE_KI, FEATURE_HUNTERS_MARK)
-			return rank + 1
+			return max(rank + 1 + get_feature_modifier(), 1)
 		if(FEATURE_RAGE)
 			return RAGE_CHARGES_BASE + (rank >= SKILL_RANK_MASTER ? 2 : (rank >= SKILL_RANK_EXPERT ? 1 : 0))
 	return rank >= SKILL_RANK_EXPERT ? 2 : 1

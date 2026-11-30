@@ -26,14 +26,15 @@
 	if(!isliving(owner))
 		return
 	var/mob/living/L = owner
-	var/INT = GET_MOB_ATTRIBUTE_VALUE(L, STAT_INTELLIGENCE)
-	if(INT <= 10)
+	// The caster's class stat, Intelligence for those without one.
+	var/stat_value = L.get_stat(get_associated_stat())
+	if(stat_value <= 10)
 		return
 	var/obj/item/brick = .
-	var/int_scaling = INT - 10
-	brick.force = (brick.force + int_scaling) * get_rank_multiplier()
-	brick.throwforce = (brick.throwforce + int_scaling * 2) * get_rank_multiplier() // 2x scaling for throwing. Let's go.
-	brick.name = "magician's brick +[int_scaling]"
+	var/stat_scaling = stat_value - 10
+	brick.force = (brick.force + stat_scaling) * get_rank_multiplier()
+	brick.throwforce = (brick.throwforce + stat_scaling * 2) * get_rank_multiplier() // 2x scaling for throwing. Let's go.
+	brick.name = "magician's brick +[stat_scaling]"
 	return brick
 
 /obj/item/weapon/magicbrick
