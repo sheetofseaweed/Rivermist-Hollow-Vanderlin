@@ -2,6 +2,22 @@
 #define SPELL_SLOT_MINOR 0
 #define SPELL_SLOT_MIN 1
 #define SPELL_SLOT_MAX 5
+/// Highest class level; slot rows and feature pools are sized by levels 0 to this.
+#define CLASS_LEVEL_MAX 12
+/// Class level at which channel pools and Rage gain a second charge.
+#define CLASS_LEVEL_SECOND_CHARGE 7
+/// Class level at which Rage gains a third charge.
+#define CLASS_LEVEL_THIRD_CHARGE 9
+/// Class level from which Bardic Inspiration also returns on a short rest.
+#define CLASS_LEVEL_BARDIC_SHORT_REST 5
+/// Shared recovery after a cantrip or a Minor form: no other spell of the caster goes off sooner.
+#define SPELL_RECOVERY_MINOR (2 SECONDS)
+/// Shared recovery after any other spell with a slot level.
+#define SPELL_RECOVERY_SLOT (3 SECONDS)
+/// Own cooldown of a single-target attack spell that a slot paid for.
+#define SPELL_ATTACK_COOLDOWN (6 SECONDS)
+/// Own cooldown of an area attack spell that a slot paid for.
+#define SPELL_AREA_ATTACK_COOLDOWN (10 SECONDS)
 /// Stamina a Minor cast costs; a normal body holds about 150.
 #define SPELL_MINOR_COST_DEFAULT 4
 /// Stamina cost of a combat cantrip; utility cantrips cost less.
@@ -30,13 +46,34 @@
 /// Non-casters that only carry rest-gated class features.
 #define CASTER_NONE "none"
 
+// Spell traditions: a caster learns its own for points, others only through a guide.
+#define TRADITION_ARCANE "arcane"
+#define TRADITION_DIVINE "divine"
+#define TRADITION_PRIMAL "primal"
+#define TRADITION_OCCULT "occult"
+/// Point multiplier for a spell outside the learner's tradition.
+#define TRADITION_OUTSIDE_COST 2
+
 #define SHORT_REST_BASE_CHARGES 2
 #define SHORT_REST_ADVANCED_CHARGES 3
 #define SHORT_REST_DURATION (60 SECONDS)
 #define SHORT_REST_BUDGET 8
-#define LONG_REST_DURATION (5 MINUTES)
-/// Rolling gate between completed long rests, close to one in-game day.
-#define LONG_REST_GATE (90 MINUTES)
+/// A rest surface at least this comfortable counts as a bed for the long rest.
+#define LONG_REST_BED_QUALITY 0.75
+/// Share of what is still spent that a long rest adds with only food or only a bed.
+#define LONG_REST_POOR_SHARE 0.5
+/// Share of held slot levels a caster must spend to grow weary and earn a long rest.
+#define LONG_REST_WEARY_SHARE 0.5
+/// Time after a long rest before weariness can earn another.
+#define LONG_REST_WEARY_GAP (15 MINUTES)
+/// Time a pact caster waits between short rests.
+#define PACT_REST_COOLDOWN (15 MINUTES)
+/// Longest a spell may leave a creature helpless, whatever the slot or metamagic.
+#define SPELL_CONTROL_CAP (5 SECONDS)
+/// Paralysis from a spell's shock when the constitution roll fails.
+#define SPELL_SHOCK_STUN (3 SECONDS)
+/// Time after that paralysis during which another shock cannot paralyse.
+#define SPELL_SHOCK_WARD (12 SECONDS)
 
 // Rest kinds; also the refill trigger of class features.
 #define REST_SHORT (1<<0)

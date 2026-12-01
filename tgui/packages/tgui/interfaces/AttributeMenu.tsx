@@ -366,12 +366,13 @@ interface ClassResourcePool {
 interface ClassResources {
   archetype: string;
   hasLadder: BooleanLike;
+  // Class level 0 to 12; it sizes the slot row and the pools.
+  level: number;
+  nextLevel: number | null;
   skillName: string;
   rank: number;
   rankName: string;
   skillValue: number;
-  nextRankName: string | null;
-  nextRankValue: number | null;
   current: number[];
   maximum: number[];
   nextMaximum: number[] | null;
@@ -379,7 +380,9 @@ interface ClassResources {
   shortRests: number;
   shortRestsMax: number;
   unlimitedShortRests: BooleanLike;
-  longRestIn: string | null;
+  // A long rest is waiting for the next sleep.
+  longRestReady: BooleanLike;
+  pactRestIn: string | null;
   pools: ClassResourcePool[];
   castingStat?: string | null;
   castingStatValue?: number | null;
@@ -814,18 +817,29 @@ const slotsNowText = (info: ClassResources) => {
   return parts.length ? parts.join(', ') : 'none';
 };
 
-const nextRankText = (info: ClassResources) => {
-  if (!info.nextRankName) {
+const nextLevelText = (info: ClassResources) => {
+  if (!info.nextLevel) {
     return 'None, the ladder is complete';
   }
-  const target = `${info.nextRankName} at ${info.skillName} ${info.nextRankValue}`;
-  return `${target}: ${ladderText(info.nextMaximum)}`;
+  return `Level ${info.nextLevel}: ${ladderText(info.nextMaximum)}`;
 };
 
 const classResourceSummary = (info: ClassResources) => {
+  if (!info.hasLadder) {
+    return `${info.archetype}, level ${info.level}; powers follow the level`;
+  }
   const skill = `${info.skillName} (${info.rankName}, ${info.skillValue})`;
-  return `${info.archetype}; ${info.hasLadder ? 'slots' : 'powers'} follow ${skill}`;
+  return `${info.archetype}, level ${info.level}; slots and pools follow the level, ${skill} sets spell power`;
 };
+
+// A pact caster rests for every slot, then waits; `wait` is the time left, null when ready.
+const shortRestWaitText = (wait: string | null) =>
+  wait ? `ready in ${wait}` : 'ready';
+
+const longRestText = (ready: BooleanLike) =>
+  ready
+    ? 'waiting for my next sleep'
+    : 'comes with nightfall or when half my slots are spent';
 
 const signedNumber = (amount: number) => `${amount < 0 ? '' : '+'}${amount}`;
 
@@ -845,7 +859,7 @@ const castingStatText = (info: ClassResources) => {
 };
 
 const CASTING_STAT_HINT =
-  "Each modifier point: 5% to spell damage, healing and duration, 1 against a target's roll to resist, 1 charge in class pools. Pools and prepared spells ignore temporary bonuses.";
+  "Each modifier point: 5% to spell damage, healing and duration, 1 charge in class pools. Every two points take 1 off a target's roll to resist. Pools and prepared spells ignore temporary bonuses.";
 
 const ClassResourcesSection = memo((props: { info: ClassResources }) => {
   const { info } = props;
@@ -880,18 +894,18 @@ const ClassResourcesSection = memo((props: { info: ClassResources }) => {
             value={`${info.pactLevel}, every slot refills on a short rest`}
           />
         )}
-        {hasLadder && <DetailLine label="Next rank" value={nextRankText(info)} />}
+        {hasLadder && <DetailLine label="Next level" value={nextLevelText(info)} />}
         <DetailLine
           label="Short rests"
           value={
             info.unlimitedShortRests
-              ? 'unlimited'
+              ? shortRestWaitText(info.pactRestIn)
               : `${info.shortRests} / ${info.shortRestsMax}`
           }
         />
         <DetailLine
           label="Long rest"
-          value={info.longRestIn ? `ready in ${info.longRestIn}` : 'ready'}
+          value={longRestText(info.longRestReady)}
         />
         {info.pools.map((pool) => (
           <DetailLine

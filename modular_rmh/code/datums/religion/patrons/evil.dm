@@ -206,7 +206,7 @@
 	confess_lines = list("May the hunt test us, the wild shelter us, and the pack live on.")
 
 /datum/devotion/gnoll
-	devotion = 300
-	passive_devotion_gain = 1
+	max_devotion = DEVOTION_CAP_PRIEST
+	devotion = DEVOTION_CAP_PRIEST
 	devotion_color = "#b58b50"
 	// Recovery miracles are granted by the champion's calling, not to every ordinary worshipper.

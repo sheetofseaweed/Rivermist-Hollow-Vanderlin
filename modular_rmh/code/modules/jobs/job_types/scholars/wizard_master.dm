@@ -35,6 +35,7 @@
 	exp_types_granted = list(EXP_TYPE_MAGICK, EXP_TYPE_ADVENTURER, EXP_TYPE_NOBLE)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/guild_master_wizard
+	class_level = 11
 
 
 	traits = list(

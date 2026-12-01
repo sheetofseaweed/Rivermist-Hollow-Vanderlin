@@ -31,6 +31,7 @@
 	total_positions = 2
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_druid/troll_skin
+	class_level = 5
 
 
 	traits = list(

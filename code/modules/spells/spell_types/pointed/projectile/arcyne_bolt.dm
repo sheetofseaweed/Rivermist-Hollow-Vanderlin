@@ -15,6 +15,8 @@
 	charge_drain = 1
 	charge_slowdown = 1.3
 	cooldown_time = 5 SECONDS
+	attack_cooldown = 5 SECONDS
+	minor_at_will = TRUE
 	spell_cost = 20
 	spell_flags = SPELL_RITUOS
 	projectile_type = /obj/projectile/magic/energy/rogue3

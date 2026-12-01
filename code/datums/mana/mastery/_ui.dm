@@ -17,6 +17,12 @@
 /datum/spellbook/ui_state(mob/user)
 	return GLOB.always_state
 
+/// A wizard's window closes once the bound grimoire leaves their hands.
+/datum/spellbook/ui_status(mob/user, datum/ui_state/state)
+	if(mastery?.uses_preparation && !mastery.is_book_in_hands(user))
+		return UI_CLOSE
+	return ..()
+
 /datum/spellbook/proc/open_unlearn(mob/user)
 	unlearn_mode = TRUE
 	ui_interact(user)
@@ -63,6 +69,7 @@
 	data["bookAtHand"] = mastery.is_book_at_hand()
 	data["inCombatMode"] = !!owner?.cmode
 	data["slotInfo"] = get_slot_info()
+	data["tradition"] = get_traditions_text(mastery.traditions)
 
 	var/list/form_modifiers = get_modifiers_by_form()
 	var/list/technique_modifiers = get_modifiers_by_technique()
@@ -109,6 +116,7 @@
 				"name" = initial(prerequisite.name),
 				"known" = (prerequisite in mastery.unlocked_spells),
 			))
+		var/list/cost = is_unlocked ? mastery.get_paid_cost(spell_path) : mastery.get_spell_cost(spell_path)
 
 		spell_data += list(list(
 			"path" = "[spell_path]",
@@ -118,8 +126,10 @@
 			"form" = form,
 			"level" = initial(spell_path.required_level),
 			"slotLevel" = isnull(slot_level) ? null : slot_level,
-			"formCost" = form ? 1 : 0,
-			"techniqueCost" = technique ? 1 : 0,
+			"formCost" = cost[1],
+			"techniqueCost" = cost[2],
+			"tradition" = get_traditions_text(get_spell_traditions(spell_path)),
+			"outsideTradition" = mastery.is_outside_tradition(spell_path),
 			"unlocked" = is_unlocked,
 			"canLearn" = mastery.can_learn_spell(spell_path),
 			"canUnlearn" = is_unlocked,
@@ -161,6 +171,9 @@
 			. = mastery.try_learn_spell(spell_path)
 
 		if("unlearn_spell")
+			// Unlearning is only allowed in a window opened through open_unlearn.
+			if(!unlearn_mode)
+				return FALSE
 			var/spell_path = text2path(params["path"])
 			. = mastery.try_unlearn_spell(spell_path)
 

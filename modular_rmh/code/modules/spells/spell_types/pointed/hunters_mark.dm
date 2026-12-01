@@ -2,7 +2,7 @@
 
 /datum/action/cooldown/spell/status/hunters_mark
 	name = "Hunter's Mark"
-	desc = "Mark a quarry you can see for a minute; every blow you land on it bites five deeper. A charge pays for a plain mark, and a higher slot tier spends the slot for a longer one. Concentration, one quarry at a time."
+	desc = "Mark a quarry you can see for a minute; every blow of yours that gets past its armour bites five deeper. A charge pays for a plain mark, and a higher slot tier spends the slot for a longer one. Concentration, one quarry at a time."
 	button_icon_state = "dream_mark"
 	sound = 'sound/vo/smokedrag.ogg'
 	self_cast_possible = FALSE
@@ -41,13 +41,13 @@
 		return FALSE
 	return TRUE
 
-/// A charge covers a plain mark. An empty pool, or a higher tier picked, leaves the slot to pay.
+/// A charge covers a plain mark. An empty pool, or a higher level armed, leaves the slot to pay.
 /datum/action/cooldown/spell/status/hunters_mark/get_feature_cost()
 	var/datum/spell_slots/slots = register_feature()
 	if(!slots || slots.get_feature_charges(feature_id) <= 0)
 		return 0
-	var/level = get_cast_level()
-	if(!isnull(level) && level > SPELL_SLOT_MIN)
+	var/armed = slots.get_armed_level()
+	if(armed && armed > SPELL_SLOT_MIN)
 		return 0
 	return 1
 
@@ -67,6 +67,8 @@
 	. = ..()
 	if(.)
 		free_cast = TRUE
+		// A charge buys the plain mark, whatever slot the cast would have taken.
+		cast_slot_level = slot_level
 		owner.balloon_alert(owner, "[get_slot_label()]: charge")
 
 /datum/action/cooldown/spell/status/hunters_mark/clear_slot_cast()
@@ -102,6 +104,10 @@
 	var/bonus_damage = HUNTERS_MARK_BONUS_DAMAGE
 	/// Guards the bonus against feeding its own damage signal.
 	var/tmp/applying_bonus = FALSE
+	/// TRUE between a hunter's blow and the check of what got through armour.
+	var/tmp/hit_pending = FALSE
+	/// The quarry's brute and burn just before that blow landed.
+	var/tmp/damage_before_hit = 0
 
 /atom/movable/screen/alert/status_effect/debuff/hunters_mark
 	name = "Hunter's Mark"
@@ -130,13 +136,25 @@
 	hunter_ref = null
 	return ..()
 
-/// Brute or burn attributed to the hunter adds the mark's bite; anyone else's blows stay ordinary.
+/// The hunter's brute or burn opens one check per hit; the signal fires before armour is counted.
 /datum/status_effect/hunters_mark/proc/on_owner_damaged(datum/source, damage, damagetype, def_zone)
 	SIGNAL_HANDLER
-	if(applying_bonus || damage <= 0 || (damagetype != BRUTE && damagetype != BURN))
+	if(applying_bonus || hit_pending || damage <= 0 || (damagetype != BRUTE && damagetype != BURN))
 		return
 	var/mob/living/hunter = hunter_ref?.resolve()
 	if(!hunter || owner.get_damage_attack_context() != hunter)
+		return
+	hit_pending = TRUE
+	damage_before_hit = owner.getBruteLoss() + owner.getFireLoss()
+	addtimer(CALLBACK(src, PROC_REF(settle_hit)), 1, TIMER_DELETE_ME)
+
+/// The mark bites only when the blow left damage after armour.
+/datum/status_effect/hunters_mark/proc/settle_hit()
+	hit_pending = FALSE
+	if(QDELETED(owner))
+		return
+	var/mob/living/hunter = hunter_ref?.resolve()
+	if(!hunter || owner.getBruteLoss() + owner.getFireLoss() <= damage_before_hit)
 		return
 	applying_bonus = TRUE
 	owner.adjustBruteLoss(bonus_damage)

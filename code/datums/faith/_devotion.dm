@@ -68,15 +68,19 @@
 	update_devotion(0)
 	return TRUE
 
-/// Long rests refill devotion, short rests restore half the cap. The forsaken get nothing.
-/datum/devotion/proc/on_spell_rest(datum/source, rest_type)
+/// Any rest restores half the cap; a long rest adds its share of the remainder. The forsaken get nothing.
+/datum/devotion/proc/on_spell_rest(datum/source, rest_type, long_rest_share = 1)
 	SIGNAL_HANDLER
 	if(forsaken)
 		return
+	var/gain = round(max_devotion / 2)
 	if(rest_type & REST_LONG)
-		update_devotion(max_devotion)
-	else
-		update_devotion(round(max_devotion / 2))
+		gain += CEILING(max(max_devotion - devotion - gain, 0) * long_rest_share, 1)
+	update_devotion(gain)
+
+/// A rest may be taken for devotion alone.
+/mob/living/carbon/human/wants_spell_rest()
+	return cleric && !cleric.forsaken && cleric.devotion < cleric.max_devotion
 
 /datum/devotion/proc/initialize_tasks()
 	if(!holder_mob?.patron)
@@ -116,6 +120,9 @@
 	holder_mob.add_spell(miracle, source = src)
 
 /datum/devotion/proc/update_devotion(amount)
+	// The forsaken may lose devotion and never gain it.
+	if(forsaken && amount > 0)
+		amount = 0
 	. += devotion
 	devotion = clamp(devotion += amount, 0, max_devotion)
 	. -= devotion
@@ -172,7 +179,6 @@
 	max_devotion = DEVOTION_CAP_PRIEST
 	devotion = max_devotion
 	progression = CLERIC_REQ_3
-	passive_devotion_gain = 1
 	miracles_extra += list(
 		/datum/action/cooldown/spell/undirected/touch/orison,
 		/datum/action/cooldown/spell/cure_rot,
@@ -219,27 +225,27 @@
 	var/datum/devotion/C = src.cleric
 	if(!C || src.stat >= DEAD)
 		return
-	if(C.devotion >= C.max_devotion)
-		to_chat(src, "<font color='red'>I have reached the limit of my devotion...</font>")
+	// Prayer deepens faith and no longer fills devotion; rest and the god's own work do that.
+	if(C.progression >= C.max_progression)
+		to_chat(src, span_notice("Prayer has taken my faith as deep as it goes. Devotion returns with rest and with my god's work."))
 		return
 	var/prayersesh = 0
 	visible_message("[src] kneels their head in prayer.", "I kneel my head in prayer to [patron.name].")
 	for(var/i in 1 to 50)
 		if(do_after(src, 3 SECONDS, timed_action_flags = (IGNORE_USER_DIR_CHANGE), hidden = FALSE))
-			if(C.devotion >= C.max_devotion)
-				to_chat(src, "<font color='red'>I have reached the limit of my devotion...</font>")
+			if(C.progression >= C.max_progression)
 				break
 			var/devotion_multiplier = 1
 			if(mind)
 				devotion_multiplier += (GET_MOB_SKILL_VALUE_OLD(src, /datum/attribute/skill/magic/holy) / 4)
 			var/amount = floor(C.prayer_effectiveness * devotion_multiplier)
-			C.update_devotion(amount)
 			C.update_progression(amount)
 			prayersesh += amount
 		else
 			visible_message("[src] concludes their prayer.", "I conclude my prayer.")
 			break
-	to_chat(src, "<font color='purple'>I gained [prayersesh] devotion!</font>")
+	if(prayersesh)
+		to_chat(src, "<font color='purple'>My faith deepens. Devotion returns with rest and with my god's work.</font>")
 
 /datum/devotion/proc/excommunicate()
 	if(!HAS_TRAIT(holder_mob, TRAIT_FANATICAL))

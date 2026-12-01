@@ -31,6 +31,7 @@
 	exp_types_granted = list(EXP_TYPE_MAGICK, EXP_TYPE_ADVENTURER)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/guild_wizard_apprentice
+	class_level = 1
 
 
 	magic_user = TRUE

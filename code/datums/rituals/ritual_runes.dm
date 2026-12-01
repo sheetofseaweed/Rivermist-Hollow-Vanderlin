@@ -413,7 +413,7 @@ GLOBAL_LIST(teleport_runes)
 		else
 			user.mana_pool.set_intrinsic_recharge(MANA_ALL_LEYLINES)
 			playsound(user, 'sound/magic/blink.ogg', 80, FALSE)
-			to_chat(user, span_warning("Leylines fill me with power!"))
+			to_chat(user, span_notice("The leylines hum around me and fall still. Whatever gift they held is spent."))
 			//	SEND_SIGNAL(user, COMSIG_BAPTISM_RECEIVED, user)  //for the baptism reference
 
 	if(ritual_result)

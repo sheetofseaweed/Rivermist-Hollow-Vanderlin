@@ -32,6 +32,7 @@
 	total_positions = 0
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_fighter/black_swordsman
+	class_level = 5
 
 
 	traits = list(

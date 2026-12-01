@@ -56,11 +56,13 @@
 	spell_points = 20
 	caster_archetype = CASTER_FULL
 	caster_stat = STAT_CHARISMA
+	caster_tradition = list(TRADITION_OCCULT, TRADITION_ARCANE)
 	prepares_spells = FALSE
 	form_points = 3
 	technique_points = 1
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/swamp_witch/alchemist
+	class_level = 5
 
 
 	traits = list(
@@ -149,11 +151,13 @@
 	spell_points = 30
 	caster_archetype = CASTER_FULL
 	caster_stat = STAT_CHARISMA
+	caster_tradition = list(TRADITION_OCCULT, TRADITION_ARCANE)
 	prepares_spells = FALSE
 	form_points = 4
 	technique_points = 2
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/swamp_witch/cinder
+	class_level = 5
 
 
 	traits = list(
@@ -235,11 +239,13 @@
 	spell_points = 30
 	caster_archetype = CASTER_FULL
 	caster_stat = STAT_CHARISMA
+	caster_tradition = list(TRADITION_OCCULT, TRADITION_ARCANE)
 	prepares_spells = FALSE
 	form_points = 4
 	technique_points = 2
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/swamp_witch/hex
+	class_level = 5
 
 
 	traits = list(
@@ -324,11 +330,13 @@
 	spell_points = 25
 	caster_archetype = CASTER_FULL
 	caster_stat = STAT_CHARISMA
+	caster_tradition = list(TRADITION_OCCULT, TRADITION_ARCANE)
 	prepares_spells = FALSE
 	form_points = 3
 	technique_points = 1
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/swamp_witch/wild
+	class_level = 5
 
 
 	traits = list(

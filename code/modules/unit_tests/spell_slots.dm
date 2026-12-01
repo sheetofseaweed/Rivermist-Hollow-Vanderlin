@@ -11,6 +11,8 @@
 	sound = null
 	spell_requirements = NONE
 	experience_modifier = 0
+	// Slot tests cast back to back; the shared recovery has tests of its own.
+	ignores_recovery = TRUE
 	var/cancel_next_cast = FALSE
 	var/last_cast_level
 	var/cast_count = 0
@@ -69,12 +71,14 @@
 	var/mana_before = caster.mana_pool.amount
 	var/datum/action/cooldown/spell/slot_test_probe/probe = allocate(/datum/action/cooldown/spell/slot_test_probe)
 	probe.Grant(caster)
-	TEST_ASSERT(!probe.uses_spell_slots(), "A caster without slot state used slots.")
+	// A body with a mind pays a levelled spell from a slot; with no slot state the cast is refused.
+	TEST_ASSERT(probe.uses_spell_slots(), "A levelled spell did not ask a caster with a mind for a slot.")
+	TEST_ASSERT(!probe.check_cost(feedback = FALSE), "A caster with a mind and no slot state was allowed a levelled spell.")
 	var/datum/spell_slots/slots = caster.mind.setup_spell_slots(CASTER_FULL)
 	slots.set_fixed_slots(list(1, 1, 0, 0, 0))
-	TEST_ASSERT(probe.uses_spell_slots(), "Slot state did not switch the spell to slot casting.")
+	TEST_ASSERT(probe.check_cost(feedback = FALSE), "Slot state did not let the spell be cast.")
 
-	TEST_ASSERT(slots.select_level(SPELL_SLOT_MINOR), "Minor must be selectable while slots remain.")
+	TEST_ASSERT(slots.set_minor_mode(TRUE), "The MIN switch could not be turned on while slots remain.")
 	TEST_ASSERT(probe.Activate(caster), "Minor cast failed on a rested caster.")
 	TEST_ASSERT_EQUAL(probe.last_cast_level, SPELL_SLOT_MINOR, "Zero was mistaken for an unset tier.")
 	TEST_ASSERT_EQUAL(caster.stamina, 2, "Minor must tire the caster by its cost exactly once.")
@@ -84,28 +88,41 @@
 	TEST_ASSERT_NULL(probe.cast_slot_level, "Cast tier was not cleared after casting.")
 	TEST_ASSERT(!probe.cast_paid, "Payment state survived the cast.")
 
-	slots.select_level(1)
+	// With the switch off a cast takes the lowest slot that fits.
+	slots.set_minor_mode(FALSE)
 	TEST_ASSERT(probe.Activate(caster), "Paid cast failed.")
+	TEST_ASSERT_EQUAL(probe.last_cast_level, 1, "A cast did not take the lowest slot that fits.")
 	TEST_ASSERT_EQUAL(slots.get_current(1), 0, "Paid cast did not consume exactly one slot.")
 	TEST_ASSERT_EQUAL(caster.stamina, 2, "A slot cast also tired the caster.")
 	TEST_ASSERT(probe.last_xp_cost > 0, "Paid cast lost its casting XP.")
-	TEST_ASSERT(!probe.Activate(caster), "An empty selected tier silently fell back or upcast.")
-	TEST_ASSERT_EQUAL(slots.get_current(2), 1, "Empty tier consumed a higher slot.")
+	// With the lower slots spent it moves up; with none left it falls to the Minor form.
+	TEST_ASSERT(probe.Activate(caster), "A cast did not move up to the next slot left.")
+	TEST_ASSERT_EQUAL(probe.last_cast_level, 2, "The cast that moved up did not take the lowest slot left.")
+	TEST_ASSERT_EQUAL(slots.get_current(2), 0, "The cast that moved up did not spend the higher slot.")
+	TEST_ASSERT(probe.Activate(caster), "A cast with no slot left did not fall to its Minor form.")
+	TEST_ASSERT_EQUAL(probe.last_cast_level, SPELL_SLOT_MINOR, "A cast with no slot left did not run as Minor.")
+	TEST_ASSERT_EQUAL(caster.stamina, 4, "The fallback Minor cast did not tire the caster by its cost.")
+	slots.restore_all_slots()
+	caster.stamina = 2
 
-	slots.select_level(2)
+	// An armed level serves the next cast only; a cancelled cast leaves it armed.
+	TEST_ASSERT(slots.arm_level(2), "A level with a slot left could not be armed.")
 	probe.cancel_next_cast = TRUE
 	TEST_ASSERT(!probe.Activate(caster), "before_cast cancellation was ignored.")
 	TEST_ASSERT_EQUAL(slots.get_current(2), 1, "Cancelled cast spent a slot.")
 	TEST_ASSERT_NULL(probe.cast_slot_level, "Cancelled cast retained its tier.")
+	TEST_ASSERT_EQUAL(slots.get_armed_level(), 2, "A cancelled cast used up the armed level.")
 	probe.cancel_next_cast = FALSE
 
 	probe.on_start_charge()
-	slots.select_level(SPELL_SLOT_MINOR)
-	TEST_ASSERT_EQUAL(probe.get_cast_level(), 2, "Selection changed a charging spell's tier.")
+	slots.set_minor_mode(TRUE)
+	TEST_ASSERT_EQUAL(probe.get_cast_level(), 2, "The MIN switch changed a charging spell's tier.")
 	probe.on_end_charge(TRUE)
-	TEST_ASSERT(probe.Activate(caster), "Locked paid cast failed after changing the selector.")
-	TEST_ASSERT_EQUAL(probe.last_cast_level, 2, "Released cast used the new selector instead of the locked tier.")
+	TEST_ASSERT(probe.Activate(caster), "Locked paid cast failed after the switch was flipped.")
+	TEST_ASSERT_EQUAL(probe.last_cast_level, 2, "Released cast used the switch instead of the locked tier.")
 	TEST_ASSERT_EQUAL(caster.stamina, 2, "Locked paid cast switched to stamina payment.")
+	TEST_ASSERT_NULL(slots.get_armed_level(), "An armed level stayed armed after its cast.")
+	TEST_ASSERT_EQUAL(slots.get_current(1), 1, "A cast from the armed level also spent a lower slot.")
 
 	probe.on_start_charge()
 	probe.on_end_charge(FALSE)
@@ -113,7 +130,7 @@
 	// One point short of the cost refuses the cast; one point to spare lets it through.
 	caster.stamina = caster.maximum_stamina - 1
 	TEST_ASSERT(!probe.Activate(caster), "Minor cast succeeded on a spent caster.")
-	TEST_ASSERT_EQUAL(probe.cast_count, 3, "Rejected casts released effects.")
+	TEST_ASSERT_EQUAL(probe.cast_count, 5, "Rejected casts released effects.")
 	caster.stamina = caster.maximum_stamina - 3
 	TEST_ASSERT(probe.Activate(caster), "Minor cast rejected a caster with stamina to spare.")
 	TEST_ASSERT_EQUAL(caster.stamina, caster.maximum_stamina - 1, "A minor cast did not tire the caster by its cost.")
@@ -123,44 +140,64 @@
 	var/datum/action/cooldown/spell/conjure/familiar/familiar = allocate(/datum/action/cooldown/spell/conjure/familiar)
 	familiar.Grant(caster)
 	caster.stamina = 0
-	TEST_ASSERT(healing.check_cost(feedback = FALSE), "Healing refused a Minor cast on stamina without a devotion datum.")
-	TEST_ASSERT(!familiar.check_cost(feedback = FALSE), "Familiar accepted stamina in place of a slot.")
+	// Healing has no Minor form: under the MIN switch it still takes a slot.
+	TEST_ASSERT(!healing.has_minor_form(), "Healing kept a Minor form.")
+	TEST_ASSERT(healing.check_cost(feedback = FALSE), "Healing refused a slot under the MIN switch.")
+	// Familiar has no Minor form: it takes a slot of its own level or higher, with the MIN switch on or off.
+	slots.set_fixed_slots(list(1, 0, 0, 0, 0))
+	TEST_ASSERT(!familiar.check_cost(feedback = FALSE), "Familiar accepted a slot below its level.")
 	slots.set_fixed_slots(list(1, 1, 0, 0, 0))
-	slots.select_level(1)
-	TEST_ASSERT(!familiar.check_cost(feedback = FALSE), "Familiar accepted a tier below its minimum.")
-	slots.select_level(2)
+	TEST_ASSERT(familiar.check_cost(feedback = FALSE), "Familiar rejected a valid slot under the MIN switch.")
+	slots.set_minor_mode(FALSE)
 	TEST_ASSERT(familiar.check_cost(feedback = FALSE), "Familiar rejected a valid slot.")
 
 	var/datum/action/cooldown/spell/projectile/fireball/fireball = allocate(/datum/action/cooldown/spell/projectile/fireball)
 	fireball.Grant(caster)
 	var/datum/action/cooldown/spell/projectile/frost_bolt/frost = allocate(/datum/action/cooldown/spell/projectile/frost_bolt)
 	frost.Grant(caster)
-	slots.select_level(SPELL_SLOT_MINOR)
+	slots.set_minor_mode(TRUE)
 	var/obj/projectile/ember = allocate(fireball.minor_projectile_type)
 	var/obj/projectile/ice = allocate(frost.minor_projectile_type)
 	TEST_ASSERT(!istype(ember, /obj/projectile/magic/aoe/fireball), "Minor fire inherited full-strength fireball impact behavior.")
 	TEST_ASSERT(!istype(ice, /obj/projectile/magic/frostbolt), "Minor frost inherited frostbite.")
 	var/turf/target = get_step(caster, NORTH)
 	caster.set_skillrank(/datum/attribute/skill/magic/arcane, SKILL_RANK_NONE)
-	slots.sync_to_rank(TRUE)
 	fireball.ready_projectile(ember, target, caster, 1)
 	frost.ready_projectile(ice, target, caster, 1)
 	TEST_ASSERT_EQUAL(ember.damage, 10, "Minor fire did not use the unranked cantrip damage.")
 	TEST_ASSERT_EQUAL(ice.damage, 10, "Minor frost did not use the unranked cantrip damage.")
 	caster.set_skillrank(/datum/attribute/skill/magic/arcane, SKILL_RANK_MASTER)
-	slots.sync_to_rank(TRUE)
 	var/obj/projectile/master_ember = allocate(fireball.minor_projectile_type)
 	fireball.ready_projectile(master_ember, target, caster, 1)
 	TEST_ASSERT_EQUAL(master_ember.damage, 20, "Master rank did not double the minor cast.")
 
 	slots.set_fixed_slots(null)
-	TEST_ASSERT_EQUAL(slots.get_max(1), 4, "Master ladder row did not apply to level one.")
-	TEST_ASSERT_EQUAL(slots.get_max(5), 1, "Master ladder row did not apply to level five.")
+	TEST_ASSERT(!slots.has_any_slots(), "A master of the skill with no class level has slots.")
+	TEST_ASSERT(slots.set_class_level(9), "The class level could not be set.")
+	TEST_ASSERT_EQUAL(slots.get_max(1), 4, "The level nine row did not apply to level one.")
+	TEST_ASSERT_EQUAL(slots.get_max(4), 3, "The level nine row did not apply to level four.")
+	TEST_ASSERT_EQUAL(slots.get_max(5), 1, "The level nine row did not apply to level five.")
+	TEST_ASSERT_EQUAL(slots.get_current(5), 1, "A slot gained with a level did not arrive filled.")
 	caster.set_skillrank(/datum/attribute/skill/magic/arcane, SKILL_RANK_JOURNEYMAN)
-	slots.sync_to_rank(TRUE)
-	TEST_ASSERT_EQUAL(slots.get_max(3), 2, "Journeyman ladder row did not apply to level three.")
-	TEST_ASSERT_EQUAL(slots.get_max(4), 0, "Journeyman ladder row kept a level four slot.")
-	slots.select_level(3)
+	TEST_ASSERT_EQUAL(slots.get_max(5), 1, "A change of the class skill moved the slot row.")
+	slots.spend(1)
+	slots.set_class_level(5)
+	TEST_ASSERT_EQUAL(slots.get_max(3), 2, "The level five row did not apply to level three.")
+	TEST_ASSERT_EQUAL(slots.get_max(4), 0, "The level five row kept a level four slot.")
+	TEST_ASSERT_EQUAL(slots.get_current(1), 3, "A level change refilled a spent slot.")
+	TEST_ASSERT_EQUAL(slots.get_caster_level(), 5, "A full caster's caster level is not its class level.")
+	slots.archetype = CASTER_HALF
+	TEST_ASSERT_EQUAL(slots.get_caster_level(), 2, "A half caster's caster level is not half its class level.")
+	TEST_ASSERT_EQUAL(slots.get_slot_row()[1], 3, "A level five half caster should hold three level one slots.")
+	slots.archetype = CASTER_THIRD
+	TEST_ASSERT_EQUAL(slots.get_caster_level(), 1, "A third caster's caster level is not a third of its class level.")
+	slots.archetype = CASTER_FULL
+	TEST_ASSERT_EQUAL(slots.get_pool_rank(), 3, "Level five should size pools as step three.")
+	TEST_ASSERT_EQUAL(slots.get_slot_row(12)[5], 2, "The level twelve row should hold two level five slots.")
+	TEST_ASSERT_EQUAL(slots.get_slot_row(0)[1], 0, "Level zero should hold no slots.")
+	slots.restore_all_slots()
+	slots.set_minor_mode(FALSE)
+	slots.arm_level(3)
 	var/obj/projectile/magic/aoe/fireball/rogue/full = allocate(/obj/projectile/magic/aoe/fireball/rogue)
 	fireball.ready_projectile(full, target, caster, 1)
 	TEST_ASSERT(abs(full.damage - 63) < 0.01, "Level three fireball did not use its profile and rank multiplier (got [full.damage]).")
@@ -175,16 +212,16 @@
 	probe.clear_slot_cast()
 
 	slots.archetype = CASTER_PACT
-	slots.sync_to_rank(TRUE)
-	TEST_ASSERT_EQUAL(slots.get_max(2), 3, "Journeyman pact casters should have three level two slots.")
+	slots.set_class_level(4)
+	TEST_ASSERT_EQUAL(slots.get_max(2), 3, "Level four pact casters should have three level two slots.")
 	TEST_ASSERT_EQUAL(slots.get_max(1), 0, "Pact casters gained slots outside their pact level.")
 	slots.slots_current["2"] = 0
 	var/list/pact_recovery = slots.get_recovery(1)
 	TEST_ASSERT_EQUAL(pact_recovery["2"], 3, "A pact short rest did not refill every pact slot.")
 	slots.archetype = CASTER_FULL
-	slots.sync_to_rank(TRUE)
+	slots.set_class_level(5)
 
-	// Without slot state a slot spell costs its own price in stamina, never mana.
+	// A body without a mind pays a levelled spell's own price in stamina, never mana.
 	var/mob/living/carbon/human/mundane = allocate(/mob/living/carbon/human)
 	var/datum/action/cooldown/spell/projectile/frost_bolt/ordinary = allocate(/datum/action/cooldown/spell/projectile/frost_bolt)
 	ordinary.Grant(mundane)
@@ -204,7 +241,7 @@
 	TEST_ASSERT(abs(legacy_bolt.damage - 26.25) < 0.01, "A legacy frost bolt did not scale by its caster's rank (got [legacy_bolt.damage]).")
 
 	slots.restore_all_slots()
-	slots.select_level(1)
+	slots.armed_level = null
 	var/datum/action/cooldown/spell/slot_test_probe/focus/first = allocate(/datum/action/cooldown/spell/slot_test_probe/focus)
 	first.Grant(caster)
 	TEST_ASSERT(first.Activate(caster), "Concentration probe failed to cast.")
@@ -226,10 +263,11 @@
 	slots.refill_features(REST_LONG)
 	TEST_ASSERT_EQUAL(slots.get_feature_charges(FEATURE_ARCANE_RECOVERY), 1, "A long rest did not refill the feature.")
 
+	// Spending both slots of the first row made the caster weary; that long rest is spent here.
+	TEST_ASSERT(slots.take_long_rest(caster), "Spending every slot did not leave a long rest waiting.")
 	slots.slots_current["1"] = 0
-	slots.next_long_rest = world.time + 1 MINUTES
-	TEST_ASSERT(!slots.use_rest(TRUE, TRUE), "A long rest ignored the daily gate.")
-	TEST_ASSERT_EQUAL(slots.get_current(1), 0, "The gated long rest restored slots.")
+	TEST_ASSERT(!slots.take_long_rest(caster), "A long rest was taken with none waiting.")
+	TEST_ASSERT_EQUAL(slots.get_current(1), 0, "A refused long rest restored slots.")
 	TEST_ASSERT_EQUAL(slots.grant_free_short_rest(), 4, "The potion recovery did not restore four level one slots.")
 	TEST_ASSERT_EQUAL(slots.get_short_rest_current(), slots.get_short_rest_max(), "The potion recovery spent a short rest charge.")
 
@@ -242,17 +280,15 @@
 /datum/unit_test/spell_pact/Run()
 	var/mob/living/carbon/human/caster = allocate(/mob/living/carbon/human)
 	caster.mind_initialize()
-	caster.set_skillrank(/datum/attribute/skill/magic/arcane, SKILL_RANK_APPRENTICE)
-	var/datum/spell_slots/slots = caster.mind.setup_spell_slots(CASTER_PACT)
-	TEST_ASSERT_EQUAL(slots.get_max(1), 3, "Apprentice pact casters should have three level one slots.")
-	TEST_ASSERT_EQUAL(slots.get_selected_level(), 1, "A fresh pact caster did not select its pact level.")
+	var/datum/spell_slots/slots = caster.mind.setup_spell_slots(CASTER_PACT, null, null, 1)
+	TEST_ASSERT_EQUAL(slots.get_max(1), 2, "Level one pact casters should have two level one slots.")
+	TEST_ASSERT_EQUAL(slots.get_pact_level(), 1, "A fresh pact caster's slots are not on its pact level.")
 
-	caster.set_skillrank(/datum/attribute/skill/magic/arcane, SKILL_RANK_JOURNEYMAN)
-	slots.sync_to_rank()
+	slots.set_class_level(4)
 	for(var/level in SPELL_SLOT_MIN to SPELL_SLOT_MAX)
-		TEST_ASSERT_EQUAL(slots.get_max(level), level == 2 ? 3 : 0, "A journeyman pact caster has [slots.get_max(level)] level [level] slots.")
+		TEST_ASSERT_EQUAL(slots.get_max(level), level == 2 ? 3 : 0, "A level four pact caster has [slots.get_max(level)] level [level] slots.")
 	TEST_ASSERT_EQUAL(slots.get_current(2), 3, "New pact slots did not arrive filled.")
-	TEST_ASSERT_EQUAL(slots.get_selected_level(), 2, "The selection did not follow the pact level to two.")
+	TEST_ASSERT_EQUAL(slots.get_pact_level(), 2, "The pact level did not follow the class level to two.")
 
 	var/datum/action/cooldown/spell/slot_test_probe/probe = allocate(/datum/action/cooldown/spell/slot_test_probe)
 	probe.Grant(caster)
@@ -262,16 +298,23 @@
 	TEST_ASSERT(probe.Activate(caster), "The third pact slot could not be spent.")
 	TEST_ASSERT_EQUAL(slots.get_current(2), 0, "Three pact casts did not spend every pact slot.")
 	var/rests_before = slots.get_short_rest_current()
-	TEST_ASSERT(slots.finish_short_rest(caster, slots.get_selected_level()), "A pact short rest restored nothing.")
+	TEST_ASSERT(slots.finish_short_rest(caster, slots.get_rest_priority()), "A pact short rest restored nothing.")
 	TEST_ASSERT_EQUAL(slots.get_current(2), 3, "A short rest did not refill every pact slot.")
 	TEST_ASSERT_EQUAL(slots.get_short_rest_current(), rests_before, "A pact short rest spent a charge; pact rests are free.")
 	TEST_ASSERT(slots.has_unlimited_short_rests(), "Pact casters did not get unlimited short rests.")
+	TEST_ASSERT_EQUAL(slots.pact_rest_ready_in(), PACT_REST_COOLDOWN, "A pact short rest did not start its wait.")
 
 	var/datum/action/cooldown/spell/slot_test_probe/third/high = allocate(/datum/action/cooldown/spell/slot_test_probe/third)
 	high.Grant(caster)
-	TEST_ASSERT(!high.Activate(caster), "A level three spell accepted a level two pact slot.")
+	high.slot_only = TRUE
+	TEST_ASSERT(!high.Activate(caster), "A slot-only level three spell accepted a level two pact slot.")
 	TEST_ASSERT_EQUAL(high.cast_count, 0, "A refused level three spell released its effect.")
 	TEST_ASSERT_EQUAL(slots.get_current(2), 3, "A refused level three spell spent a pact slot.")
+	// With a Minor form the same spell falls to it and leaves the pact slots alone.
+	high.slot_only = FALSE
+	TEST_ASSERT(high.Activate(caster), "A level three spell with a Minor form did not fall to it.")
+	TEST_ASSERT_EQUAL(high.last_cast_level, SPELL_SLOT_MINOR, "The fallback cast of a level three spell was not Minor.")
+	TEST_ASSERT_EQUAL(slots.get_current(2), 3, "The Minor fallback spent a pact slot.")
 
 	var/atom/movable/screen/spell_slot_hud/live_button = allocate(/atom/movable/screen/spell_slot_hud)
 	live_button.owner_mob = caster
@@ -293,15 +336,16 @@
 	rest_button.refresh_rest_hud()
 	TEST_ASSERT(findtext(rest_button.desc, "refills all pact slots"), "The rest tooltip did not explain the pact short rest.")
 
-	TEST_ASSERT(slots.select_level(SPELL_SLOT_MINOR), "Pact casters could not select Minor casting.")
-	caster.set_skillrank(/datum/attribute/skill/magic/arcane, SKILL_RANK_EXPERT)
-	slots.sync_to_rank()
-	TEST_ASSERT_EQUAL(slots.get_max(3), 3, "An expert pact caster should have three level three slots.")
-	TEST_ASSERT_EQUAL(slots.get_selected_level(), SPELL_SLOT_MINOR, "A pact level change overrode a Minor selection.")
+	TEST_ASSERT(slots.set_minor_mode(TRUE), "Pact casters could not turn the MIN switch on.")
+	slots.set_class_level(5)
+	TEST_ASSERT_EQUAL(slots.get_max(3), 3, "A level five pact caster should have three level three slots.")
+	TEST_ASSERT(slots.minor_mode, "A pact level change turned the MIN switch off.")
 
 	// A leftover do_after key, such as getting up, must not block or silently refuse a rest.
 	caster.set_resting(TRUE, TRUE)
 	slots.slots_current["3"] = 0
+	// The pact rest above started its wait; end it so this rest can begin.
+	slots.next_pact_rest = 0
 	LAZYSET(caster.do_afters, "pact_test_busy", 1)
 	INVOKE_ASYNC(slots, TYPE_PROC_REF(/datum/spell_slots, use_rest))
 	sleep(1 SECONDS)
@@ -325,15 +369,14 @@
 /datum/unit_test/spell_sorcery/Run()
 	var/mob/living/carbon/human/caster = allocate(/mob/living/carbon/human)
 	caster.mind_initialize()
-	caster.set_skillrank(/datum/attribute/skill/magic/arcane, SKILL_RANK_JOURNEYMAN)
-	var/datum/spell_slots/slots = caster.mind.setup_spell_slots(CASTER_FULL)
+	var/datum/spell_slots/slots = caster.mind.setup_spell_slots(CASTER_FULL, null, null, 5)
 	ADD_TRAIT(caster, TRAIT_SORCERER, TRAIT_GENERIC)
 	TEST_ASSERT(caster.grant_sorcery_kit(), "The sorcery kit was refused.")
 	var/datum/action/cooldown/spell/undirected/sorcery/create_slot/create = caster.get_spell(/datum/action/cooldown/spell/undirected/sorcery/create_slot, TRUE)
 	var/datum/action/cooldown/spell/undirected/sorcery/sacrifice_slot/sacrifice = caster.get_spell(/datum/action/cooldown/spell/undirected/sorcery/sacrifice_slot, TRUE)
 	TEST_ASSERT_NOTNULL(create, "The kit did not grant Font of Magic.")
 	TEST_ASSERT_NOTNULL(sacrifice, "The kit did not grant the sacrifice half of Font of Magic.")
-	TEST_ASSERT_EQUAL(slots.get_feature_max(FEATURE_SORCERY_POINTS), 4, "A journeyman sorcerer should hold four sorcery points.")
+	TEST_ASSERT_EQUAL(slots.get_feature_max(FEATURE_SORCERY_POINTS), 4, "A level five sorcerer should hold four sorcery points.")
 	TEST_ASSERT_EQUAL(slots.get_feature_charges(FEATURE_SORCERY_POINTS), 4, "Sorcery points did not start full.")
 
 	// Font of Magic: a spent level-2 slot costs three points; sacrifices pay one point per level, capped at the pool.
@@ -357,7 +400,6 @@
 	TEST_ASSERT_EQUAL(charged.get_adjusted_charge_time(), 1 DECISECONDS, "Quickened did not remove the charge time.")
 	var/datum/action/cooldown/spell/slot_test_probe/probe = allocate(/datum/action/cooldown/spell/slot_test_probe)
 	probe.Grant(caster)
-	slots.select_level(1)
 	TEST_ASSERT(probe.Activate(caster), "A plain cast failed with a metamagic armed.")
 	TEST_ASSERT_EQUAL(slots.get_feature_charges(FEATURE_SORCERY_POINTS), 4, "A metamagic that did not fit was paid.")
 	TEST_ASSERT_EQUAL(slots.get_armed_metamagic(), METAMAGIC_QUICKENED, "A metamagic that did not fit was disarmed.")
@@ -408,19 +450,22 @@
 /datum/unit_test/spell_class_features/Run()
 	var/mob/living/carbon/human/brute = allocate(/mob/living/carbon/human)
 	brute.mind_initialize()
-	brute.set_skillrank(/datum/attribute/skill/combat/unarmed, SKILL_RANK_EXPERT)
-	var/datum/spell_slots/pool = brute.mind.setup_spell_slots(CASTER_NONE, /datum/attribute/skill/combat/unarmed)
+	var/datum/spell_slots/pool = brute.mind.setup_spell_slots(CASTER_NONE, /datum/attribute/skill/combat/unarmed, null, 7)
 	TEST_ASSERT(!pool.has_any_slots(), "A non-caster received spell slots.")
 	var/datum/action/cooldown/spell/slot_test_probe/rage_feature/rage = allocate(/datum/action/cooldown/spell/slot_test_probe/rage_feature)
 	rage.Grant(brute)
-	TEST_ASSERT_EQUAL(pool.get_feature_max(FEATURE_RAGE), 3, "An expert should hold three rage charges.")
+	TEST_ASSERT_EQUAL(pool.get_feature_max(FEATURE_RAGE), 3, "Level seven should hold three rage charges.")
 	TEST_ASSERT(rage.Activate(brute), "A rage cast failed.")
 	TEST_ASSERT_EQUAL(pool.get_feature_charges(FEATURE_RAGE), 2, "A rage cast did not spend one charge.")
 	TEST_ASSERT_EQUAL(rage.cast_count, 1, "The rage cast did not run.")
 	brute.set_resting(TRUE, TRUE)
 	TEST_ASSERT(!pool.finish_short_rest(brute, SPELL_SLOT_MIN), "A short rest refilled a long-rest feature.")
 	TEST_ASSERT_EQUAL(pool.get_feature_charges(FEATURE_RAGE), 2, "A short rest returned a rage charge.")
-	TEST_ASSERT(pool.finish_long_rest(brute), "A long rest failed for a non-caster.")
+	// Fed and in a bed, the long rest refills a long-rest pool.
+	brute.set_nutrition(NUTRITION_LEVEL_FED)
+	allocate(/obj/structure/bed)
+	pool.offer_long_rest()
+	TEST_ASSERT(pool.take_long_rest(brute), "A long rest failed for a non-caster.")
 	TEST_ASSERT_EQUAL(pool.get_feature_charges(FEATURE_RAGE), 3, "A long rest did not refill rage.")
 	var/atom/movable/screen/spell_slot_hud/minor_button = allocate(/atom/movable/screen/spell_slot_hud)
 	minor_button.owner_mob = brute
@@ -428,7 +473,9 @@
 	TEST_ASSERT(minor_button.hidden_by_pact(), "A non-caster showed the slot row.")
 	brute.set_skillrank(/datum/attribute/skill/combat/unarmed, SKILL_RANK_MASTER)
 	rage.register_feature()
-	TEST_ASSERT_EQUAL(pool.get_feature_max(FEATURE_RAGE), 4, "A master should hold four rage charges.")
+	TEST_ASSERT_EQUAL(pool.get_feature_max(FEATURE_RAGE), 3, "A change of the class skill resized the rage pool.")
+	pool.set_class_level(9)
+	TEST_ASSERT_EQUAL(pool.get_feature_max(FEATURE_RAGE), 4, "Level nine should hold four rage charges.")
 	pool.use_feature(FEATURE_RAGE, 4)
 	TEST_ASSERT(!rage.Activate(brute), "An empty pool still allowed a rage cast.")
 	TEST_ASSERT_EQUAL(rage.cast_count, 1, "A refused rage cast ran anyway.")
@@ -483,20 +530,21 @@
 		TEST_ASSERT_EQUAL(slots.get_short_rest_current(), 1, "An interrupted rest spent a charge.")
 		TEST_ASSERT_EQUAL(slots.get_current(1), 3, "An interrupted rest recovered slots.")
 
-	INVOKE_ASYNC(slots, TYPE_PROC_REF(/datum/spell_slots, use_rest), TRUE)
-	sleep(1 SECONDS)
-	TEST_ASSERT(caster.IsSleeping(), "Deliberate long rest did not put the caster to sleep.")
-	TEST_ASSERT(slots.rest_in_progress, "Long rest failed to start.")
-	TEST_ASSERT_EQUAL(slots.get_current(2), 0, "Starting sleep instantly restored slots.")
-	caster.SetSleeping(0)
-	sleep(1 SECONDS)
-	TEST_ASSERT(!slots.rest_in_progress, "Waking failed to interrupt long rest.")
-	TEST_ASSERT_EQUAL(slots.get_current(2), 0, "Interrupted sleep restored slots.")
+	// The long rest waits from nightfall and is spent once; fed and in a bed it brings everything back.
+	TEST_ASSERT(!slots.take_long_rest(caster), "A long rest was taken before nightfall offered one.")
+	slots.offer_long_rest()
+	caster.set_nutrition(NUTRITION_LEVEL_FED)
+	allocate(/obj/structure/bed)
+	TEST_ASSERT(slots.take_long_rest(caster), "The waiting long rest was refused.")
+	TEST_ASSERT_EQUAL(slots.get_short_rest_current(), 3, "The long rest did not restore all three charges.")
+	for(var/level in SPELL_SLOT_MIN to SPELL_SLOT_MAX)
+		TEST_ASSERT_EQUAL(slots.get_current(level), slots.get_max(level), "The long rest did not fully restore level [level].")
+	TEST_ASSERT(!slots.take_long_rest(caster), "A second long rest was taken the same night.")
 
 #ifdef FOCUS_SPELL_SLOTS
-	// Keep the six-minute wall-clock integration check out of ordinary test runs.
+	// Keep the two-minute wall-clock integration check out of ordinary test runs.
 	caster.set_resting(TRUE, TRUE)
-	slots.selected_level = 5
+	slots.armed_level = 5
 	slots.slots_current["1"] = 0
 	slots.slots_current["5"] = 0
 	slots.short_rest_current = 3
@@ -506,15 +554,19 @@
 	TEST_ASSERT_EQUAL(slots.get_short_rest_current(), 2, "Completed short rest did not spend exactly one charge.")
 	TEST_ASSERT_EQUAL(slots.get_current(5), 1, "Completed short rest lost its priority tier.")
 	TEST_ASSERT_EQUAL(slots.get_current(1), 3, "Completed short rest recovered the wrong amount.")
+	// A body that cannot sleep takes the waiting long rest with the one-minute rest.
 	slots.short_rest_current = 0
+	slots.slots_current["2"] = 0
+	ADD_TRAIT(caster, TRAIT_NOSLEEP, TRAIT_GENERIC)
+	slots.offer_long_rest()
 	started_at = world.time
-	TEST_ASSERT(slots.use_rest(TRUE), "Uninterrupted long rest failed.")
-	TEST_ASSERT(world.time - started_at >= LONG_REST_DURATION, "Long rest completed early.")
-	TEST_ASSERT_EQUAL(slots.get_short_rest_current(), 3, "Long rest did not restore all three charges.")
+	TEST_ASSERT(slots.use_rest(), "A sleepless body could not take the long rest awake.")
+	TEST_ASSERT(world.time - started_at >= SHORT_REST_DURATION, "The waking long rest completed early.")
+	TEST_ASSERT_EQUAL(slots.get_short_rest_current(), 3, "The long rest did not restore all three charges.")
 	for(var/level in SPELL_SLOT_MIN to SPELL_SLOT_MAX)
-		TEST_ASSERT_EQUAL(slots.get_current(level), slots.get_max(level), "Long rest did not fully restore level [level].")
-	TEST_ASSERT(slots.long_rest_ready_in() > 0, "A completed long rest did not start the daily gate.")
-	TEST_ASSERT(!slots.use_rest(TRUE), "A second long rest ignored the daily gate.")
+		TEST_ASSERT_EQUAL(slots.get_current(level), slots.get_max(level), "The long rest did not fully restore level [level].")
+	TEST_ASSERT(!slots.use_rest(), "A second long rest was taken the same night.")
+	REMOVE_TRAIT(caster, TRAIT_NOSLEEP, TRAIT_GENERIC)
 #endif
 
 /// Grimoire binding, learning, preparing, recall and mind transfer.
@@ -541,8 +593,10 @@
 	book.bind_owner(caster.mind)
 	TEST_ASSERT_EQUAL(mastery.unspent_form_points, 2, "Rebinding claimed the points again.")
 
-	caster.mind.setup_spell_slots(CASTER_FULL)
+	caster.mind.setup_spell_slots(CASTER_FULL, null, null, 5)
+	TEST_ASSERT_EQUAL(mastery.get_max_prepared(), 10, "A level five wizard should prepare ten spells.")
 	caster.set_skillrank(/datum/attribute/skill/magic/arcane, SKILL_RANK_EXPERT)
+	TEST_ASSERT_EQUAL(mastery.get_max_prepared(), 10, "A rank gained in the class skill moved the prepared count.")
 	TEST_ASSERT_EQUAL(mastery.unspent_form_points, 3, "An Expert rank-up did not pay a form point.")
 	TEST_ASSERT_EQUAL(mastery.unspent_technique_points, 3, "The Expert rank-up did not pay a technique point.")
 	caster.set_skillrank(/datum/attribute/skill/magic/arcane, SKILL_RANK_JOURNEYMAN)

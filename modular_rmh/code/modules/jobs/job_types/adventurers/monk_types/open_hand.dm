@@ -26,6 +26,7 @@
 	give_bank_account = TRUE
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_monk/open_hand
+	class_level = 11
 
 
 	traits = list(

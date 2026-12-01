@@ -15,6 +15,8 @@
 	invocation_type = INVOCATION_WHISPER
 
 	slot_level = 0
+	// Each grab is a cast, so the hand stands outside the shared recovery.
+	ignores_recovery = TRUE
 	required_form = FORM_ARCANE
 	required_technique = TECHNIQUE_ALTERATION
 

@@ -31,6 +31,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_bard/college_swords
+	class_level = 7
 
 
 	traits = list(

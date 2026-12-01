@@ -16,16 +16,16 @@
 	var/archetype = tgui_input_list(src, "Caster archetype", "Spell Slots", archetypes, CASTER_FULL)
 	if(!archetype)
 		return
-	var/datum/spell_slots/slots = caster.mind.setup_spell_slots(archetype)
-	if(tgui_alert(src, "Use the ladder for the current arcane rank, or force the Master row (4/3/3/2/1)?", "Spell Slots", list("Ladder", "Master row")) == "Master row")
-		slots.set_fixed_slots(list(4, 3, 3, 2, 1))
-	else
-		slots.set_fixed_slots(null)
+	var/level = tgui_input_number(src, "Class level, 0 to [CLASS_LEVEL_MAX]", "Spell Slots", caster.mind.spell_slots?.get_class_level() || 5, CLASS_LEVEL_MAX, 0)
+	if(isnull(level))
+		return
+	var/datum/spell_slots/slots = caster.mind.setup_spell_slots(archetype, null, null, level)
+	slots.set_fixed_slots(null)
 	slots.restore_all_slots()
 	slots.short_rest_current = slots.get_short_rest_max()
-	slots.next_long_rest = 0
+	slots.long_rest_ready = TRUE
 	caster.grant_spell_slot_hud()
-	to_chat(src, span_notice("Spell slots granted: [archetype] caster at rank [slots.get_rank()]."))
+	to_chat(src, span_notice("Spell slots granted: [archetype] caster at level [slots.get_class_level()]."))
 
 /client/proc/debug_grant_slot_spell_pack()
 	set name = "Grant Slot Spell Pack"
@@ -40,11 +40,12 @@
 		return
 
 	if(!caster.mind.spell_slots)
-		caster.mind.setup_spell_slots(CASTER_FULL)
+		// The pack holds spells up to level five, so a fresh caster starts at the level that opens them.
+		caster.mind.setup_spell_slots(CASTER_FULL, null, null, 9)
 	var/datum/spell_slots/slots = caster.mind.spell_slots
 	slots.restore_all_slots()
 	slots.short_rest_current = slots.get_short_rest_max()
-	slots.next_long_rest = 0
+	slots.long_rest_ready = TRUE
 
 	var/static/list/spells_to_grant = list(
 		/datum/action/cooldown/spell/projectile/fireball,

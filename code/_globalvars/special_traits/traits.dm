@@ -693,7 +693,7 @@
 	character.change_stat(STATKEY_END, -1)
 	character.adjust_skillrank(/datum/skill/magic/arcane, 5, TRUE)
 	character.attributes?.add_sheet(/datum/attribute_holder/sheet/job/thinker)
-	character.adjust_spell_points(14) //Less points than Court Mage, why do Court mage get 17 points? what even?
+	character.mind?.make_caster(CASTER_FULL, /datum/attribute/skill/magic/arcane, STAT_INTELLIGENCE, 5, 5, 2)
 	character.add_spell(/datum/action/cooldown/spell/undirected/touch/prestidigitation, silent = TRUE)
 	character.mana_pool.set_intrinsic_recharge(MANA_ALL_LEYLINES)
 	character.mana_pool.adjust_mana(100) //I don't know, they don't spawn with their full mana bar, so we give them a bit more mana at the start.

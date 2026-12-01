@@ -49,6 +49,7 @@
 	category_tags = list(CAT_ARCHIVISTAP)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/town_scholar_apprentice/librarian
+	class_level = 5
 
 
 	magic_user = TRUE

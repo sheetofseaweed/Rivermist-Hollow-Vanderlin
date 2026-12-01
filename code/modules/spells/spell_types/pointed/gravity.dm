@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/gravity
 	name = "Gravity"
-	desc = "Weighten space around someone, crushing them."
+	desc = "Weighten space around someone, crushing them. They roll strength: on a success they are thrown off balance for 3 seconds; on a failure they are knocked down and pinned for 3 seconds and take double damage. A higher slot adds damage but no time."
 	button_icon_state = "gravity"
 	sound = 'sound/magic/gravity.ogg'
 	self_cast_possible = FALSE
@@ -33,17 +33,18 @@
 /datum/action/cooldown/spell/gravity/cast(mob/living/cast_on)
 	. = ..()
 	new /obj/effect/temp_visual/gravity(get_turf(cast_on))
-	var/hold_time = 3 SECONDS * get_upcast_duration_multiplier()
+	// The hold is fixed; upcasting adds only damage.
+	var/hold_time = 3 SECONDS
 	var/damage_multiplier = get_upcast_multiplier()
-	if(GET_MOB_ATTRIBUTE_VALUE(cast_on, STAT_STRENGTH) >= 13)
+	if(target_resists(cast_on, STAT_STRENGTH, DICE_CONTEXT_PHYSICAL))
 		cast_on.OffBalance(hold_time)
 		cast_on.adjustBruteLoss(15 * damage_multiplier, damage_type = BCLASS_BLUNT)
-		to_chat(cast_on, span_userdanger("You're magically weighed down, but your strength resists!"))
+		to_chat(cast_on, span_userdanger("I am magically weighed down, but my strength resists!"))
 	else
 		cast_on.Knockdown(hold_time)
 		cast_on.Immobilize(hold_time)
 		cast_on.adjustBruteLoss(30 * damage_multiplier, damage_type = BCLASS_BLUNT)
-		to_chat(cast_on, span_userdanger("You're magically weighed down and hit the ground!"))
+		to_chat(cast_on, span_userdanger("I am magically weighed down and hit the ground!"))
 
 /obj/effect/temp_visual/gravity
 	name = "gravity magic"

@@ -305,12 +305,15 @@
 		return null
 	return slots
 
-/// Reports the result and locks the drinker only when something actually came back.
-/datum/reagent/medicine/proc/finish_slot_draught(mob/living/drinker, restored, success_text)
-	if(restored <= 0)
+/// Reports the result and locks the drinker when slots or pools came back.
+/datum/reagent/medicine/proc/finish_slot_draught(mob/living/drinker, restored, success_text, pools_refilled = FALSE)
+	if(restored <= 0 && !pools_refilled)
 		to_chat(drinker, span_notice("The [name] finds nothing spent to restore."))
 		return
-	to_chat(drinker, span_notice("[success_text] [restored] spell slot[restored == 1 ? "" : "s"] restored."))
+	if(restored > 0)
+		to_chat(drinker, span_notice("[success_text] [restored] spell slot[restored == 1 ? "" : "s"] restored."))
+	else
+		to_chat(drinker, span_notice("[success_text] My powers return."))
 	drinker.apply_status_effect(/datum/status_effect/debuff/arcane_sickness)
 
 /datum/reagent/medicine/recollection_draught
@@ -333,7 +336,7 @@
 	var/datum/spell_slots/slots = get_draught_spell_slots(L, volume)
 	if(!slots)
 		return
-	var/restored = slots.apply_recovery(slots.get_recovery(slots.get_selected_level(), budget = 3))
+	var/restored = slots.apply_recovery(slots.get_recovery(slots.get_rest_priority(), budget = 3))
 	finish_slot_draught(L, restored, "Memories of spent spells drift back to me.")
 
 /datum/reagent/medicine/second_wind_elixir
@@ -356,8 +359,9 @@
 	var/datum/spell_slots/slots = get_draught_spell_slots(L, volume)
 	if(!slots)
 		return
+	var/pools_refilled = slots.features_need_refill(REST_SHORT)
 	var/restored = slots.grant_free_short_rest()
-	finish_slot_draught(L, restored, "A second wind clears my weary mind, as if I had rested.")
+	finish_slot_draught(L, restored, "A second wind clears my weary mind, as if I had rested.", pools_refilled)
 
 #undef SLOT_DRAUGHT_MIN_DOSE
 

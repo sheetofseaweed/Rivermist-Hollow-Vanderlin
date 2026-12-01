@@ -377,7 +377,7 @@
 	if(refusal)
 		to_chat(user, span_warning(refusal))
 		return FALSE
-	if(!mastery.try_learn_spell(spell_type))
+	if(!mastery.try_learn_spell(spell_type, guided = TRUE))
 		to_chat(user, span_warning("The runes of [spell_name] refuse to settle into my grimoire."))
 		return FALSE
 	var/prepared_note = mastery.is_prepared(spell_type) ? "It waits ready in my mind." : "I can prepare it from my grimoire."
@@ -404,15 +404,21 @@
 		return "[spell_name] is not a spell a grimoire can hold."
 	if(spell_type in mastery.unlocked_spells)
 		return "I already know [spell_name]."
-	if(mastery.can_learn_spell(spell_type))
+	if(mastery.can_learn_spell(spell_type, guided = TRUE))
 		return null
 	var/level_req = initial(spell_type.required_level)
 	if(level_req > 0 && mastery.get_form_level(form) < level_req)
 		return "My [form] mastery must reach [mastery.get_rank_name_for_level(level_req)] to scribe [spell_name]."
-	if((mastery.spendable_form_points[form] || 0) < 1)
+	var/list/cost = mastery.get_spell_cost(spell_type)
+	var/outside_note = mastery.is_outside_tradition(spell_type) ? ", as it lies outside my tradition" : ""
+	if((mastery.spendable_form_points[form] || 0) < cost[1])
+		if(cost[1] > 1)
+			return "I need [cost[1]] free points of [form] mastery to scribe [spell_name][outside_note]."
 		return "I need a free point of [form] mastery to scribe [spell_name]."
 	var/technique = initial(spell_type.required_technique)
-	if(technique && (mastery.spendable_technique_points[technique] || 0) < 1)
+	if(technique && (mastery.spendable_technique_points[technique] || 0) < cost[2])
+		if(cost[2] > 1)
+			return "I need [cost[2]] free points of [technique] mastery to scribe [spell_name][outside_note]."
 		return "I need a free point of [technique] mastery to scribe [spell_name]."
 	return "I cannot grasp [spell_name] yet; it builds on spells I do not know."
 

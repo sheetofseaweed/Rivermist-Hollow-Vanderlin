@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/aoe/lightning_lure
 	name = "Lightning Lure"
-	desc = "Leash lightning energy onto targets in range."
+	desc = "Leash lightning energy onto targets in range. A target still close when the leash ends is shocked and rolls constitution: on a failure they are paralysed for 3 seconds."
 	button_icon_state = "lightning"
 	sound = 'sound/weather/rain/thunder_1.ogg'
 	charge_sound = 'sound/magic/charging_lightning.ogg'
@@ -43,7 +43,7 @@
 		span_warning("You create a static link with [victim]."),
 	)
 	playsound(victim, 'sound/items/stunmace_gen (2).ogg', 100)
-	// The shock lands when the leash ends, so the upcast numbers are read now.
+	// The shock lands when the leash ends, so the upcast numbers and save penalty are read now.
 	victim.AddComponent(\
 		/datum/component/leash,\
 		owner,\
@@ -53,11 +53,11 @@
 		"lightning7",\
 		'icons/effects/beam.dmi',\
 		FALSE,\
-		CALLBACK(src, PROC_REF(on_break), victim, lure_damage * get_upcast_multiplier()),\
+		CALLBACK(src, PROC_REF(on_break), victim, lure_damage * get_upcast_multiplier(), get_spell_save_penalty()),\
 		duration = lure_duration * get_upcast_duration_multiplier(),\
 	)
 
-/datum/action/cooldown/spell/aoe/lightning_lure/proc/on_break(mob/living/carbon/victim, shock_damage = 15)
+/datum/action/cooldown/spell/aoe/lightning_lure/proc/on_break(mob/living/carbon/victim, shock_damage = 15, save_penalty = 0)
 	if(QDELETED(owner))
 		return
 	if(get_dist(victim, owner) > aoe_radius - 1)
@@ -65,4 +65,4 @@
 		owner.visible_message(span_warning("The lightning lure fizzles out!"), span_warning("[victim] was too far away!"))
 		return
 	victim.visible_message(span_warning("[victim] is hooked!"), span_userdanger("I'm hooked!"))
-	victim.electrocute_act(shock_damage, owner)
+	victim.take_spell_shock(shock_damage, owner, save_penalty)

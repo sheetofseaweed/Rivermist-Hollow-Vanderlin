@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/projectile/blood_bolt
 	name = "Blood Bolt"
-	desc = "Launch a bolt of blood infused with lightning."
+	desc = "Launch a bolt of blood infused with lightning. The target rolls constitution: on a failure they are paralysed for 3 seconds."
 	button_icon_state = "bloodlightning"
 	sound = 'sound/magic/vlightning.ogg'
 
@@ -18,6 +18,10 @@
 	spell_cost = 20
 	spell_flags = SPELL_RITUOS
 	projectile_type = /obj/projectile/magic/bloodlightning
+
+	slot_level = 2
+	slot_only = TRUE
+	slot_label = "Blood Bolt"
 
 /obj/projectile/magic/bloodlightning
 	name = "blood bolt"
@@ -37,4 +41,4 @@
 	. = ..()
 	if(isliving(target))
 		var/mob/living/L = target
-		L.electrocute_act(1, src)
+		L.take_spell_shock(1, src, save_penalty)

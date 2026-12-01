@@ -15,6 +15,5 @@
 #define DEVOTION_CAP_PRIEST 200
 
 // Devotion prices of the Minor and cantrip miracles.
-#define DEVOTION_MINOR_HEALING 10
 #define DEVOTION_MINOR_DIAGNOSE 5
 #define DEVOTION_MINOR_LOCATE_DEAD 5

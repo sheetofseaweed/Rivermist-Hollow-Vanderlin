@@ -16,6 +16,7 @@
 	charge_drain = 1
 	charge_slowdown = 0.7
 	cooldown_time = 25 SECONDS
+	attack_cooldown = SPELL_ATTACK_COOLDOWN
 	spell_cost = 45
 	spell_flags = SPELL_RITUOS
 	projectile_type = /obj/projectile/magic/scorching_ray

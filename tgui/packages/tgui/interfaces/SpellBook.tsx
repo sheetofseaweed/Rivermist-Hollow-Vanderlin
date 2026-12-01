@@ -43,6 +43,9 @@ type SpellEntry = {
   slotLevel: number | null;
   formCost: number;
   techniqueCost: number;
+  // Every tradition the spell belongs to, such as "Arcane and Primal".
+  tradition: string;
+  outsideTradition: BooleanLike;
   unlocked: BooleanLike;
   canLearn: BooleanLike;
   canUnlearn: BooleanLike;
@@ -64,12 +67,13 @@ type SlotPool = {
 type SlotInfo = {
   archetype: string;
   hasLadder: BooleanLike;
+  // Class level 0 to 12; it sizes the slot row and the pools.
+  level: number;
+  nextLevel: number | null;
   skillName: string;
   rank: number;
   rankName: string;
   skillValue: number;
-  nextRankName: string | null;
-  nextRankValue: number | null;
   current: number[];
   maximum: number[];
   nextMaximum: number[] | null;
@@ -77,7 +81,9 @@ type SlotInfo = {
   shortRests: number;
   shortRestsMax: number;
   unlimitedShortRests: BooleanLike;
-  longRestIn: string | null;
+  // A long rest is waiting for the next sleep.
+  longRestReady: BooleanLike;
+  pactRestIn: string | null;
   pools: SlotPool[];
   castingStat?: string | null;
   castingStatValue?: number | null;
@@ -88,6 +94,8 @@ type SlotInfo = {
 
 type SpellBookData = {
   slotInfo?: SlotInfo | null;
+  // The caster's own traditions, such as "Occult and Arcane"; null when every spell counts as its own.
+  tradition?: string | null;
   unspentFormPoints: number;
   unspentTechniquePoints: number;
   unlearnMode: BooleanLike;
@@ -175,6 +183,15 @@ const ladderText = (row: number[] | null | undefined) => {
   return parts.length ? parts.join(', ') : 'none';
 };
 
+// A pact caster rests for every slot, then waits; `wait` is the time left, null when ready.
+const shortRestWaitText = (wait: string | null) =>
+  wait ? `ready in ${wait}` : 'ready';
+
+const longRestText = (ready: BooleanLike) =>
+  ready
+    ? 'waiting for my next sleep'
+    : 'comes with nightfall or when half my slots are spent';
+
 const signedNumber = (amount: number) => `${amount < 0 ? '' : '+'}${amount}`;
 
 // "Charisma 16 (+3)", or "Charisma 16 (+3; pools +2)" under a temporary bonus. Null without a casting stat.
@@ -193,19 +210,19 @@ const castingStatText = (info: SlotInfo) => {
 };
 
 const CASTING_STAT_HINT =
-  "Each modifier point: 5% to spell damage, healing and duration, 1 against a target's roll to resist, 1 charge in class pools. Pools and prepared spells ignore temporary bonuses.";
+  "Each modifier point: 5% to spell damage, healing and duration, 1 charge in class pools. Every two points take 1 off a target's roll to resist. Pools and prepared spells ignore temporary bonuses.";
 
 const slotSummaryText = (info: SlotInfo) => {
   const skill = `${info.skillName} (${info.rankName}, ${info.skillValue})`;
   const stat = castingStatText(info);
   const statPart = stat ? `; casting stat ${stat}` : '';
   if (!info.hasLadder) {
-    return `${info.archetype}; powers follow ${skill}${statPart}`;
+    return `${info.archetype}, level ${info.level}; powers follow the level${statPart}`;
   }
-  const next = info.nextRankName
-    ? `; ${info.nextRankName} at ${info.nextRankValue} gives ${ladderText(info.nextMaximum)}`
+  const next = info.nextLevel
+    ? `; level ${info.nextLevel} gives ${ladderText(info.nextMaximum)}`
     : '';
-  return `${info.archetype}; slots follow ${skill}: ${ladderText(info.maximum)}${next}${statPart}`;
+  return `${info.archetype}, level ${info.level}: ${ladderText(info.maximum)}${next}; ${skill} sets spell power${statPart}`;
 };
 
 const SlotSection = (props: { info: SlotInfo }) => {
@@ -221,10 +238,10 @@ const SlotSection = (props: { info: SlotInfo }) => {
     <Section title="Spell Slots" fill scrollable>
       <LabeledList>
         <LabeledList.Item label="Archetype">{info.archetype}</LabeledList.Item>
-        <LabeledList.Item label="Governing skill">
-          {info.skillName} at {info.skillValue}
+        <LabeledList.Item label="Level">{info.level}</LabeledList.Item>
+        <LabeledList.Item label="Class skill">
+          {info.skillName} at {info.skillValue} ({info.rankName})
         </LabeledList.Item>
-        <LabeledList.Item label="Rank">{info.rankName}</LabeledList.Item>
         {castingStat && (
           <LabeledList.Item label="Casting stat">
             {castingStat}
@@ -243,24 +260,23 @@ const SlotSection = (props: { info: SlotInfo }) => {
             {info.pactLevel}, every slot refills on a short rest
           </LabeledList.Item>
         )}
-        {!!info.hasLadder && info.nextRankName && (
-          <LabeledList.Item label="Next rank">
-            {info.nextRankName} at {info.skillName} {info.nextRankValue}:{' '}
-            {ladderText(info.nextMaximum)}
+        {!!info.hasLadder && !!info.nextLevel && (
+          <LabeledList.Item label="Next level">
+            Level {info.nextLevel}: {ladderText(info.nextMaximum)}
           </LabeledList.Item>
         )}
-        {!!info.hasLadder && !info.nextRankName && (
-          <LabeledList.Item label="Next rank">
+        {!!info.hasLadder && !info.nextLevel && (
+          <LabeledList.Item label="Next level">
             None, the ladder is complete
           </LabeledList.Item>
         )}
         <LabeledList.Item label="Short rests">
           {info.unlimitedShortRests
-            ? 'unlimited'
+            ? shortRestWaitText(info.pactRestIn)
             : `${info.shortRests} / ${info.shortRestsMax}`}
         </LabeledList.Item>
         <LabeledList.Item label="Long rest">
-          {info.longRestIn ? `ready in ${info.longRestIn}` : 'ready'}
+          {longRestText(info.longRestReady)}
         </LabeledList.Item>
         {info.pools.map((pool) => (
           <LabeledList.Item key={pool.name} label={pool.name}>
@@ -271,6 +287,9 @@ const SlotSection = (props: { info: SlotInfo }) => {
     </Section>
   );
 };
+
+const OUTSIDE_TRADITION_NOTE =
+  'Outside my tradition: a teacher or a scribed scroll can pass it on, for twice the points.';
 
 const Badge = (props: { color: string; children: ReactNode }) => {
   const { color, children } = props;
@@ -360,6 +379,11 @@ const SpellCard = (props: {
                 .join(', ')}
             </Box>
           )}
+          {!spell.unlocked && !!spell.outsideTradition && (
+            <Box fontSize="0.85em" color="average">
+              {OUTSIDE_TRADITION_NOTE}
+            </Box>
+          )}
         </Stack.Item>
         <Stack.Item>
           {unlearnMode ? (
@@ -374,7 +398,7 @@ const SpellCard = (props: {
             <Icon name="check" color="good" />
           ) : (
             <Button
-              disabled={!spell.canLearn}
+              disabled={!spell.canLearn || !!spell.outsideTradition}
               tooltip={learnTooltip}
               onClick={() => onLearn(spell.path)}
             >
@@ -782,6 +806,7 @@ export const SpellBook = () => {
   const { act, data } = useBackend<SpellBookData & SpellBookStatic>();
   const {
     slotInfo,
+    tradition,
     unspentFormPoints,
     unspentTechniquePoints,
     unlearnMode,
@@ -831,6 +856,12 @@ export const SpellBook = () => {
                 <Box color="label" mb={1}>
                   <Icon name="layer-group" mr={1} />
                   {slotSummaryText(slotInfo)}
+                </Box>
+              )}
+              {tradition && (
+                <Box color="label" mb={1}>
+                  <Icon name="feather" mr={1} />
+                  Tradition: {tradition}
                 </Box>
               )}
               <Tabs m="0px">

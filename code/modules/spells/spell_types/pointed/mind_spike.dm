@@ -14,6 +14,7 @@
 	charge_drain = 1
 	charge_slowdown = 0.3
 	cooldown_time = 20 SECONDS
+	attack_cooldown = SPELL_ATTACK_COOLDOWN
 	spell_cost = 30
 
 	slot_level = 1

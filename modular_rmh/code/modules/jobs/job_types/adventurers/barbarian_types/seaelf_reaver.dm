@@ -28,6 +28,7 @@
 	give_bank_account = TRUE
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_barbarian/seaelf_reaver
+	class_level = 3
 
 
 	traits = list(

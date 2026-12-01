@@ -57,6 +57,7 @@
 	category_tags = list(CAT_ARCHIVIST)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/town_scholar/explorer
+	class_level = 3
 
 
 	magic_user = TRUE
@@ -139,6 +140,7 @@
 	category_tags = list(CAT_ARCHIVIST)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/town_scholar/archivist
+	class_level = 7
 
 
 	languages = list(

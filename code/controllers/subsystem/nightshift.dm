@@ -56,6 +56,9 @@ SUBSYSTEM_DEF(nightshift)
 		A.update_tod(tod_to_apply)
 	for(var/mob/living/M in GLOB.mob_list)
 		M.update_tod(tod_to_apply)
+		// Nightfall offers one long rest to every mind with spell slots, whatever body holds it.
+		if(tod_to_apply == "night")
+			M.mind?.spell_slots?.offer_long_rest()
 
 /obj/proc/update_tod(todd)
 	return

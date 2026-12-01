@@ -151,7 +151,7 @@
 	required_station_service = "metalworking"
 	name = "Thaumaturgical Bola"
 	category = "Traps&Devices"
-	desc = "A crude but functional bola. Drains victim's mana upon hit."
+	desc = "A crude but functional bola with thaumic weights. Their charge is spent; it catches like any other bola."
 	created_item = /obj/item/rope/net/bola/thaum
 	resource_costs = list(
 		"thaumic_iron" = 1,

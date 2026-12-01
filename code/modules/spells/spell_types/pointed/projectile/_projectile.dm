@@ -93,6 +93,7 @@
 	if(istype(to_fire, /obj/projectile/magic))
 		var/obj/projectile/magic/magic_to_fire = to_fire
 		magic_to_fire.antimagic_flags = antimagic_flags
+		magic_to_fire.save_penalty = get_spell_save_penalty()
 
 /datum/action/cooldown/spell/projectile/get_examine_effects()
 	. = ..()

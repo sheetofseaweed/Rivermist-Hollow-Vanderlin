@@ -29,6 +29,10 @@
 	var/total_technique_points_earned = 0
 	/// Learned spell typepaths.
 	var/list/unlocked_spells = list()
+	/// Spell typepath to list(form points, technique points) paid for it; bonus spells hold their track bump.
+	var/list/paid_spell_costs = list()
+	/// TRADITION_* defines studied at the plain price; null treats every spell as its own.
+	var/list/traditions
 	/// Spell typepath to its persistent action, so cooldowns survive un-preparing.
 	var/list/granted_actions = list()
 	/// Wizards prepare slot spells from a grimoire; innate casters cast everything they know.
@@ -59,6 +63,8 @@
 		qdel(granted_actions[spell_path])
 	granted_actions = null
 	unlocked_spells = null
+	paid_spell_costs = null
+	traditions = null
 	prepared_spells = null
 	technique_levels = null
 	form_levels = null
@@ -78,14 +84,26 @@
 /datum/spell_mastery/proc/get_mastery_user()
 	return get_body()
 
-/// Opens or refreshes the single spellbook window for user.
-/datum/spell_mastery/proc/open_ui(mob/living/user)
+/// Opens or refreshes the single spellbook window for user; a wizard must pass the bound grimoire held in hand.
+/datum/spell_mastery/proc/open_ui(mob/living/user, obj/item/spellbook/used_book)
 	if(!user)
+		return
+	if(!can_open_ui(user, used_book))
 		return
 	if(!ui)
 		ui = new(user, src)
 	ui.owner = user
 	ui.ui_interact(user)
+
+/// Wizards open Spellcraft only by using their own bound grimoire while holding it.
+/datum/spell_mastery/proc/can_open_ui(mob/living/user, obj/item/spellbook/used_book, feedback = TRUE)
+	if(!uses_preparation)
+		return TRUE
+	if(used_book && used_book == bound_book_ref?.resolve() && is_book_in_hands(user))
+		return TRUE
+	if(feedback && user)
+		to_chat(user, span_warning("I need my grimoire in hand to work on my spells."))
+	return FALSE
 
 /// Moves the granted actions from the old body to the new one.
 /datum/spell_mastery/proc/on_body_changed(mob/living/body)
@@ -99,11 +117,17 @@
 		if(spell?.owner)
 			spell.Remove(spell.owner)
 
+/// Rank of the arcane skill on the current body; study gates read it.
 /datum/spell_mastery/proc/get_rank()
 	var/mob/living/body = get_body()
 	if(!body)
 		return 0
 	return clamp(round(body.get_skill_level(/datum/attribute/skill/magic/arcane)), SKILL_RANK_NONE, SKILL_RANK_LEGENDARY)
+
+/// The step behind the prepared count: half the class level rounded up, or the arcane rank without slot state.
+/datum/spell_mastery/proc/get_preparation_rank()
+	var/datum/spell_slots/slots = owner?.spell_slots
+	return slots ? slots.get_pool_rank() : get_rank()
 
 // Points
 
@@ -163,12 +187,13 @@
 		spendable_technique_points[technique] = lvl
 
 	for(var/datum/action/cooldown/spell/spell_path as anything in unlocked_spells)
+		var/list/paid = get_paid_cost(spell_path)
 		var/req_form = initial(spell_path.required_form)
 		if(req_form)
-			spendable_form_points[req_form] -= 1
+			spendable_form_points[req_form] -= paid[1]
 		var/req_technique = initial(spell_path.required_technique)
 		if(req_technique)
-			spendable_technique_points[req_technique] -= 1
+			spendable_technique_points[req_technique] -= paid[2]
 
 	unspent_form_points = max(0, total_form_points_earned - spent_on_forms)
 	unspent_technique_points = max(0, total_technique_points_earned - spent_on_techniques)
@@ -197,11 +222,28 @@
 	spendable_form_points[form] = (spendable_form_points[form] || 0) + amount
 	return TRUE
 
+/// Whether spell_path shares none of this mastery's traditions; a mastery without any has nothing outside.
+/datum/spell_mastery/proc/is_outside_tradition(datum/action/cooldown/spell/spell_path)
+	if(!length(traditions))
+		return FALSE
+	for(var/spell_tradition in get_spell_traditions(spell_path))
+		if(spell_tradition in traditions)
+			return FALSE
+	return TRUE
+
 /// Returns list(form points, technique points) needed to learn spell_path.
 /datum/spell_mastery/proc/get_spell_cost(datum/action/cooldown/spell/spell_path)
-	var/form_cost = initial(spell_path.required_form) ? 1 : 0
-	var/technique_cost = initial(spell_path.required_technique) ? 1 : 0
+	var/multiplier = is_outside_tradition(spell_path) ? TRADITION_OUTSIDE_COST : 1
+	var/form_cost = initial(spell_path.required_form) ? multiplier : 0
+	var/technique_cost = initial(spell_path.required_technique) ? multiplier : 0
 	return list(form_cost, technique_cost)
+
+/// What a known spell was paid with; an unrecorded spell counts one point per track it needs.
+/datum/spell_mastery/proc/get_paid_cost(datum/action/cooldown/spell/spell_path)
+	var/list/paid = paid_spell_costs[spell_path]
+	if(paid)
+		return paid
+	return list(initial(spell_path.required_form) ? 1 : 0, initial(spell_path.required_technique) ? 1 : 0)
 
 /// initial() is null for list vars, so prerequisites come from a throwaway instance, cached per type.
 /proc/get_spell_prerequisites(datum/action/cooldown/spell/spell_path)
@@ -216,21 +258,25 @@
 	return prereqs
 
 /// Whether spell_path is purchasable now; known spells return FALSE. level_grace lowers the form rank needed.
-/datum/spell_mastery/proc/can_learn_spell(datum/action/cooldown/spell/spell_path, level_grace = 0)
+/// Only a guided learn, by teacher or scroll, reaches a spell outside the tradition.
+/datum/spell_mastery/proc/can_learn_spell(datum/action/cooldown/spell/spell_path, level_grace = 0, guided = FALSE)
 	if(!ispath(spell_path, /datum/action/cooldown/spell))
 		return FALSE
 	if(spell_path in unlocked_spells)
+		return FALSE
+	if(!guided && is_outside_tradition(spell_path))
 		return FALSE
 
 	var/technique = initial(spell_path.required_technique)
 	var/form = initial(spell_path.required_form)
 	var/level_req = initial(spell_path.required_level)
+	var/list/cost = get_spell_cost(spell_path)
 
 	if(!form_allowed(form))
 		return FALSE
-	if(form && (spendable_form_points[form] || 0) < 1)
+	if(form && (spendable_form_points[form] || 0) < cost[1])
 		return FALSE
-	if(technique && (spendable_technique_points[technique] || 0) < 1)
+	if(technique && (spendable_technique_points[technique] || 0) < cost[2])
 		return FALSE
 
 	if(level_req > 0)
@@ -245,17 +291,19 @@
 
 	return TRUE
 
-/datum/spell_mastery/proc/try_learn_spell(datum/action/cooldown/spell/spell_path, level_grace = 0)
-	if(!can_learn_spell(spell_path, level_grace))
+/datum/spell_mastery/proc/try_learn_spell(datum/action/cooldown/spell/spell_path, level_grace = 0, guided = FALSE)
+	if(!can_learn_spell(spell_path, level_grace, guided))
 		return FALSE
 
 	var/technique = initial(spell_path.required_technique)
 	var/form = initial(spell_path.required_form)
+	var/list/cost = get_spell_cost(spell_path)
 	if(form)
-		spendable_form_points[form] -= 1
+		spendable_form_points[form] -= cost[1]
 	if(technique)
-		spendable_technique_points[technique] -= 1
+		spendable_technique_points[technique] -= cost[2]
 
+	paid_spell_costs[spell_path] = cost
 	unlocked_spells += spell_path
 	if(uses_preparation && needs_preparation(spell_path) && length(prepared_spells) < get_max_prepared())
 		prepared_spells += spell_path
@@ -268,11 +316,13 @@
 
 	var/technique = initial(spell_path.required_technique)
 	var/form = initial(spell_path.required_form)
+	var/list/paid = get_paid_cost(spell_path)
 	if(form)
-		spendable_form_points[form] += 1
+		spendable_form_points[form] += paid[1]
 	if(technique)
-		spendable_technique_points[technique] += 1
+		spendable_technique_points[technique] += paid[2]
 
+	paid_spell_costs -= spell_path
 	unlocked_spells -= spell_path
 	prepared_spells -= spell_path
 	forget_action(spell_path)
@@ -309,6 +359,8 @@
 	// Bump the track and lifetime totals so the recalculation never charges for a free spell.
 	var/req_form = spell.required_form
 	var/req_technique = spell.required_technique
+	// A free spell is charged its one-point bump whatever its tradition.
+	paid_spell_costs[spell_path] = list(req_form ? 1 : 0, req_technique ? 1 : 0)
 	if(req_form)
 		form_levels[req_form] = get_form_level(req_form) + 1
 		initial_form_points += 1
@@ -329,7 +381,7 @@
 /// Spells held in mind at once: by rank, plus the caster's own casting stat modifier.
 /datum/spell_mastery/proc/get_max_prepared()
 	var/modifier = owner?.spell_slots?.get_casting_modifier(TRUE) || 0
-	return max(MAX_PREPARED_SPELLS(get_rank()) + modifier, 1)
+	return max(MAX_PREPARED_SPELLS(get_preparation_rank()) + modifier, 1)
 
 /datum/spell_mastery/proc/is_prepared(spell_path)
 	return !uses_preparation || !needs_preparation(spell_path) || (spell_path in prepared_spells)
@@ -338,6 +390,12 @@
 	var/obj/item/spellbook/book = bound_book_ref?.resolve()
 	var/mob/living/body = get_body()
 	return book && body && (book.loc == body)
+
+/// Whether holder, or the current body, holds the bound grimoire in a hand.
+/datum/spell_mastery/proc/is_book_in_hands(mob/living/holder)
+	var/obj/item/spellbook/book = bound_book_ref?.resolve()
+	holder ||= get_body()
+	return !!(book && holder && holder.is_holding(book))
 
 /// Preparing happens outside combat mode, with the grimoire at hand.
 /datum/spell_mastery/proc/can_prepare(feedback = TRUE)
@@ -527,8 +585,3 @@
 	if(!istype(user) || !user.mind)
 		return
 	user.mind.get_spell_mastery().open_ui(user)
-
-/// Wizards open the same window; preparing still needs their bound grimoire at hand.
-/datum/action/innate/open_spellbook/grimoire
-	name = "Spellcraft"
-	desc = "Study the forms, techniques and spells of my grimoire."

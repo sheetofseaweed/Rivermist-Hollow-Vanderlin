@@ -505,6 +505,12 @@
 			owner.balloon_alert(owner, "can't focus on casting...")
 		return FALSE
 
+	// An uncharged spell waits out the shared recovery; a charged one spends that time charging.
+	if(!(charge_required && charge_time > 0) && get_recovery_left() > 0)
+		if(feedback)
+			owner.balloon_alert(owner, "still recovering!")
+		return FALSE
+
 	if(HAS_TRAIT(owner, TRAIT_NOC_CURSE))
 		if(feedback)
 			owner.balloon_alert(owner, "my magicka has left me...")
@@ -588,6 +594,12 @@
 		clear_slot_cast()
 		return FALSE
 
+	// A cast that slipped past the button checks still waits for the shared recovery.
+	if(get_recovery_left() > 0)
+		owner.balloon_alert(owner, "still recovering!")
+		clear_slot_cast()
+		return FALSE
+
 	twin_cast_active = twin_cast_ready()
 	if(uses_spell_slots())
 		cast_slot_level = get_cast_level()
@@ -617,6 +629,7 @@
 	if(uses_spell_slots() && !pay_slot_cast())
 		clear_slot_cast()
 		return FALSE
+	last_paid_level = cast_slot_level
 
 	// Spell is officially being cast
 	if(!(precast_result & SPELL_NO_FEEDBACK))
@@ -638,6 +651,7 @@
 	if(!(precast_result & SPELL_NO_IMMEDIATE_COOLDOWN) && !twin_window)
 		// The entire spell is done, start the actual cooldown at its set duration
 		StartCooldown()
+	start_shared_recovery()
 
 	if(!(precast_result & SPELL_NO_IMMEDIATE_COST))
 		// Invoke the base cost of the spell in whatever unit it uses based on spell_type
@@ -682,7 +696,8 @@
 			owner.balloon_alert(owner, "too far away!")
 			return sig_return | SPELL_CANCEL_CAST
 
-		if(twin_cast_active && cast_on == twin_first_target_ref?.resolve())
+		// The free second cast needs another creature, not the first target or the ground beside it.
+		if(twin_cast_active && (cast_on == twin_first_target_ref?.resolve() || !isliving(cast_on)))
 			owner.balloon_alert(owner, "the twinned spell needs another target!")
 			return sig_return | SPELL_CANCEL_CAST
 
@@ -712,7 +727,7 @@
 			do_after_flags &= ~IGNORE_USER_LOC_CHANGE
 		on_start_charge()
 		var/success = TRUE
-		if(!do_after(owner, get_adjusted_charge_time(), timed_action_flags = do_after_flags, extra_checks = CALLBACK(src, PROC_REF(do_after_checks), owner, cast_on)))
+		if(!do_after(owner, get_paced_charge_time(), timed_action_flags = do_after_flags, extra_checks = CALLBACK(src, PROC_REF(do_after_checks), owner, cast_on)))
 			success = FALSE
 			sig_return |= SPELL_CANCEL_CAST
 
@@ -1012,8 +1027,10 @@
 		var/cost_name = get_cost_name()
 		if(cost > 0 && cost_name)
 			. += "<b>COST:</b> [round(cost, 0.1)] [cost_name]"
-	if(cooldown_time > 0)
-		. += "<b>COOLDOWN:</b> [DisplayTimeText(cooldown_time)]"
+	var/paced = caster_known && owner.mind && uses_spell_slots()
+	var/shown_cooldown = (paced && !isnull(attack_cooldown)) ? attack_cooldown : cooldown_time
+	if(shown_cooldown > 0)
+		. += "<b>COOLDOWN:</b> [DisplayTimeText(shown_cooldown)][(paced && minor_at_will) ? "; the minor form has none" : ""]"
 	if(charge_required)
 		. += "<b>CHARGE TIME:</b> [DisplayTimeText(caster_known ? get_adjusted_charge_time() : charge_time)]"
 	if(click_to_activate)
@@ -1195,6 +1212,25 @@
 
 	return used_cost
 
+/// A countered spell is spent: its slot or price is paid and its cooldown starts.
+/datum/action/cooldown/spell/proc/spend_when_countered()
+	if(!owner || free_cast)
+		return
+	// The free second cast of a twinned spell is lost with its window; the first cast paid for both.
+	if(twin_cast_active || twin_cast_ready())
+		twin_cast_active = TRUE
+		end_twin_cast()
+		clear_slot_cast()
+		StartCooldown()
+		return
+	if(uses_spell_slots())
+		pay_slot_cast()
+	else
+		invoke_cost()
+	last_paid_level = cast_slot_level
+	StartCooldown()
+	clear_slot_cast()
+
 /// Stamina a spell cost comes to under the current world boon.
 /datum/action/cooldown/spell/proc/get_stamina_price(amount)
 	if(has_world_trait(/datum/world_trait/noc_wisdom))
@@ -1287,7 +1323,7 @@
 
 	on_start_charge()
 	charge_started_at = world.time
-	charge_target_time = get_adjusted_charge_time()
+	charge_target_time = get_paced_charge_time()
 
 /// Attempt to cast the spell after the mouse up
 /datum/action/cooldown/spell/proc/try_casting(client/source, atom/_target, turf/location, control, params)

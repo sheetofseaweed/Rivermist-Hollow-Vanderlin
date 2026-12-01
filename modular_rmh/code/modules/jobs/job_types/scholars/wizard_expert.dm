@@ -63,6 +63,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/guild_wizard/expert
+	class_level = 9
 
 
 	traits = list(
@@ -166,6 +167,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/guild_wizard/adept
+	class_level = 5
 
 
 /datum/outfit/guild_wizard/adept

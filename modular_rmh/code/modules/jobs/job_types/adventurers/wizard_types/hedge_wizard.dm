@@ -24,6 +24,7 @@
 	total_positions = 2
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_wizard/hedge_wizard
+	class_level = 7
 
 
 	traits = list(

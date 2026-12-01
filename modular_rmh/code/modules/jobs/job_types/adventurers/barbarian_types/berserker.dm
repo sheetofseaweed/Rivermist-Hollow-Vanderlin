@@ -31,6 +31,7 @@
 	give_bank_account = TRUE
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_barbarian/berserker
+	class_level = 5
 
 
 	traits = list(

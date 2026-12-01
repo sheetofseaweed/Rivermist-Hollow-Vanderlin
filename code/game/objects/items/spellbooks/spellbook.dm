@@ -182,7 +182,7 @@
 		return
 	if(!open)
 		set_open(TRUE, user)
-	user.mind.get_spell_mastery().open_ui(user)
+	user.mind.get_spell_mastery().open_ui(user, src)
 
 /obj/item/spellbook/attack_self_secondary(mob/user, list/modifiers)
 	. = ..()

@@ -30,7 +30,6 @@
 	required_form = FORM_HOLY
 	required_technique = TECHNIQUE_RESTORATION
 	slot_level = 1
-	minor_cost = DEVOTION_MINOR_HEALING
 	slot_label = "Healing"
 
 /// Slot casts scale from the subtype's own numbers; legacy casts keep them as written.
@@ -43,11 +42,6 @@
 	blood_restoration = initial(blood_restoration)
 	if(!initial(blood_restoration) && steps >= 2)
 		blood_restoration = (BLOOD_VOLUME_SURVIVE / 2) * (steps - 1)
-	// Minor casts heal at half strength with cantrip scaling and restore no blood.
-	if(!isnull(level) && level == SPELL_SLOT_MINOR)
-		base_healing = initial(base_healing) * 0.5 * get_cantrip_multiplier()
-		wound_modifier = initial(wound_modifier) * 0.5
-		blood_restoration = 0
 
 /datum/action/cooldown/spell/healing/get_examine_effects()
 	. = ..()
@@ -83,8 +77,9 @@
 					cast_on.visible_message(span_warning("[cast_on] overpowers being burned!"), span_greentext("I overpower being burned!"))
 					return
 				cast_on.visible_message(span_danger("[cast_on] is burned by holy light!"), span_userdanger("I'm burned by holy light!"))
-				if(stun_undead)
-					cast_on.Paralyze(5 SECONDS)
+				// The stun rolls as it lands and never falls on the caster's own party.
+				if(stun_undead && !owner.spares_ally(cast_on) && !target_resists(cast_on, STAT_CONSTITUTION, DICE_CONTEXT_PHYSICAL))
+					cast_on.Paralyze(SPELL_CONTROL_CAP)
 				cast_on.adjustFireLoss(base_healing)
 				cast_on.adjust_divine_fire_stacks(1)
 				cast_on.IgniteMob()

@@ -8,6 +8,7 @@
 	charge_time = 4 SECONDS
 	charge_drain = 1
 	cooldown_time = 50 SECONDS
+	attack_cooldown = SPELL_AREA_ATTACK_COOLDOWN
 	spell_cost = 40
 
 	aoe_radius = 4

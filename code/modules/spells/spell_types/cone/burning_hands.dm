@@ -17,6 +17,7 @@
 	charge_drain = 1
 	charge_slowdown = 0.7
 	cooldown_time = 15 SECONDS
+	attack_cooldown = SPELL_AREA_ATTACK_COOLDOWN
 	spell_cost = 30
 	spell_flags = SPELL_RITUOS
 

@@ -31,6 +31,7 @@
 	allowed_ages = list(AGE_ADULT)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_fighter/sellsword_hireling
+	class_level = 5
 
 
 	traits = list(

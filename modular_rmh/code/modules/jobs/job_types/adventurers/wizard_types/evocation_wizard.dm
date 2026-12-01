@@ -25,6 +25,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_wizard/evocation_wizard
+	class_level = 5
 
 
 /datum/outfit/adventurer_wizard/evocation_wizard

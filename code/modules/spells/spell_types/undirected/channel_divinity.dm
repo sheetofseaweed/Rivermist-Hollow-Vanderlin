@@ -13,7 +13,7 @@
 
 /datum/action/cooldown/spell/aoe/churn_undead/channel
 	name = "Channel Divinity: Turn Undead"
-	desc = "Channel your patron to churn every undead near you. One charge per short rest, two from Expert holy."
+	desc = "Channel your patron to churn every undead near you. One charge per short rest, two from level seven."
 	cooldown_time = 10 SECONDS
 	spell_cost = 0
 	slot_level = null
@@ -23,7 +23,7 @@
 
 /datum/action/cooldown/spell/undirected/divine_strike/channel
 	name = "Channel Divinity: War Priest"
-	desc = "Channel your patron into your next blow, chaining the struck foe. One charge per short rest, two from Expert holy."
+	desc = "Channel your patron into your next blow, chaining the struck foe. One charge per short rest, two from level seven."
 	cooldown_time = 10 SECONDS
 	spell_cost = 0
 	slot_level = null
@@ -33,7 +33,7 @@
 
 /datum/action/cooldown/spell/aoe/preserve_life
 	name = "Channel Divinity: Preserve Life"
-	desc = "Mend everyone around you for five hit points per rank of holy skill. One charge per short rest, two from Expert holy."
+	desc = "Mend everyone around you for five hit points per rank of holy skill. One charge per short rest, two from level seven."
 	button_icon_state = "lesserheal"
 	sound = 'sound/magic/heal.ogg'
 
@@ -62,9 +62,20 @@
 	var/mob/living/target = cast_on
 	return target.stat != DEAD && !(target.mob_biotypes & MOB_UNDEAD)
 
+/// A mend, not harm: the party guard must not skip the caster's own party.
+/datum/action/cooldown/spell/aoe/preserve_life/get_things_to_cast_on(atom/center)
+	var/list/things = list()
+	for(var/atom/nearby_thing in range(aoe_radius, center))
+		if(nearby_thing == owner || nearby_thing == center)
+			continue
+		if(!is_valid_target(nearby_thing))
+			continue
+		things += nearby_thing
+	return things
+
 /datum/action/cooldown/spell/aoe/preserve_life/proc/get_heal_amount()
 	var/datum/spell_slots/slots = get_spell_slots()
-	return round(PRESERVE_LIFE_HEAL_PER_RANK * max(slots ? slots.get_rank() : 1, 1) * get_casting_stat_multiplier(), 1)
+	return round(PRESERVE_LIFE_HEAL_PER_RANK * max(slots ? slots.get_skill_rank() : 1, 1) * get_casting_stat_multiplier(), 1)
 
 /datum/action/cooldown/spell/aoe/preserve_life/cast_on_thing_in_aoe(mob/living/victim, atom/caster)
 	var/amount = get_heal_amount()
@@ -91,7 +102,7 @@
 
 /datum/action/cooldown/spell/healing/lay_on_hands
 	name = "Lay on Hands"
-	desc = "Touch someone to mend them from your oath's pool of ten hit points per rank of holy skill, up to twenty-five per touch. A poisoned target is cleansed for five points instead. A long rest refills the pool."
+	desc = "Touch someone to mend them from your oath's pool, up to twenty-five hit points per touch. The pool grows by ten at every second level. A poisoned target is cleansed for five points instead. A long rest refills the pool."
 	cast_range = 1
 	cooldown_time = 5 SECONDS
 	spell_cost = 0
@@ -107,6 +118,10 @@
 
 /datum/action/cooldown/spell/healing/lay_on_hands/get_feature_cost()
 	return max(pending_spend, 1)
+
+/// One point is enough to begin a touch; before_cast sizes the spend to what is left.
+/datum/action/cooldown/spell/healing/lay_on_hands/get_feature_ready_cost()
+	return 1
 
 /// Toxins and poisons in the blood are what the touch can cleanse; the realm has no diseases.
 /datum/action/cooldown/spell/healing/lay_on_hands/proc/needs_cleansing(mob/living/target)
@@ -254,6 +269,8 @@
 	cooldown_time = 10 SECONDS
 	learnable = FALSE
 	slot_label = "Champion's Silence"
+	// The oath's charge pays for it, never a spell slot.
+	slot_level = null
 	feature_id = FEATURE_CHANNEL_OATH
 
 /datum/action/cooldown/spell/aoe/hellfire_burst

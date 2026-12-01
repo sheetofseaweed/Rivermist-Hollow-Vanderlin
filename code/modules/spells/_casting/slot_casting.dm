@@ -1,5 +1,5 @@
-// Spell slot casting. A spell joins the slot economy only when it has a slot level
-// and its caster's mind carries a /datum/spell_slots; everything else pays its own spell_cost.
+// Spell slot casting. A spell with a slot level is paid from spell slots by every body with a mind.
+// Spells without a slot level, and creatures without a mind, pay their own spell_cost.
 
 /datum/action/cooldown/spell
 	/// Base slot level 1 to 5. Null keeps legacy costing; zero marks a cantrip.
@@ -33,15 +33,18 @@
 		return null
 	return caster.mind?.spell_slots
 
+/// A levelled spell needs a slot from every body with a mind; a creature without one keeps the old cost.
 /datum/action/cooldown/spell/proc/uses_spell_slots()
-	var/datum/spell_slots/slots = get_spell_slots()
-	return slot_level > 0 && slots && slots.has_slot_ladder()
+	if(!(slot_level > 0))
+		return FALSE
+	var/mob/living/caster = owner
+	return istype(caster) && !isnull(caster.mind)
 
 /// Twin casts and scroll casts were paid elsewhere.
 /datum/action/cooldown/spell/proc/is_free_cast()
 	return twin_cast_active || free_cast
 
-/// The level locked for the cast in progress, or the caster's selection.
+/// The level locked for the cast in progress, or the level the next cast would take.
 /datum/action/cooldown/spell/proc/get_cast_level()
 	if(!isnull(cast_slot_level))
 		return cast_slot_level
@@ -50,7 +53,23 @@
 	var/datum/spell_slots/slots = get_spell_slots()
 	if(!slots)
 		return null
-	return slots.get_selected_level()
+	return pick_cast_level(slots)
+
+/// TRUE when this spell can be cast in its weak Minor form; that takes a caster class, not a borrowed slot.
+/datum/action/cooldown/spell/proc/has_minor_form()
+	return !slot_only && get_minor_cost() > 0 && get_spell_slots()?.has_slot_ladder()
+
+/// In order: Minor under the MIN switch, the armed level, the lowest slot that fits, Minor when none is left.
+/datum/action/cooldown/spell/proc/pick_cast_level(datum/spell_slots/slots)
+	if(slots.minor_mode && has_minor_form())
+		return SPELL_SLOT_MINOR
+	var/armed = slots.get_armed_level()
+	if(armed && armed >= slot_level)
+		return armed
+	for(var/level in max(slot_level, SPELL_SLOT_MIN) to SPELL_SLOT_MAX)
+		if(slots.get_current(level) > 0)
+			return level
+	return has_minor_form() ? SPELL_SLOT_MINOR : slot_level
 
 /// Level for scaling tables: the cast level clamped to the profile range. Null outside slot casting.
 /datum/action/cooldown/spell/proc/get_effect_level()
@@ -93,7 +112,7 @@
 	if(slot_level < SPELL_SLOT_MAX)
 		. += " or higher"
 	var/minor_price = get_minor_cost()
-	if(slot_only || minor_price <= 0)
+	if(!has_minor_form())
 		return
 	if(uses_devotion_reserve())
 		. += "; minor form [minor_price] devotion"
@@ -104,9 +123,10 @@
 /datum/action/cooldown/spell/proc/get_casting_modifier()
 	return get_spell_slots()?.get_casting_modifier() || 0
 
-/// Points taken off a target's roll to resist this spell; a weak caster adds points instead.
+/// Points off a target's roll to resist this spell: half the casting modifier, rounded toward zero.
 /datum/action/cooldown/spell/proc/get_spell_save_penalty()
-	return get_casting_modifier()
+	var/modifier = get_casting_modifier()
+	return modifier >= 0 ? floor(modifier / 2) : -floor(-modifier / 2)
 
 /// Damage, healing and duration multiplier from the casting stat.
 /datum/action/cooldown/spell/proc/get_casting_stat_multiplier()
@@ -116,12 +136,12 @@
 /datum/action/cooldown/spell/proc/get_rank_multiplier()
 	var/datum/spell_slots/slots = get_spell_slots()
 	if(slots && slots.has_slot_ladder())
-		return (0.9 + 0.05 * slots.get_rank()) * get_casting_stat_multiplier()
+		return (0.9 + 0.05 * slots.get_skill_rank()) * get_casting_stat_multiplier() * get_gear_multiplier()
 	var/mob/living/caster = owner
 	// Skill-less abilities, such as organ or racial spells, stay neutral.
 	if(!istype(caster) || !associated_skill)
 		return 1
-	return (0.9 + 0.05 * clamp(round(caster.get_skill_level(associated_skill)), SKILL_RANK_NONE, SKILL_RANK_LEGENDARY)) * get_casting_stat_multiplier()
+	return (0.9 + 0.05 * clamp(round(caster.get_skill_level(associated_skill)), SKILL_RANK_NONE, SKILL_RANK_LEGENDARY)) * get_casting_stat_multiplier() * get_gear_multiplier()
 
 /// Gear magnitude for the cast in progress, already capped.
 /datum/action/cooldown/spell/proc/get_gear_multiplier()
@@ -130,21 +150,26 @@
 /// Cantrip and Minor scaling with the casting stat: x1 until journeyman, x1.5 until master, x2 after.
 /datum/action/cooldown/spell/proc/get_cantrip_multiplier()
 	var/datum/spell_slots/slots = get_spell_slots()
-	var/rank = (slots && slots.has_slot_ladder()) ? slots.get_rank() : 0
+	var/rank = (slots && slots.has_slot_ladder()) ? slots.get_skill_rank() : 0
 	var/rank_scaling = 1
 	if(rank >= SKILL_RANK_MASTER)
 		rank_scaling = 2
 	else if(rank >= SKILL_RANK_JOURNEYMAN)
 		rank_scaling = 1.5
-	return rank_scaling * get_casting_stat_multiplier()
+	return rank_scaling * get_casting_stat_multiplier() * get_gear_multiplier()
 
 /datum/action/cooldown/spell/proc/slot_can_cast(feedback = TRUE)
 	var/mob/living/caster = owner
 	var/datum/spell_slots/slots = get_spell_slots()
-	if(!istype(caster) || !slots)
+	if(!istype(caster))
 		return FALSE
 	if(cast_paid || is_free_cast())
 		return TRUE
+	if(!slots)
+		if(feedback)
+			to_chat(caster, span_warning("[get_slot_label()] takes a spell slot, and I have none."))
+			caster.balloon_alert(caster, "no spell slots!")
+		return FALSE
 	// The forsaken keep their slots, but no god answers a miracle.
 	if(spell_type == SPELL_MIRACLE && ishuman(caster))
 		var/mob/living/carbon/human/believer = caster
@@ -172,11 +197,12 @@
 				caster.balloon_alert(caster, "too winded for a minor cast!")
 			return FALSE
 		return TRUE
-	if(level < slot_level)
+	if(level < slot_level || slots.get_current(level) <= 0)
 		if(feedback)
-			to_chat(caster, span_warning("[get_slot_label()] requires a level [slot_level] or higher slot."))
+			to_chat(caster, span_warning("I have no spell slot of level [slot_level] or higher left for [get_slot_label()]."))
+			caster.balloon_alert(caster, "no spell slot left!")
 		return FALSE
-	return slots.can_spend(level, feedback)
+	return TRUE
 
 /// Minor miracles pay devotion only for casters who carry a devotion datum.
 /datum/action/cooldown/spell/proc/uses_devotion_reserve()
@@ -207,19 +233,29 @@
 	// HUD and stamina signals may ask whether this action is available during payment.
 	cast_paid = TRUE
 	if(cast_slot_level == SPELL_SLOT_MINOR)
+		// Outside the MIN switch a Minor cast means no slot was left, and the caster is told.
+		var/reason = slots.minor_mode ? "" : ", no slot left"
 		if(uses_devotion_reserve())
 			var/mob/living/carbon/human/faithful = caster
 			faithful.cleric.update_devotion(-get_minor_cost())
-			caster.balloon_alert(caster, "[get_slot_label()]: minor, devotion")
+			caster.balloon_alert(caster, "[get_slot_label()]: minor, devotion[reason]")
 		else
 			pay_stamina_price(get_minor_cost())
-			caster.balloon_alert(caster, "[get_slot_label()]: minor")
+			caster.balloon_alert(caster, "[get_slot_label()]: minor[reason]")
 		return TRUE
+	// An armed level serves one cast.
+	var/was_armed = slots.get_armed_level() == cast_slot_level
+	if(was_armed)
+		slots.armed_level = null
 	if(!slots.spend(cast_slot_level))
 		cast_paid = FALSE
 		return FALSE
 	record_magic_worked(cast_slot_level * SPELL_SLOT_LEVEL_WEIGHT)
-	caster.balloon_alert(caster, "[get_slot_label()]: level [cast_slot_level]")
+	// Pact slots are all of one level, so a pact caster is not told each time.
+	if(!was_armed && cast_slot_level > slot_level && !slots.get_pact_level())
+		caster.balloon_alert(caster, "[get_slot_label()]: level [cast_slot_level], no lower slot left")
+	else
+		caster.balloon_alert(caster, "[get_slot_label()]: level [cast_slot_level]")
 	return TRUE
 
 /datum/action/cooldown/spell/proc/clear_slot_cast()

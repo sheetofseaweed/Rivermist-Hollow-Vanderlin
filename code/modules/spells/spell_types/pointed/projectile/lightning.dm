@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/projectile/lightning
 	name = "Bolt of Lightning"
-	desc = "Emit a bolt of lightning that burns and stuns a target."
+	desc = "Emit a bolt of lightning that burns a target and leaves them twitching. They roll constitution: on a failure they are paralysed for 3 seconds."
 	button_icon_state = "lightning"
 	sound = 'sound/magic/lightning.ogg'
 	charge_sound = 'sound/magic/charging_lightning.ogg'
@@ -64,5 +64,5 @@
 	. = ..()
 	if(isliving(target))
 		var/mob/living/L = target
-		L.electrocute_act(1, src)
+		L.take_spell_shock(1, src, save_penalty)
 		L.apply_status_effect(/datum/status_effect/debuff/electrified)

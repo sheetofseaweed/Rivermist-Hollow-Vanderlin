@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/sundering_lightning
 	name = "Sundering Lightning"
-	desc = "Summons forth dangerous rapid lightning strikes."
+	desc = "Summons forth dangerous rapid lightning strikes. Each one struck rolls constitution: on a failure they are paralysed for 3 seconds."
 	button_icon_state = "sundering"
 	sound = 'sound/weather/rain/thunder_1.ogg'
 
@@ -33,14 +33,14 @@
 
 /datum/action/cooldown/spell/sundering_lightning/cast(atom/cast_on)
 	. = ..()
-	// The strikes fall after the cast ends, so the upcast damage is read now.
-	addtimer(CALLBACK(src, PROC_REF(create_lightning), get_turf(cast_on), get_strike_damage()), 3 SECONDS)
+	// The strikes fall after the cast ends, so the upcast damage and save penalty are read now.
+	addtimer(CALLBACK(src, PROC_REF(create_lightning), get_turf(cast_on), get_strike_damage(), get_spell_save_penalty()), 3 SECONDS)
 
 /// Strike damage for the cast in progress; each upcast level adds a quarter.
 /datum/action/cooldown/spell/sundering_lightning/proc/get_strike_damage()
 	return strike_damage * get_upcast_multiplier()
 
-/datum/action/cooldown/spell/sundering_lightning/proc/create_lightning(turf/victim, shock_damage = 50)
+/datum/action/cooldown/spell/sundering_lightning/proc/create_lightning(turf/victim, shock_damage = 50, save_penalty = 0)
 	var/last_dist = 0
 	for(var/turf/T as anything in spiral_range_turfs(4, victim))
 		if(T.density)
@@ -49,17 +49,20 @@
 		if(dist > last_dist)
 			last_dist = dist
 			sleep(2 + min(4 - last_dist, 12) * 0.5)
-		new /obj/effect/temp_visual/target/lightning/party_guarded(T, null, owner, shock_damage)
+		new /obj/effect/temp_visual/target/lightning/party_guarded(T, null, owner, shock_damage, save_penalty)
 
 /// A strike that spares the caster's party and carries its cast's shock damage.
 /obj/effect/temp_visual/target/lightning/party_guarded
 	var/datum/weakref/caster_ref
 	/// Shock damage dealt to everyone on the turf when the strike lands.
 	var/shock_damage = 50
+	/// Subtracted from the constitution roll against the shock's paralysis; set at cast time.
+	var/save_penalty = 0
 
-/obj/effect/temp_visual/target/lightning/party_guarded/Initialize(mapload, list/hit_atoms, mob/caster, shock_damage = 50)
+/obj/effect/temp_visual/target/lightning/party_guarded/Initialize(mapload, list/hit_atoms, mob/caster, shock_damage = 50, save_penalty = 0)
 	caster_ref = WEAKREF(caster)
 	src.shock_damage = shock_damage
+	src.save_penalty = save_penalty
 	return ..()
 
 /obj/effect/temp_visual/target/lightning/party_guarded/Destroy()
@@ -70,6 +73,7 @@
 	var/turf/strike_turf = get_turf(src)
 	var/datum/weakref/strike_caster = caster_ref
 	var/strike_shock = shock_damage
+	var/strike_penalty = save_penalty
 	sleep(duration)
 	playsound(strike_turf, 'sound/magic/lightning.ogg', 80, TRUE)
 	new /obj/effect/temp_visual/lightning(strike_turf)
@@ -77,4 +81,4 @@
 	for(var/mob/living/victim in strike_turf)
 		if(caster?.spares_ally(victim))
 			continue
-		victim.electrocute_act(strike_shock)
+		victim.take_spell_shock(strike_shock, null, strike_penalty)

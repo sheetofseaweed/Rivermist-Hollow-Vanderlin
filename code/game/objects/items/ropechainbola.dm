@@ -574,7 +574,7 @@
 
 /obj/item/rope/net/bola/thaum
 	name = "thaumaturgic bola"
-	desc = "A mystically charged bola that tears arcane energy from whoever it catches."
+	desc = "A bola with weights of old thaumaturgic make. Their charge is long spent; it catches like any other bola."
 	icon = 'modular_rmh/icons/obj/items/weapons/ranged/bola.dmi'
 	bola_throw_sound = 'modular_rmh/sound/items/bolathrowheavy.ogg'
 	icon_state = "thaumicbola"
@@ -586,8 +586,6 @@
 		for(var/i in 1 to 10)
 			var/amount = rand(10, 15)
 			addtimer(CALLBACK(target_mana_pool, TYPE_PROC_REF(/datum/mana_pool, adjust_mana), -amount), i SECONDS)
-
-	to_chat(C, span_userdanger("Arcane energy is ripped from me by the thaumaturgic bola!"))
 
 /obj/item/rope/net/bola/silver
 	name = "silver bola"

@@ -11,12 +11,12 @@
 	RETURN_TYPE(/datum/spell_slots)
 	return mind?.spell_slots
 
-/// Rest entry point for the HUD button and the sleep hook.
-/mob/living/carbon/human/proc/use_spell_rest(long_rest = FALSE, silent = FALSE)
+/// Rest entry point for the HUD button.
+/mob/living/carbon/human/proc/use_spell_rest(silent = FALSE)
 	var/datum/spell_slots/slots = get_spell_slots()
 	if(!slots)
 		return FALSE
-	return slots.use_rest(long_rest, silent)
+	return slots.use_rest(silent)
 
 /mob/living/carbon/human/proc/grant_spell_slot_hud()
 	if(!client || !get_spell_slots())
@@ -167,7 +167,7 @@
 
 /atom/movable/screen/spell_slot_hud
 	name = "Spell Slot"
-	desc = "Selects a spell slot."
+	desc = "Arms a spell slot level for the next cast."
 	icon = 'icons/mob/actions/dnd_spell_slots.dmi'
 	icon_state = "dnd_slot_1_0"
 	mouse_opacity = MOUSE_OPACITY_ICON
@@ -183,18 +183,19 @@
 	if(!slots)
 		icon_state = get_spell_slot_icon_state(slot_level, 0)
 		return FALSE
-	var/selected = slots.get_selected_level() == slot_level
+	// MIN lights while the switch is on; a numbered level lights while it is armed for the next cast.
+	var/selected = slot_level == SPELL_SLOT_MINOR ? slots.minor_mode : (slots.get_armed_level() == slot_level)
 	color = selected ? "#ffe080" : "#ffffff"
 	if(slot_level == SPELL_SLOT_MINOR)
 		icon_state = "dnd_slot_1_0"
 		maptext = "<span class='maptext'>MIN</span>"
 		var/datum/devotion/faith = owner_mob.cleric
 		if(faith)
-			name = "[selected ? "Selected: " : ""]Minor Casting (Devotion)"
-			desc = "Minor miracles draw devotion ([faith.devotion]/[faith.max_devotion]); arcane minor forms cost a little stamina. Slot-only spells require a numbered tier."
+			name = "[selected ? "On: " : ""]Hold Back (Minor Forms, Devotion)"
+			desc = "A switch. While on, spells with a minor form cast it and spend no slot: minor miracles draw devotion ([faith.devotion]/[faith.max_devotion]), other minor forms cost a little stamina. Slot-only spells still take a slot."
 		else
-			name = "[selected ? "Selected: " : ""]Minor Casting"
-			desc = "Cast supported minor forms for a little stamina. Healing, summons and other slot-only spells require a numbered tier."
+			name = "[selected ? "On: " : ""]Hold Back (Minor Forms)"
+			desc = "A switch. While on, spells with a minor form cast it for a little stamina and spend no slot. Healing, summons and other slot-only spells still take a slot."
 		return TRUE
 	var/current = slots.get_current(slot_level)
 	var/maximum = slots.get_max(slot_level)
@@ -203,22 +204,22 @@
 	if(slots.get_pact_level())
 		screen_loc = get_spell_slot_screen_loc(SPELL_SLOT_MIN)
 		alpha = 255
-		name = "[selected ? "Selected: " : ""]Level [slot_level] Pact Slots ([current]/[maximum])"
+		name = "Level [slot_level] Pact Slots ([current]/[maximum])"
 		desc = "All my pact slots are level [slot_level]. A short rest refills them all. Charges: [current]/[maximum]."
 		return TRUE
 	screen_loc = get_spell_slot_screen_loc(slot_level)
 	alpha = maximum > 0 ? 255 : 110
-	name = "[selected ? "Selected: " : ""]Level [slot_level] Spell Slot ([current]/[maximum])"
-	desc = "Select level [slot_level] spell slot. Charges: [current]/[maximum]."
+	name = "[selected ? "Next cast: " : ""]Level [slot_level] Spell Slot ([current]/[maximum])"
+	desc = "A spell takes the lowest slot that fits. Click to cast my next spell from a level [slot_level] slot instead; click again to put it away. Charges: [current]/[maximum]."
 	return TRUE
 
-/// Pact casters hide every numbered tier except the pact level; MIN always shows. Non-casters hide the row.
+/// Pact casters show only the pact level and MIN. Non-casters show only a level they hold a slot of.
 /atom/movable/screen/spell_slot_hud/proc/hidden_by_pact()
 	var/datum/spell_slots/slots = owner_mob?.get_spell_slots()
 	if(!slots)
 		return FALSE
 	if(slots.archetype == CASTER_NONE)
-		return TRUE
+		return slot_level == SPELL_SLOT_MINOR || slots.get_max(slot_level) <= 0
 	if(slot_level == SPELL_SLOT_MINOR)
 		return FALSE
 	var/pact_level = slots.get_pact_level()
@@ -226,13 +227,20 @@
 
 /atom/movable/screen/spell_slot_hud/Click(location, control, params)
 	. = ..()
-	if(QDELETED(owner_mob) || usr != owner_mob)
+	// The parent answers FALSE when the click only read the button.
+	if(. == FALSE || QDELETED(owner_mob) || usr != owner_mob)
 		return
-	owner_mob.get_spell_slots()?.select_level(slot_level)
+	var/datum/spell_slots/slots = owner_mob.get_spell_slots()
+	if(!slots)
+		return
+	if(slot_level == SPELL_SLOT_MINOR)
+		slots.set_minor_mode(!slots.minor_mode)
+	else
+		slots.arm_level(slot_level)
 
 /atom/movable/screen/spell_rest_hud
 	name = "Short Rest"
-	desc = "Lie down and click for a one-minute short rest, or right-click for five minutes of sleep to fully restore slots and rests."
+	desc = "Lie down and click for a one-minute short rest. Sleep takes a waiting long rest."
 	icon = 'icons/mob/actions/dnd_spell_slots.dmi'
 	icon_state = "dnd_short_rest_2"
 	mouse_opacity = MOUSE_OPACITY_ICON
@@ -250,33 +258,50 @@
 	var/current = slots.get_short_rest_current()
 	var/maximum = slots.get_short_rest_max()
 	var/unlimited = slots.has_unlimited_short_rests()
-	icon_state = get_spell_rest_icon_state(unlimited ? SHORT_REST_BASE_CHARGES : current)
-	var/charges_text = unlimited ? "free" : "[current]/[maximum]"
+	var/pact_wait = slots.pact_rest_ready_in()
+	var/shown_charges = current
+	var/charges_text = "[current]/[maximum]"
+	if(unlimited)
+		shown_charges = pact_wait > 0 ? 0 : SHORT_REST_BASE_CHARGES
+		charges_text = pact_wait > 0 ? "wait" : "ready"
+	icon_state = get_spell_rest_icon_state(shown_charges)
 	maptext = "<span class='maptext'>[charges_text]</span>"
 	name = "[slots.rest_in_progress ? "Resting" : "Short Rest"] ([charges_text])"
-	var/gate = slots.long_rest_ready_in()
-	var/long_rest_text = gate > 0 ? "A long rest is ready in [DisplayTimeText(gate)]." : "A long rest is ready."
+	var/long_rest_text = "No long rest is waiting; the next comes with nightfall or when half of my spell slots are spent."
+	var/weary_wait = max(slots.weary_gap_ends - world.time, 0)
+	if(weary_wait > 0)
+		long_rest_text += " Weariness can bring one again in [DisplayTimeText(weary_wait)]."
+	if(slots.long_rest_ready)
+		long_rest_text = slots.takes_long_rest_awake(owner_mob) ? "A long rest is waiting. I cannot sleep, so this rest takes it." : "A long rest is waiting for my next sleep."
+		long_rest_text += " [slots.describe_long_rest(owner_mob)]"
 	var/feature_text = ""
 	for(var/id in slots.features)
 		feature_text += " [capitalize(replacetext(id, "_", " "))]: [slots.get_feature_charges(id)]/[slots.get_feature_max(id)]."
 	var/datum/devotion/faith = owner_mob.cleric
 	if(faith)
-		feature_text += " Devotion: [faith.devotion]/[faith.max_devotion], half back on a short rest, all on a long rest."
-	var/recovery_text = "recovering up to [SHORT_REST_BUDGET] spell levels. The selected tier takes priority, then lower tiers; MIN prioritizes lower tiers."
+		feature_text += " Devotion: [faith.devotion]/[faith.max_devotion], half back on a short rest; the long rest returns it as it returns slots."
+	var/recovery_text = "recovering up to [SHORT_REST_BUDGET] spell levels: an armed level first, then the lowest."
 	if(slots.archetype == CASTER_PACT)
 		recovery_text = "which refills all pact slots."
 	else if(slots.archetype == CASTER_NONE)
 		recovery_text = "which restores my rest-bound powers."
-	var/charges_desc = unlimited ? "Short rests are free for pact casters." : "Charges: [current]/[maximum]."
-	desc = "Lie down and click to rest for 60 seconds, [recovery_text] Right-click to sleep for five minutes and restore all slots, rests and powers. Movement, damage and combat interrupt recovery. [charges_desc] [long_rest_text][feature_text]"
+	var/charges_desc = "Charges: [current]/[maximum]."
+	if(unlimited)
+		charges_desc = pact_wait > 0 ? "I can rest for my pact slots again in [DisplayTimeText(pact_wait)]." : "A pact rest is ready; the next comes [DisplayTimeText(PACT_REST_COOLDOWN)] after it."
+	desc = "Lie down and click to rest for 60 seconds, [recovery_text] Movement, damage and combat interrupt it. [charges_desc] [long_rest_text][feature_text]"
 	return TRUE
+
+/// Food and the bed under the body change without a slot update, so the text is rebuilt when read.
+/atom/movable/screen/spell_rest_hud/examine_ui(mob/user)
+	refresh_rest_hud()
+	return ..()
 
 /atom/movable/screen/spell_rest_hud/Click(location, control, params)
 	. = ..()
-	if(QDELETED(owner_mob) || usr != owner_mob)
+	// The parent answers FALSE when the click only read the button.
+	if(. == FALSE || QDELETED(owner_mob) || usr != owner_mob)
 		return
-	var/list/modifiers = params2list(params)
-	INVOKE_ASYNC(owner_mob, TYPE_PROC_REF(/mob/living/carbon/human, use_spell_rest), !!modifiers[RIGHT_CLICK])
+	INVOKE_ASYNC(owner_mob, TYPE_PROC_REF(/mob/living/carbon/human, use_spell_rest))
 
 /atom/movable/screen/spell_slots_toggle_hud
 	name = "Toggle Spell Slots"
@@ -307,7 +332,8 @@
 
 /atom/movable/screen/spell_slots_toggle_hud/Click(location, control, params)
 	. = ..()
-	if(QDELETED(owner_mob) || usr != owner_mob)
+	// The parent answers FALSE when the click only read the button.
+	if(. == FALSE || QDELETED(owner_mob) || usr != owner_mob)
 		return
 	owner_mob.toggle_spell_slot_hud()
 

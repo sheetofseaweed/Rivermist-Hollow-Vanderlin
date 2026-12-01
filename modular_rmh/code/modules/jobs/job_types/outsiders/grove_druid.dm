@@ -43,6 +43,7 @@
 	exp_types_granted = list(EXP_TYPE_MAGICK)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/grove_druid
+	class_level = 7
 
 
 	traits = list(

@@ -1,5 +1,7 @@
 /datum/action/cooldown/spell/projectile/acid_splash
 	name = "Acid Splash"
+	// The spray already covers an area; twinning is for spells with one target.
+	twinnable = FALSE
 	desc = "A slow-moving glob of acid that sprays over an area upon impact."
 	button_icon_state = "acidsplash"
 	sound = 'sound/magic/whiteflame.ogg'
@@ -13,6 +15,7 @@
 	charge_drain = 1
 	charge_slowdown = 0.7
 	cooldown_time = 15 SECONDS
+	attack_cooldown = SPELL_AREA_ATTACK_COOLDOWN
 	spell_cost = 30
 	spell_flags = SPELL_RITUOS
 	projectile_type = /obj/projectile/magic/acidsplash

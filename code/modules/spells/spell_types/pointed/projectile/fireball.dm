@@ -1,5 +1,7 @@
 /datum/action/cooldown/spell/projectile/fireball
 	name = "Fireball"
+	// A blast already hits a group; twinning is for spells with one target.
+	twinnable = FALSE
 	desc = "Shoot out a ball of fire that emits a light explosion on impact, setting the target alight."
 	button_icon_state = "fireball"
 	charge_sound = 'sound/magic/charging_fire.ogg'
@@ -15,6 +17,8 @@
 	charge_drain = 1
 	charge_slowdown = 0.7
 	cooldown_time = 40 SECONDS
+	attack_cooldown = SPELL_AREA_ATTACK_COOLDOWN
+	minor_at_will = TRUE
 	spell_cost = 40
 	spell_flags = SPELL_RITUOS
 	projectile_type = /obj/projectile/magic/aoe/fireball/rogue

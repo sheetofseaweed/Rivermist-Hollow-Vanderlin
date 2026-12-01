@@ -139,6 +139,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/acolyte/base
+	class_level = 3
 
 
 	traits = list(
@@ -217,6 +218,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/acolyte/selune
+	class_level = 3
 
 
 	traits = list(
@@ -297,6 +299,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/acolyte/sune
+	class_level = 5
 
 
 	traits = list(
@@ -375,6 +378,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/acolyte/nun
+	class_level = 5
 
 
 	traits = list(
@@ -453,6 +457,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/acolyte/nun_regal
+	class_level = 5
 
 
 	traits = list(
@@ -536,6 +541,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/acolyte/warrior_priest
+	class_level = 5
 
 
 	traits = list(
@@ -624,6 +630,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/acolyte/love
+	class_level = 3
 
 
 	traits = list(

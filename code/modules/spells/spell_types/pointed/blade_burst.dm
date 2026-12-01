@@ -14,6 +14,8 @@
 	charge_drain = 1
 	charge_slowdown = 0.7
 	cooldown_time = 20 SECONDS
+	attack_cooldown = SPELL_ATTACK_COOLDOWN
+	minor_at_will = TRUE
 	spell_cost = 30
 
 	slot_level = 1
@@ -59,7 +61,9 @@
 		if(owner?.spares_ally(L))
 			continue
 		var/def_zone = pick(BODY_ZONE_L_LEG, BODY_ZONE_R_LEG)
-		L.apply_damage(scaled_damage, BRUTE, def_zone)
+		// On a limbed body this brings only the pain; the cuts below do the harm. A beast would take both.
+		if(iscarbon(L))
+			L.apply_damage(scaled_damage, BRUTE, def_zone)
 		var/obj/item/bodypart/BP = L.get_bodypart(def_zone)
 		if(BP)
 			var/probby = (BP.get_damage() / BP.max_damage) * 20

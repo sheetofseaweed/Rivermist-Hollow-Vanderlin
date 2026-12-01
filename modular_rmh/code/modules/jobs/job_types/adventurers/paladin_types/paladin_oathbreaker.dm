@@ -55,6 +55,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_paladin/oathbreaker
+	class_level = 6
 
 
 	traits = list(
@@ -76,7 +77,6 @@
 		/datum/action/cooldown/spell/sacred_flame/oathbreaker,
 		/datum/action/cooldown/spell/conjure/raise_lesser_undead/necromancer,
 		/datum/action/cooldown/spell/gravemark,
-		/datum/action/cooldown/spell/control_undead,
 		/datum/action/cooldown/spell/aoe/hellfire_burst,
 	)
 
@@ -138,6 +138,9 @@
 	name = "Hellfire"
 	desc = "Burn the target with infernal flames."
 	cooldown_time = EVIL_COLDOWN
+	// Hellfire always kindles, so it has no minor form.
+	minor_cost = 0
+	minor_at_will = FALSE
 	button_icon_state = "hellfire"
 
 	spell_type = SPELL_MIRACLE

@@ -76,7 +76,7 @@
 
 /datum/action/cooldown/spell/cone/staggered/eldritch_blast
 	name = "Eldritch Blast"
-	desc = "A plume of crackling energy streaks toward a target, causing moderate damage."
+	desc = "A plume of crackling energy streaks toward a target, causing moderate damage and brief blindness. Each one struck rolls intelligence: on a failure they attack whoever is near for 5 seconds."
 	button_icon_state = "eldritch_blast"
 	sound = 'sound/magic/whiteflame.ogg'
 
@@ -103,8 +103,7 @@
 	. = ..()
 	. += "<b>DAMAGE:</b> eldritch poison over time (toxin, burn, suffocation), stronger up close"
 	. += "<b>BLIND:</b> 1 to [cone_levels] seconds, longer at the far end"
-	var/datum/status_effect/amok/amok_type = /datum/status_effect/amok
-	. += "<b>AMOK:</b> [DisplayTimeText(initial(amok_type.duration))] of attacking whoever is near"
+	. += "<b>AMOK:</b> [DisplayTimeText(SPELL_CONTROL_CAP)] of attacking whoever is near, on a failed intelligence roll"
 
 /datum/action/cooldown/spell/cone/staggered/eldritch_blast/cast(atom/cast_on)
 	. = ..()
@@ -114,7 +113,9 @@
 /datum/action/cooldown/spell/cone/staggered/eldritch_blast/do_mob_cone_effect(mob/living/victim, atom/caster, level)
 	if(victim.can_block_magic(antimagic_flags) || victim == caster)
 		return
-	victim.apply_status_effect(/datum/status_effect/amok)
+	// A passed intelligence roll keeps the mind clear; the blindness lands either way.
+	if(!target_resists(victim, STAT_INTELLIGENCE, DICE_CONTEXT_MENTAL))
+		victim.apply_status_effect(/datum/status_effect/amok, SPELL_CONTROL_CAP)
 	victim.apply_status_effect(/datum/status_effect/cloudstruck, level * 1 SECONDS)
 	victim.reagents?.add_reagent(/datum/reagent/eldritch, get_essence_dose(level))
 

@@ -13,6 +13,7 @@
 	charge_drain = 1
 	charge_slowdown = 0.7
 	cooldown_time = 20 SECONDS
+	minor_at_will = TRUE
 	spell_cost = 30
 	spell_flags = SPELL_RITUOS
 	projectile_type = /obj/projectile/magic/frostbolt

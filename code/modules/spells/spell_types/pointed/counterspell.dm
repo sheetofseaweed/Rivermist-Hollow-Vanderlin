@@ -1,7 +1,7 @@
 // Counterspell: a reaction that breaks a visible caster's charge.
 /datum/action/cooldown/spell/counterspell
 	name = "Counterspell"
-	desc = "Unravel the spell a caster in sight is charging. A spell above your slot level must lose an arcyne check."
+	desc = "Instantly unravel the spell a caster in sight is weaving. The caster still pays for the lost spell and must wait to cast it again. A spell above your slot level must first lose an arcyne check."
 	button_icon_state = "regression"
 	sound = 'sound/magic/magic_nulled.ogg'
 
@@ -9,8 +9,7 @@
 	cast_range = 7
 
 	invocation_type = INVOCATION_NONE
-	charge_required = TRUE
-	charge_time = 1.5 SECONDS
+	charge_required = FALSE
 	cooldown_time = 20 SECONDS
 	spell_cost = 40
 
@@ -82,7 +81,7 @@
 /datum/action/cooldown/spell/counterspell/proc/win_counter_roll(level_gap)
 	var/mob/living/caster = owner
 	var/requirement = floor(nulltozero(GET_MOB_SKILL_VALUE(caster, associated_skill)) / 4) - level_gap
-	requirement += get_casting_modifier()
+	requirement += get_spell_save_penalty()
 	var/result = caster.diceroll(requirement, context = DICE_CONTEXT_MENTAL)
 	return result == DICE_SUCCESS || result == DICE_CRIT_SUCCESS
 
@@ -92,4 +91,10 @@
 	if(target_spell.auto_cancel_timer)
 		deltimer(target_spell.auto_cancel_timer)
 		target_spell.auto_cancel_timer = null
+	// Spend before cancelling, while the locked slot level is still set.
+	target_spell.spend_when_countered()
 	target_spell.cancel_casting()
+	// The lost spell is put away, so its button does not stay armed with nothing to fire.
+	var/mob/target_caster = target_spell.owner
+	if(target_caster?.click_intercept == target_spell)
+		target_spell.unset_click_ability(target_caster, refund_cooldown = FALSE)

@@ -49,6 +49,7 @@
 
 	allowed_patrons = list(/datum/patron/faerun/good_gods/Selune)
 	attribute_sheet = /datum/attribute_holder/sheet/job/moon_priest
+	class_level = 9
 
 
 	traits = list(

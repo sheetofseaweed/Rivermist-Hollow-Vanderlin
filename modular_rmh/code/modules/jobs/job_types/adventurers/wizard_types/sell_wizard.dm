@@ -30,6 +30,7 @@
 	category_tags = list(CAT_ADVENTURER_WIZARD)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_wizard/sell_wizard
+	class_level = 5
 
 
 	traits = list(

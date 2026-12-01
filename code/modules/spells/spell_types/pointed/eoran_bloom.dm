@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/eoran_bloom
 	name = "Sharess' Bloom"
-	desc = "Grows an Sharess' bud on the target."
+	desc = "Grows an Sharess' bud on the target. They roll constitution: on a failure the bud blooms on their head and they cannot fight until it is taken off; on a success it fails to take."
 	button_icon_state = "pflower"
 	sound = 'sound/magic/magnet.ogg'
 
@@ -43,6 +43,12 @@
 
 	if(to_pacify.get_item_by_slot(ITEM_SLOT_HEAD))
 		to_chat(owner, span_warning("The target's head is covered. The flowers of Sharess need an open space to bloom."))
+		return
+
+	// A passed constitution roll keeps the bud from taking root.
+	if(target_resists(to_pacify, STAT_CONSTITUTION, DICE_CONTEXT_MENTAL))
+		to_chat(owner, span_warning("The bloom of Sharess fails to take on [to_pacify]."))
+		to_chat(to_pacify, span_notice("Something soft stirs in my hair and withers away."))
 		return
 
 	var/obj/item/clothing/head/peaceflower/F = new(get_turf(to_pacify))

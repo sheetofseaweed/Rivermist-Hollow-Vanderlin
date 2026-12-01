@@ -27,6 +27,7 @@
 	languages = list(/datum/language/undead)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_wizard/necromancer
+	class_level = 7
 
 
 	traits = list(

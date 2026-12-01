@@ -3,16 +3,13 @@
 	var/stealing_amount = 0
 
 /datum/rune_effect/mana_drain/get_description()
-	return "Steals [stealing_amount] mana per hit."
+	return "A mana-drinking rune, long spent. It does nothing now."
 
 /datum/rune_effect/mana_drain/get_group_key()
 	return "mana"
 
 /datum/rune_effect/mana_drain/get_combined_description(list/effects)
-	var/total_min = 0
-	for(var/datum/rune_effect/mana_drain/effect in effects)
-		total_min += effect.stealing_amount
-	return "Steals [total_min] mana per hit."
+	return "A mana-drinking rune, long spent. It does nothing now."
 
 /datum/rune_effect/mana_drain/apply_effects_from_list(list/effects)
 	if(effects.len >= 1)

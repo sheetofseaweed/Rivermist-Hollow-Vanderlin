@@ -67,6 +67,9 @@
 	var/armed = slots?.get_armed_metamagic()
 	if(!armed || !metamagic_fits(armed))
 		return FALSE
+	// Twinned needs a creature as its first target; aimed at the ground it stays armed and unpaid.
+	if(armed == METAMAGIC_TWINNED && !isliving(target))
+		return FALSE
 	var/cost = get_metamagic_cost(armed)
 	if(!slots.use_feature(FEATURE_SORCERY_POINTS, cost))
 		owner.balloon_alert(owner, "not enough sorcery points for [armed]!")

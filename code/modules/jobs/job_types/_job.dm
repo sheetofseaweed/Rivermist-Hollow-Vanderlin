@@ -210,10 +210,14 @@
 	var/form_points = 0
 	/// Innate technique mastery points granted at spawn.
 	var/technique_points = 0
+	/// Class level 0 to 12 for the slot row and the feature pools. Null leaves the level the mind has.
+	var/class_level
 	/// Wizards prepare from a grimoire; innate casters cast everything they know.
 	var/prepares_spells = FALSE
 	/// Forms this role may study, such as the nature forms for rangers. Null opens every form.
 	var/list/allowed_spell_forms
+	/// TRADITION_* define or list of them this role learns at the plain price. Null derives them.
+	var/caster_tradition
 	/// Do we get passive income every day from our noble estates?
 	var/noble_income = FALSE
 
@@ -405,7 +409,18 @@
 		spawned.set_apprentice_name(apprentice_name)
 
 	if(caster_archetype)
-		spawned.mind?.setup_spell_slots(caster_archetype, caster_rank_skill, caster_stat)
+		spawned.mind?.setup_spell_slots(caster_archetype, caster_rank_skill, caster_stat, class_level)
+	// A caster class buys spells of its own traditions at the plain price.
+	if(is_slot_caster() && spawned.mind)
+		var/list/job_traditions
+		if(islist(caster_tradition))
+			var/list/written_traditions = caster_tradition
+			job_traditions = written_traditions.Copy()
+		else if(caster_tradition)
+			job_traditions = list(caster_tradition)
+		else
+			job_traditions = get_caster_traditions(caster_archetype, caster_rank_skill)
+		spawned.mind.get_spell_mastery().traditions = job_traditions
 	if(is_slot_caster() && HAS_TRAIT(spawned, TRAIT_SORCERER))
 		spawned.grant_sorcery_kit()
 	if(spawned.mind && (form_points || technique_points || prepares_spells))
@@ -419,6 +434,9 @@
 				mastery.adjust_technique_points(technique_points)
 			mastery.recalculate_unspent_points()
 		if(prepares_spells)
+			// Casters who prepare from a grimoire win slots back with a short meditation.
+			if(!spawned.get_spell(/datum/action/cooldown/spell/undirected/arcane_recovery))
+				spawned.add_spell(/datum/action/cooldown/spell/undirected/arcane_recovery, source = src)
 			// The outfit's grimoire binds at spawn so its points land at once.
 			for(var/obj/item/spellbook/book in spawned.get_all_contents())
 				if(!book.get_bound_mind())
@@ -427,13 +445,13 @@
 			// A final role with no grimoire at all gets a plain one; subclass parents equip theirs later.
 			if(!LAZYLEN(job_subclasses) && !(locate(/obj/item/spellbook) in spawned.get_all_contents()))
 				give_fallback_grimoire(spawned)
-		// Spellcraft opens for every mastery owner; wizards still need the grimoire at hand to prepare.
-		if(!locate(/datum/action/innate/open_spellbook) in spawned.actions)
-			var/datum/action/innate/open_spellbook/innate_book
-			if(prepares_spells)
-				innate_book = new /datum/action/innate/open_spellbook/grimoire
-			else
-				innate_book = new /datum/action/innate/open_spellbook
+		// Wizards open Spellcraft through their grimoire in hand; an earlier pass's button goes away.
+		var/datum/action/innate/open_spellbook/innate_book = locate() in spawned.actions
+		if(prepares_spells)
+			if(innate_book)
+				qdel(innate_book)
+		else if(!innate_book)
+			innate_book = new
 			innate_book.Grant(spawned)
 		// Teaching needs an apprentice-taking role; the base flag is on everywhere, so apprentice_name is the opt-in.
 		if(prepares_spells && can_have_apprentices && apprentice_name && !(locate(/datum/action/innate/teach_spell) in spawned.actions))
@@ -868,6 +886,9 @@
 /datum/job/proc/add_spells(mob/living/equipped_human)
 	for(var/datum/action/cooldown/spell/spell as anything in spells)
 		equipped_human.add_spell(spell, source = src, mastery_spell = is_slot_caster())
+		// A role outside the caster classes gets a slot of the level its own kit spell needs.
+		if(!is_slot_caster() && initial(spell.slot_level) > 0 && !initial(spell.feature_id))
+			equipped_human.grant_borrowed_slot(initial(spell.slot_level))
 
 /datum/job/proc/remove_spells(mob/living/equipped_human)
 	equipped_human.remove_spells(source = src)

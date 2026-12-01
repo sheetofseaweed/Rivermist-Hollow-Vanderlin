@@ -30,6 +30,7 @@
 	total_positions = 1
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_monk/drunk_master
+	class_level = 11
 
 
 	traits = list(

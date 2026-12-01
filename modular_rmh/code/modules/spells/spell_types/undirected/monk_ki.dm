@@ -30,7 +30,7 @@
 	slot_label = "Hand of Healing"
 	feature_id = FEATURE_KI
 	feature_rest = REST_SHORT
-	base_healing = 40
+	base_healing = 20
 	wound_modifier = 0.5
 	/// Healing spread over every limb of a dying patient.
 	var/stabilize_healing = 15

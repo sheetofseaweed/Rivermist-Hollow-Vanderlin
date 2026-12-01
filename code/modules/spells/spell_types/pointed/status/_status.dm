@@ -27,6 +27,16 @@
 	var/datum/weakref/concentration_target_ref
 	/// The effect instance that cast applied; a break removes only this one.
 	var/datum/weakref/concentration_effect_ref
+	/// Stat another creature rolls as the effect lands on it; null lands without a roll.
+	var/save_stat
+	/// Dice context of that roll.
+	var/save_context = DICE_CONTEXT_MENTAL
+	/// Lesser effect left on a target that passed the roll; null leaves nothing.
+	var/datum/status_effect/resisted_effect
+	/// Length of the lesser effect.
+	var/resisted_duration = 3 SECONDS
+	/// The length is fixed: the slot, the casting stat and metamagic do not change it.
+	var/fixed_duration = FALSE
 
 /datum/action/cooldown/spell/status/Destroy()
 	concentration_target_ref = null
@@ -61,14 +71,17 @@
 
 /datum/action/cooldown/spell/status/cast(mob/living/cast_on)
 	. = ..()
+	if(save_stat && cast_on != owner && target_resists(cast_on, save_stat, save_context))
+		on_target_resisted(cast_on)
+		return
 	var/new_duration = duration ? duration : initial(status_effect.duration)
 	if(duration_scaling)
 		if(duration_modification)
 			new_duration += duration_modification * get_rank_multiplier()
 		else
 			new_duration *= get_rank_multiplier()
-	// A negative length never ends, so only timed effects scale.
-	if(new_duration > 0)
+	// A negative length never ends, so only timed effects scale; a fixed length never does.
+	if(new_duration > 0 && !fixed_duration)
 		new_duration *= get_metamagic_duration_multiplier() * get_upcast_duration_multiplier()
 		// Rank scaling already carries the casting stat.
 		if(!duration_scaling)
@@ -89,6 +102,12 @@
 	if(holds_concentration)
 		track_concentration_effect(applied)
 	cooldown_time = cooldown_time || duration
+
+/// The target passed its roll: both sides are told, and the lesser effect lands in place of the spell's own.
+/datum/action/cooldown/spell/status/proc/on_target_resisted(mob/living/target)
+	target.visible_message(span_warning("[target] shakes off [name]!"), span_notice("I shake off [name]."))
+	if(resisted_effect)
+		target.apply_status_effect(resisted_effect, resisted_duration)
 
 /datum/action/cooldown/spell/status/after_cast(atom/cast_on)
 	. = ..()

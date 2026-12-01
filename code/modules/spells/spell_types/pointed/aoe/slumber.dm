@@ -1,7 +1,7 @@
 // Slumber (the BG3 Sleep): an area slumber that spends a pool of vitality.
 /datum/action/cooldown/spell/aoe/slumber
 	name = "Sleep"
-	desc = "Lull everyone within 2 tiles of a point up to 7 tiles away into a 20 second sleep. The spell carries 40 points, plus 15 per slot level above the first, and spends them on the weakest first: a creature costs its remaining vitality as a share of full health, so a fresh one costs 100 and only a level-five cast lulls the unhurt. Anyone already fighting may resist with constitution; the undead and you are immune."
+	desc = "Lull everyone within 2 tiles of a point up to 7 tiles away into a 10 second sleep. The spell carries 40 points, plus 15 per slot level above the first, and spends them on the weakest first: a creature costs its remaining vitality as a share of full health, so a fresh one costs 100 and only a level-five cast lulls the unhurt. Each one reached may resist with constitution; the undead and you are immune, and so is your party while you hold back from it."
 	button_icon_state = "sands_of_time"
 	sound = 'sound/magic/churn.ogg'
 
@@ -26,8 +26,8 @@
 	var/base_pool = 40
 	/// Extra hit points per slot level above the first.
 	var/pool_per_upcast = 15
-	/// How long each sleeper stays down.
-	var/sleep_duration = 20 SECONDS
+	/// How long each sleeper stays down; fixed, never scaled by the casting stat.
+	var/sleep_duration = 10 SECONDS
 	/// Hit points left to spend on the cast in progress.
 	var/tmp/pool_left = 0
 	/// Sleepers felled by the cast in progress.
@@ -64,6 +64,8 @@
 			continue
 		if((victim.mob_biotypes & MOB_UNDEAD) || HAS_TRAIT(victim, TRAIT_SLEEPIMMUNE))
 			continue
+		if(owner?.spares_ally(victim))
+			continue
 		sleepers[victim] = get_sleep_cost(victim)
 	return sortTim(sleepers, GLOBAL_PROC_REF(cmp_numeric_asc), associative = TRUE)
 
@@ -78,10 +80,10 @@
 		victim.visible_message(span_warning("The drowsy haze parts around [victim]."), span_warning("A drowsy haze washes over me and parts."))
 		playsound(victim, 'sound/magic/magic_nulled.ogg', 100)
 		return
-	if(victim.cmode && resists_sleep(victim))
+	if(resists_sleep(victim))
 		victim.visible_message(span_warning("[victim] shakes off a wave of drowsiness!"), span_notice("I fight off a wave of drowsiness!"))
 		return
-	victim.Sleeping(sleep_duration * get_casting_stat_multiplier())
+	victim.Sleeping(sleep_duration)
 	sleepers_felled++
 	victim.visible_message(span_warning("[victim] slumps into a magical sleep!"), span_userdanger("An overwhelming drowsiness drags me under..."))
 
@@ -91,7 +93,7 @@
 	var/full = max(victim.maxHealth, 1)
 	return round(100 * clamp(full - damage, 1, full) / full)
 
-/// A target braced for a fight rolls constitution in the mental context to stay awake.
+/// Every target reached rolls constitution in the mental context to stay awake.
 /datum/action/cooldown/spell/aoe/slumber/proc/resists_sleep(mob/living/victim)
 	var/result = victim.diceroll(victim.get_stat(STAT_CONSTITUTION) - get_spell_save_penalty(), context = DICE_CONTEXT_MENTAL)
 	return result == DICE_SUCCESS || result == DICE_CRIT_SUCCESS

@@ -37,6 +37,7 @@
 	technique_points = 1
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_fighter/eldritch_knight
+	class_level = 3
 
 
 	traits = list(

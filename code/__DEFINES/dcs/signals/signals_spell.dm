@@ -38,9 +38,9 @@
 	#define INVOCATION_TYPE 2
 
 // Spell slots and rests
-/// Sent to the mind after a rest completes: (rest_type)
+/// Sent to the mind after a rest completes: (rest_type, long_rest_share)
 #define COMSIG_MIND_SPELL_REST "mind_spell_rest"
-/// Sent to the body after a rest completes: (rest_type)
+/// Sent to the body after a rest completes: (rest_type, long_rest_share)
 #define COMSIG_LIVING_SPELL_REST "living_spell_rest"
 /// Sent to the body when slot counts, selection, rests or features change: ()
 #define COMSIG_LIVING_SPELL_SLOTS_UPDATED "living_spell_slots_updated"

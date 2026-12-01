@@ -23,6 +23,7 @@
 	give_bank_account = TRUE
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_paladin/immortal
+	class_level = 2
 
 
 	traits = list(
