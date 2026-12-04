@@ -31,12 +31,16 @@
 	exp_types_granted = list(EXP_TYPE_MAGICK, EXP_TYPE_ADVENTURER)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/guild_wizard_apprentice
+	class_level = 1
 
 
 	magic_user = TRUE
 	spell_points = 15
-	attunements_max = 5
-	attunements_min = 1
+	caster_archetype = CASTER_FULL
+	caster_stat = STAT_INTELLIGENCE
+	prepares_spells = TRUE
+	form_points = 3
+	technique_points = 1
 	spells = list(
 		/datum/action/cooldown/spell/undirected/touch/prestidigitation,
 		/datum/action/cooldown/spell/undirected/conjure_item/light,
@@ -65,6 +69,7 @@
 
 	backpack_contents = list(
 		/obj/item/book/granter/spellbook/apprentice = 1,
+		/obj/item/spellbook/apprentice/starter/arcane = 1,
 		/obj/item/chalk = 1,
 		/obj/item/storage/belt/pouch/cloth/coins/mid,
 	)

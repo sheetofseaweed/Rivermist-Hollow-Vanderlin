@@ -21,11 +21,13 @@
 	category_tags = list(CAT_ADVENTURER_SORCERER)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_sorcerer/desert_sorceress
+	class_level = 5
 
 
 	traits = list(
 		TRAIT_GOODLOVER,
 		TRAIT_NOFIRE,
+		TRAIT_SORCERER,
 	)
 
 	spells = list(

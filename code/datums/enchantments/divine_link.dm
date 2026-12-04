@@ -7,6 +7,7 @@
 		/datum/thaumaturgical_essence/magic = 10,
 	)
 	should_process = TRUE
+	COOLDOWN_DECLARE(devotion_drip)
 
 /datum/enchantment/divine_link/register_triggers(atom/item)
 	. = ..()
@@ -38,4 +39,8 @@
 	var/mob/living/carbon/human/carbon = enchanted_item.loc
 	if(!carbon.cleric)
 		return
-	carbon.cleric.update_devotion(2)
+	// One point of devotion every ten seconds.
+	if(!COOLDOWN_FINISHED(src, devotion_drip))
+		return
+	COOLDOWN_START(src, devotion_drip, 10 SECONDS)
+	carbon.cleric.update_devotion(1)

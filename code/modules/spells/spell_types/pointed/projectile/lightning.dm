@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/projectile/lightning
 	name = "Bolt of Lightning"
-	desc = "Emit a bolt of lightning that burns and stuns a target."
+	desc = "Emit a bolt of lightning that burns a target and leaves them twitching. They roll constitution: on a failure they are paralysed for 3 seconds."
 	button_icon_state = "lightning"
 	sound = 'sound/magic/lightning.ogg'
 	charge_sound = 'sound/magic/charging_lightning.ogg'
@@ -11,9 +11,6 @@
 
 	cast_range = 8
 	point_cost = 3
-	attunements = list(
-		/datum/attunement/electric = 0.7,
-	)
 
 	charge_time = 3 SECONDS
 	charge_drain = 1
@@ -22,6 +19,32 @@
 	spell_cost = 40
 	spell_flags = SPELL_RITUOS
 	projectile_type = /obj/projectile/magic/lightning
+
+	slot_level = 1
+	slot_only = TRUE
+	slot_label = "Lightning Bolt"
+	required_form = FORM_LIGHTNING
+	required_technique = TECHNIQUE_DESTRUCTION
+
+/datum/action/cooldown/spell/projectile/lightning/ready_projectile(obj/projectile/to_fire, atom/target, mob/user, iteration)
+	. = ..()
+	var/level = get_effect_level()
+	if(isnull(level))
+		return
+	switch(level)
+		if(1)
+			to_fire.damage = 15
+		if(2)
+			to_fire.damage = 25
+		if(3)
+			to_fire.damage = 40
+		if(4)
+			to_fire.damage = 55
+		if(5)
+			to_fire.damage = 70
+	to_fire.damage *= get_rank_multiplier()
+	if(user)
+		to_chat(user, span_notice("The [get_slot_label()] forms at spell level [level]."))
 
 /obj/projectile/magic/lightning
 	name = "bolt of lightning"
@@ -41,5 +64,5 @@
 	. = ..()
 	if(isliving(target))
 		var/mob/living/L = target
-		L.electrocute_act(1, src)
+		L.take_spell_shock(1, src, save_penalty)
 		L.apply_status_effect(/datum/status_effect/debuff/electrified)

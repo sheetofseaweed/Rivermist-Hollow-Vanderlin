@@ -13,4 +13,8 @@
 	cooldown_time = 2 MINUTES
 	spell_cost = 60
 
+	slot_level = 2
+	slot_only = TRUE
+	slot_label = "Invisibility"
+
 	status_effect = /datum/status_effect/invisibility

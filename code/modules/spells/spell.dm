@@ -105,12 +105,25 @@
 	/// Stat associated with spell enchancements.
 	var/associated_stat = STAT_INTELLIGENCE
 
-	/// Assoc list of [datum/attunement] to value.
-	var/list/attunements
+	/// Rune and wave color; defaults to the form color, else white.
+	var/spell_color
 	/// Essence type paths accepted as the cost of an essence spell.
 	var/list/essences
-	/// Value summed from caster and spell attunements to adjust some spell effects.
-	var/attuned_strength
+
+	/// Technique track this spell belongs to; null for techniqueless spells.
+	var/required_technique = null
+	/// Form track this spell belongs to; null keeps the spell out of the spellbook.
+	var/required_form = null
+	/// Points needed in the form track before the spell can be learned.
+	var/required_level = 0
+	/// Spell typepaths that must be known first.
+	var/list/prerequisite_spells
+	/// Shown in the spellbook catalogue when TRUE.
+	var/learnable = TRUE
+	/// Flags forbidden magic in the spellbook.
+	var/heretical_spell = FALSE
+	/// Gear magnitude multiplier for this spell's form and technique, gathered once per cast.
+	var/spell_magnitude_modifier = 1
 
 	// Pointed vars
 	// In the TG refactor these weren't a given but almost all our spells are pointed including most spell types.
@@ -189,6 +202,9 @@
 	if(click_to_activate && !charge_required)
 		ranged_mousepointer = 'icons/effects/mousemice/charge/spell_charged.dmi'
 
+	if(!spell_color)
+		spell_color = (required_form && GLOB.form_colors[required_form]) || "#FFFFFF"
+
 	if(!charge_required)
 		return
 	if(charge_time <= 0)
@@ -199,8 +215,9 @@
 		charge_sound_instance = sound(charge_sound)
 
 /datum/action/cooldown/spell/Destroy()
-	if(charge_required && owner)
-		cancel_casting()
+	// cancel_casting refuses once qdel marked the spell, so a charging spell drops its charge state here.
+	if(currently_charging)
+		end_charging()
 	charge_sound_instance = null
 	return ..()
 
@@ -250,14 +267,20 @@
 	if(!owner)
 		return
 
+	if(slot_level > 0 && ishuman(owner))
+		var/mob/living/carbon/human/caster = owner
+		caster.ensure_spell_slots_for_job()
+		if(caster.get_spell_slots())
+			caster.grant_spell_slot_hud()
+	if(feature_id)
+		register_feature()
+
 	// Register some signals so our button's icon stays up to date
 	if(spell_requirements & SPELL_REQUIRES_STATION)
 		RegisterSignal(owner, COMSIG_MOVABLE_Z_CHANGED, PROC_REF(update_status_on_signal))
 	if(spell_requirements & (SPELL_REQUIRES_NO_ANTIMAGIC|SPELL_REQUIRES_WIZARD_GARB))
 		RegisterSignal(owner, COMSIG_MOB_EQUIPPED_ITEM, PROC_REF(update_status_on_signal))
 
-	if(spell_type == SPELL_MANA)
-		RegisterSignal(owner, COMSIG_LIVING_MANA_CHANGED, PROC_REF(update_status_on_signal))
 	if(spell_type == SPELL_MIRACLE)
 		RegisterSignal(owner, COMSIG_LIVING_DEVOTION_CHANGED, PROC_REF(update_status_on_signal))
 	if(spell_type == SPELL_RAGE)
@@ -271,7 +294,6 @@
 		COMSIG_MOB_ENTER_JAUNT,
 		COMSIG_MOB_EQUIPPED_ITEM,
 		COMSIG_MOVABLE_Z_CHANGED,
-		COMSIG_LIVING_MANA_CHANGED,
 		COMSIG_LIVING_DEVOTION_CHANGED,
 		COMSIG_RAGE_CHANGED
 	))
@@ -343,6 +365,9 @@
 /datum/action/cooldown/spell/proc/on_deactivation(mob/on_who, refund_cooldown = TRUE)
 	SHOULD_CALL_PARENT(TRUE)
 
+	if(!cast_paid)
+		cast_slot_level = null
+
 	if(refund_cooldown)
 		// Only send the "deactivation" message if they're willingly disabling the ability
 		to_chat(on_who, span_smallnotice("[deactive_msg]"))
@@ -377,6 +402,7 @@
 /datum/action/cooldown/spell/PreActivate(atom/target)
 	charged = FALSE
 	if(!is_valid_target(target))
+		cast_slot_level = null
 		if(charge_required && click_to_activate)
 			to_chat(owner, span_warning("I can't cast [src] on [target]!"))
 			RegisterSignal(owner.client, COMSIG_CLIENT_MOUSEDOWN, PROC_REF(start_casting), override = TRUE)
@@ -388,19 +414,33 @@
 /datum/action/cooldown/spell/proc/get_adjusted_charge_time()
 	if(charge_time <= 0)
 		return
+	if(metamagic_applies(METAMAGIC_QUICKENED))
+		return 1 DECISECONDS
 
 	var/mob/living/living_owner = owner
 	var/new_time = charge_time
 
 	new_time -= charge_time * GET_MOB_SKILL_VALUE_OLD(living_owner, associated_skill) * 0.05
 
-	var/owner_stat = living_owner.get_stat(associated_stat)
+	var/owner_stat = living_owner.get_stat(get_associated_stat())
 	if(owner_stat > 10)
 		new_time -= charge_time * (owner_stat - 10) * 0.02
 	else
 		new_time += charge_time * (10 - owner_stat) * 0.02
 
+	new_time /= max(get_form_technique_modifiers()[SPELLMOD_CASTSPEED], 0.1)
+
 	return max(new_time, 1 DECISECONDS)
+
+/// Stat behind cast time, cost and practice: the caster's class stat unless the spell names its own.
+/datum/action/cooldown/spell/proc/get_associated_stat()
+	if(associated_stat != STAT_INTELLIGENCE)
+		return associated_stat
+	var/class_stat = get_spell_slots()?.casting_stat
+	if(class_stat)
+		return class_stat
+	// Casters without a class stat keep the old rule: Wisdom for miracles, Intelligence otherwise.
+	return spell_type == SPELL_MIRACLE ? STAT_WISDOM : associated_stat
 
 /// Adjust the base spell cost based on the users stats
 /datum/action/cooldown/spell/proc/get_adjusted_cost(cost_override)
@@ -414,35 +454,38 @@
 
 	new_cost -= spell_cost * GET_MOB_SKILL_VALUE_OLD(living_owner, associated_skill) * 0.03
 
-	var/owner_stat = living_owner.get_stat(associated_stat)
+	var/owner_stat = living_owner.get_stat(get_associated_stat())
 	if(owner_stat > 10)
 		new_cost -= spell_cost * (owner_stat - 10) * 0.02
 	else
 		new_cost += spell_cost * (10 - owner_stat) * 0.02
 
+	new_cost *= get_form_technique_modifiers()[SPELLMOD_COST]
+
 	return max(new_cost, 0)
 
-/// Do any attunement handling in here or any time after before_cast
-/datum/action/cooldown/spell/proc/handle_attunements()
-	SHOULD_CALL_PARENT(TRUE)
+/// Gear modifiers that match this spell's form or technique, as cost and cast-speed multipliers and a magnitude multiplier.
+/datum/action/cooldown/spell/proc/get_form_technique_modifiers()
+	var/list/result = list(SPELLMOD_COST = 1, SPELLMOD_CASTSPEED = 1, SPELLMOD_MAGNITUDE = 1)
+	if(!owner || (!required_form && !required_technique))
+		return result
 
-	var/mob/living/caster = owner
-	var/list/datum/mana_pool/usable_pools = caster.get_all_pools()
-	var/list/total_attunements = GLOB.default_attunements.Copy()
+	var/list/modifiers = list()
+	SEND_SIGNAL(owner, COMSIG_SPELL_REQUEST_MODIFIERS, modifiers)
+	if(!length(modifiers))
+		return result
 
-	for(var/datum/mana_pool/pool as anything in usable_pools)
-		for(var/negative_attunement in pool.negative_attunements)
-			total_attunements[negative_attunement] += pool.negative_attunements[negative_attunement]
-		for(var/attunement in pool.attunements)
-			total_attunements[attunement] += pool.attunements[attunement]
+	for(var/list/entry in modifiers)
+		if(required_form && entry["form"] == required_form)
+			result[SPELLMOD_COST] *= entry[SPELLMOD_COST]
+			result[SPELLMOD_CASTSPEED] *= entry[SPELLMOD_CASTSPEED]
+			result[SPELLMOD_MAGNITUDE] += entry[SPELLMOD_MAGNITUDE]
+		if(required_technique && entry["technique"] == required_technique)
+			result[SPELLMOD_COST] *= entry[SPELLMOD_COST]
+			result[SPELLMOD_CASTSPEED] *= entry[SPELLMOD_CASTSPEED]
+			result[SPELLMOD_MAGNITUDE] += entry[SPELLMOD_MAGNITUDE]
 
-	var/total_value = 1
-	for(var/datum/attunement/attunement as anything in attunements)
-		if(!(attunement in total_attunements))
-			continue
-		total_value += total_attunements[attunement] * attunements[attunement]
-
-	attuned_strength = clamp(total_value, 0.5, 2.5)
+	return result
 
 /// Checks if the owner of the spell can currently cast it.
 /// Does not check anything involving potential targets.
@@ -460,6 +503,12 @@
 	if(!(spell_flags & SPELL_IGNORE_SPELLBLOCK) && HAS_TRAIT(owner, TRAIT_SPELLBLOCK))
 		if(feedback)
 			owner.balloon_alert(owner, "can't focus on casting...")
+		return FALSE
+
+	// An uncharged spell waits out the shared recovery; a charged one spends that time charging.
+	if(!(charge_required && charge_time > 0) && get_recovery_left() > 0)
+		if(feedback)
+			owner.balloon_alert(owner, "still recovering!")
 		return FALSE
 
 	if(HAS_TRAIT(owner, TRAIT_NOC_CURSE))
@@ -515,6 +564,9 @@
 			owner.balloon_alert(owner, "missing something to cast!")
 			return FALSE
 
+	if(feature_id && !feature_ready(feedback))
+		return FALSE
+
 	return TRUE
 
 /**
@@ -539,20 +591,45 @@
 
 	// AI controllers call Activate directly, past can_cast_spell.
 	if(owner && !can_invoke(feedback = FALSE))
+		clear_slot_cast()
 		return FALSE
+
+	// A cast that slipped past the button checks still waits for the shared recovery.
+	if(get_recovery_left() > 0)
+		owner.balloon_alert(owner, "still recovering!")
+		clear_slot_cast()
+		return FALSE
+
+	twin_cast_active = twin_cast_ready()
+	if(uses_spell_slots())
+		cast_slot_level = get_cast_level()
 
 	// Pre-casting of the spell
 	// Pre-cast is the very last chance for a spell to cancel
 	// Stuff like target input can go here.
 	var/precast_result = before_cast(target)
 	if(precast_result & SPELL_CANCEL_CAST)
+		clear_slot_cast()
 		if(charge_required)
 			cancel_casting()
 		return FALSE
 
 	// Extra safety
 	if(!check_cost())
+		clear_slot_cast()
 		return FALSE
+
+	// Feature pools are spent before the slot, so a refused spend leaves nothing paid.
+	if(feature_id)
+		var/feature_cost = get_feature_cost()
+		if(feature_cost > 0 && !spend_feature(feature_cost))
+			clear_slot_cast()
+			return FALSE
+
+	if(uses_spell_slots() && !pay_slot_cast())
+		clear_slot_cast()
+		return FALSE
+	last_paid_level = cast_slot_level
 
 	// Spell is officially being cast
 	if(!(precast_result & SPELL_NO_FEEDBACK))
@@ -560,15 +637,21 @@
 		// That way stuff like teleports or shape-shifts can be invoked before ocurring
 		spell_feedback(owner)
 
-	if(length(attunements))
-		handle_attunements()
+	spell_magnitude_modifier = min(get_form_technique_modifiers()[SPELLMOD_MAGNITUDE], SPELLMOD_MAGNITUDE_CAP)
 
 	// Actually cast the spell. Main effects go here
 	cast(target)
 
-	if(!(precast_result & SPELL_NO_IMMEDIATE_COOLDOWN))
+	// A twinned cast skips its cooldown until the second cast lands or the window closes.
+	var/twin_window = finish_metamagic(target)
+
+	if(concentration && uses_spell_slots())
+		get_spell_slots().start_concentration(src)
+
+	if(!(precast_result & SPELL_NO_IMMEDIATE_COOLDOWN) && !twin_window)
 		// The entire spell is done, start the actual cooldown at its set duration
 		StartCooldown()
+	start_shared_recovery()
 
 	if(!(precast_result & SPELL_NO_IMMEDIATE_COST))
 		// Invoke the base cost of the spell in whatever unit it uses based on spell_type
@@ -579,6 +662,8 @@
 	// And then proceed with the aftermath of the cast
 	// Final effects that happen after all the casting is done can go here
 	after_cast(target)
+	end_twin_cast()
+	clear_slot_cast()
 	build_all_button_icons()
 
 	return TRUE
@@ -607,8 +692,13 @@
 			on_deactivation(owner, refund_cooldown = FALSE)
 			return sig_return
 
-		if(get_dist(owner, cast_on) > cast_range)
+		if(get_dist(owner, cast_on) > get_cast_range())
 			owner.balloon_alert(owner, "too far away!")
+			return sig_return | SPELL_CANCEL_CAST
+
+		// The free second cast needs another creature, not the first target or the ground beside it.
+		if(twin_cast_active && (cast_on == twin_first_target_ref?.resolve() || !isliving(cast_on)))
+			owner.balloon_alert(owner, "the twinned spell needs another target!")
 			return sig_return | SPELL_CANCEL_CAST
 
 		if(is_hostile_to(cast_on) && owner.spares_ally(cast_on, TRUE))
@@ -637,7 +727,7 @@
 			do_after_flags &= ~IGNORE_USER_LOC_CHANGE
 		on_start_charge()
 		var/success = TRUE
-		if(!do_after(owner, get_adjusted_charge_time(), timed_action_flags = do_after_flags, extra_checks = CALLBACK(src, PROC_REF(do_after_checks), owner, cast_on)))
+		if(!do_after(owner, get_paced_charge_time(), timed_action_flags = do_after_flags, extra_checks = CALLBACK(src, PROC_REF(do_after_checks), owner, cast_on)))
 			success = FALSE
 			sig_return |= SPELL_CANCEL_CAST
 
@@ -706,7 +796,7 @@
 
 	if(has_visual_effects)
 		var/mob/living/caster = owner
-		caster.finish_spell_visual_effects(attunements)
+		caster.finish_spell_visual_effects(spell_color)
 
 /// Provides feedback after a spell cast occurs, in the form of a cast sound and/or invocation
 /datum/action/cooldown/spell/proc/spell_feedback(mob/living/invoker)
@@ -722,7 +812,8 @@
 /// The invocation that accompanies the spell, called from spell_feedback() before cast().
 /datum/action/cooldown/spell/proc/invocation(mob/living/invoker)
 	//lists can be sent by reference, a string would be sent by value
-	var/list/invocation_list = list(invocation, invocation_type)
+	// Subtle metamagic silences the cast before anyone can hear it.
+	var/list/invocation_list = list(invocation, metamagic_applies(METAMAGIC_SUBTLE) ? INVOCATION_NONE : invocation_type)
 	SEND_SIGNAL(invoker, COMSIG_MOB_PRE_INVOCATION, src, invocation_list)
 	var/used_invocation_message = invocation_list[INVOCATION_MESSAGE]
 	var/used_invocation_type = invocation_list[INVOCATION_TYPE]
@@ -742,6 +833,8 @@
 
 /// When we start charging the spell called from set_click_ability or start_casting
 /datum/action/cooldown/spell/proc/on_start_charge()
+	if(uses_spell_slots())
+		cast_slot_level = get_cast_level()
 	currently_charging = TRUE
 	START_PROCESSING(SSaction_charge, src)
 	build_all_button_icons(UPDATE_BUTTON_STATUS|UPDATE_BUTTON_BACKGROUND)
@@ -754,7 +847,7 @@
 
 	if(has_visual_effects)
 		var/mob/living/caster = owner
-		caster.start_spell_visual_effects(attunements)
+		caster.start_spell_visual_effects(spell_color)
 
 	if(charge_message)
 		owner.balloon_alert(owner, charge_message)
@@ -773,6 +866,7 @@
 	if(success)
 		charged = TRUE
 		return
+	cast_slot_level = null
 	if(owner)
 		owner.balloon_alert(owner, "channeling was interrupted!")
 
@@ -784,8 +878,14 @@
 	currently_charging = FALSE
 	charge_started_at = null
 	charge_target_time = null
+	// Every cancel path ends here; the click failsafe must not fire on a later charge.
+	if(auto_cancel_timer)
+		deltimer(auto_cancel_timer)
+		auto_cancel_timer = null
 	STOP_PROCESSING(SSaction_charge, src)
 	build_all_button_icons(UPDATE_BUTTON_STATUS|UPDATE_BUTTON_BACKGROUND)
+	if(!owner)
+		return
 
 	if(charge_slowdown)
 		owner.remove_movespeed_modifier(MOVESPEED_ID_SPELL_CASTING)
@@ -806,6 +906,7 @@
 /datum/action/cooldown/spell/proc/cancel_casting()
 	if(QDELETED(src)) // Timer
 		return
+	cast_slot_level = null
 	charged = FALSE
 	end_charging()
 
@@ -853,7 +954,7 @@
 	next_use_time -= cooldown_time // Basically, ensures that the ability can be used now
 	build_all_button_icons()
 
-// Spell level is unused currently, it could be used for attunement thresholds
+// Spell level is unused currently
 
 /**
  * Levels the spell up a single level, reducing the cooldown.
@@ -895,7 +996,8 @@
 
 /datum/action/cooldown/spell/update_button_name(atom/movable/screen/movable/action_button/button, force)
 	name = "[get_spell_title()][initial(name)]"
-	return ..()
+	. = ..()
+	button.name = "[name][get_feature_button_suffix()]"
 
 /// Gets the title of the spell based on its level.
 /datum/action/cooldown/spell/proc/get_spell_title()
@@ -919,12 +1021,17 @@
 		. += span_info(desc)
 
 	var/caster_known = isliving(owner)
-	var/cost = caster_known ? get_adjusted_cost() : spell_cost
-	var/cost_name = get_cost_name()
-	if(cost > 0 && cost_name)
-		. += "<b>COST:</b> [round(cost, 0.1)] [cost_name]"
-	if(cooldown_time > 0)
-		. += "<b>COOLDOWN:</b> [DisplayTimeText(cooldown_time)]"
+	if(caster_known && uses_spell_slots())
+		. += "<b>COST:</b> [get_slot_cost_text()]"
+	else
+		var/cost = caster_known ? get_adjusted_cost() : spell_cost
+		var/cost_name = get_cost_name()
+		if(cost > 0 && cost_name)
+			. += "<b>COST:</b> [round(cost, 0.1)] [cost_name]"
+	var/paced = caster_known && owner.mind && uses_spell_slots()
+	var/shown_cooldown = (paced && !isnull(attack_cooldown)) ? attack_cooldown : cooldown_time
+	if(shown_cooldown > 0)
+		. += "<b>COOLDOWN:</b> [DisplayTimeText(shown_cooldown)][(paced && minor_at_will) ? "; the minor form has none" : ""]"
 	if(charge_required)
 		. += "<b>CHARGE TIME:</b> [DisplayTimeText(caster_known ? get_adjusted_charge_time() : charge_time)]"
 	if(click_to_activate)
@@ -939,9 +1046,7 @@
 /// The resource name for [spell_type], as the player sees it.
 /datum/action/cooldown/spell/proc/get_cost_name()
 	switch(spell_type)
-		if(SPELL_MANA)
-			return "mana"
-		if(SPELL_STAMINA)
+		if(SPELL_MANA, SPELL_STAMINA)
 			return "stamina"
 		if(SPELL_MIRACLE)
 			return "devotion"
@@ -966,31 +1071,29 @@
 
 /// Check if the spell is castable by cost
 /datum/action/cooldown/spell/proc/check_cost(cost_override, feedback = TRUE)
+	// Twin casts and scroll casts were paid elsewhere.
+	if(is_free_cast())
+		return TRUE
+	if(uses_spell_slots())
+		return slot_can_cast(feedback)
 	var/mob/living/caster = owner
 
 	var/used_cost = get_adjusted_cost(cost_override)
 	if(used_cost <= 0)
 		return TRUE
 
-	if(!HAS_TRAIT(owner, TRAIT_NOSTAMINA))
-		var/not_stamina_spell = (spell_type != SPELL_STAMINA)
-		if(!caster.check_stamina(used_cost / (1 + not_stamina_spell)))
-			if(feedback)
-				owner.balloon_alert(owner, "not enough stamina to cast!")
-			return FALSE
+	var/pays_stamina = SPELL_PAYS_STAMINA(spell_type)
+	// Stamina-paid spells need their whole price; the rest only need a caster who is not spent.
+	var/can_bear = pays_stamina ? has_stamina_for(get_stamina_price(used_cost)) : (HAS_TRAIT(owner, TRAIT_NOSTAMINA) || caster.check_stamina(used_cost / 2))
+	if(!can_bear)
+		if(feedback)
+			owner.balloon_alert(owner, "too winded to cast!")
+		return FALSE
 
-	if(spell_type == NONE || spell_type == SPELL_STAMINA)
+	if(spell_type == NONE || pays_stamina)
 		return TRUE
 
 	switch(spell_type)
-		if(SPELL_MANA)
-			if(!caster.has_mana_available(attunements, used_cost))
-				if(feedback)
-					owner.balloon_alert(owner, "not enough mana to cast!")
-				return FALSE
-
-			return TRUE
-
 		if(SPELL_BLOOD)
 			if(!caster.has_bloodpool_cost(used_cost))
 				if(feedback)
@@ -1000,12 +1103,14 @@
 			return TRUE
 
 		if(SPELL_MIRACLE)
-			//SEAWEED PLEASE LOOK HERE//DISABLED UNTIL DEVOTION AND SPELLS REWORK//
-			//var/mob/living/carbon/human/H = caster
-			//if(!istype(H) || !H.cleric?.check_devotion(spell_cost))
-				//if(feedback)
-					//owner.balloon_alert(owner, "devotion too weak!")
-				//return FALSE
+			// Only the faithful pay devotion; miracle-typed racial and antagonist powers stay free.
+			var/mob/living/carbon/human/H = caster
+			if(!istype(H) || !H.cleric)
+				return TRUE
+			if(!H.cleric.check_devotion(used_cost))
+				if(feedback)
+					owner.balloon_alert(owner, "devotion too weak!")
+				return FALSE
 
 			return TRUE
 
@@ -1052,8 +1157,12 @@
  * * Cost used
  */
 /datum/action/cooldown/spell/proc/invoke_cost(cost_override, type_override, re_run = FALSE)
-	if(!owner)
+	if(!owner || is_free_cast())
 		return
+
+	// Slot spells already paid at commitment. Only paid tiers grant casting XP.
+	if(uses_spell_slots())
+		return cast_paid ? cast_slot_level * SPELL_SLOT_LEVEL_WEIGHT : 0
 
 	var/used_cost = get_adjusted_cost(cost_override)
 
@@ -1065,17 +1174,13 @@
 		used_type = type_override
 
 	if(!re_run)
-		if(used_type == SPELL_STAMINA)
-			owner.adjust_stamina(used_cost)
+		if(SPELL_PAYS_STAMINA(used_type))
+			pay_stamina_price(used_cost)
 
 	if(spell_type == NONE)
 		return // No return value == No exp
 
 	switch(used_type)
-		if(SPELL_MANA)
-			var/mob/living/caster = owner
-			caster.consume_mana(attunements, used_cost)
-
 		if(SPELL_MIRACLE)
 			var/mob/living/carbon/human/H = owner
 			if(!istype(H))
@@ -1108,6 +1213,53 @@
 
 	return used_cost
 
+/// A countered spell is spent: its slot or price is paid and its cooldown starts.
+/datum/action/cooldown/spell/proc/spend_when_countered()
+	if(!owner || free_cast)
+		return
+	// The free second cast of a twinned spell is lost with its window; the first cast paid for both.
+	if(twin_cast_active || twin_cast_ready())
+		twin_cast_active = TRUE
+		end_twin_cast()
+		clear_slot_cast()
+		StartCooldown()
+		return
+	if(uses_spell_slots())
+		pay_slot_cast()
+	else
+		invoke_cost()
+	last_paid_level = cast_slot_level
+	StartCooldown()
+	clear_slot_cast()
+
+/// Stamina a spell cost comes to under the current world boon.
+/datum/action/cooldown/spell/proc/get_stamina_price(amount)
+	if(has_world_trait(/datum/world_trait/noc_wisdom))
+		amount *= SPELL_BOON_COST_MULTIPLIER
+	return amount
+
+/// TRUE when the caster can pay this stamina and keep some; a spell never takes the last of it.
+/datum/action/cooldown/spell/proc/has_stamina_for(amount)
+	var/mob/living/caster = owner
+	if(!istype(caster) || HAS_TRAIT(caster, TRAIT_NOSTAMINA))
+		return TRUE
+	return amount < caster.maximum_stamina - caster.stamina
+
+/// Tires the caster by a spell cost and counts the cast in the round's magic tally.
+/datum/action/cooldown/spell/proc/pay_stamina_price(amount)
+	amount = get_stamina_price(amount)
+	if(amount <= 0)
+		return
+	owner.adjust_stamina(amount)
+	record_magic_worked(amount)
+
+/// Adds an arcane cast to the round's magic tally and the caster's standing among mages.
+/datum/action/cooldown/spell/proc/record_magic_worked(amount)
+	if(spell_type != SPELL_MANA || amount <= 0)
+		return
+	record_featured_stat(FEATURED_STATS_MAGES, owner, amount)
+	record_round_statistic(STATS_MANA_SPENT, amount)
+
 /datum/action/cooldown/spell/proc/handle_exp(cost_in)
 	if(experience_modifier <= 0 || !associated_skill)
 		return
@@ -1120,7 +1272,7 @@
 		return
 
 	var/mob/living/caster = owner
-	var/exp_to_gain = caster.get_stat(associated_stat) + (cost_in * experience_modifier) / 2
+	var/exp_to_gain = caster.get_stat(get_associated_stat()) + (cost_in * experience_modifier) / 2
 
 	var/datum/mind/owner_mind = owner.mind
 	if(owner_mind && experience_sleep || (experience_sleep_threshold && (skill_level >= experience_sleep_threshold)))
@@ -1172,7 +1324,7 @@
 
 	on_start_charge()
 	charge_started_at = world.time
-	charge_target_time = get_adjusted_charge_time()
+	charge_target_time = get_paced_charge_time()
 
 /// Attempt to cast the spell after the mouse up
 /datum/action/cooldown/spell/proc/try_casting(client/source, atom/_target, turf/location, control, params)

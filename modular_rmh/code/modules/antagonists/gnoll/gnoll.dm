@@ -159,6 +159,10 @@
 		QDEL_NULL(pack_devotion)
 		pack_devotion = new
 		pack_devotion.grant_to(champion)
+		if(calling_path == /datum/job/advclass/gnoll/shaman)
+			champion.mind?.make_caster(CASTER_FULL, /datum/attribute/skill/magic/holy, STAT_WISDOM, 5)
+		else
+			champion.mind?.make_caster(CASTER_HALF, /datum/attribute/skill/magic/holy, STAT_WISDOM, 4)
 		champion.add_spell(/datum/action/cooldown/spell/healing, source = src)
 		if(calling_path == /datum/job/advclass/gnoll/shaman)
 			champion.add_spell(/datum/action/cooldown/spell/healing/greater, source = src)

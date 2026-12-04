@@ -26,6 +26,7 @@
 	honorary_f = "Dame"
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_fighter/hedgeknight
+	class_level = 5
 
 
 	traits = list(

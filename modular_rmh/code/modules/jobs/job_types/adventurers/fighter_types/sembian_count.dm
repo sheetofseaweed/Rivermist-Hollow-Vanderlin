@@ -30,6 +30,7 @@
 	honorary_f = "Countess"
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_fighter/sembian_count
+	class_level = 0
 
 
 	traits = list(

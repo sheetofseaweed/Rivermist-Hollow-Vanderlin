@@ -11,7 +11,7 @@
 	charge_time = 2 SECONDS
 	charge_slowdown = 0.3
 	cooldown_time = 1 MINUTES
-	spell_cost = 20
+	spell_cost = 10
 
 	delete_old = TRUE
 	item_type = /obj/item/fishingrod/abyssor_trident/arcane

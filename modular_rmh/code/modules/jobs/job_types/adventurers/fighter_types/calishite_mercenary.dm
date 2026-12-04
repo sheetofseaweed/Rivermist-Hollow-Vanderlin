@@ -30,6 +30,7 @@
 	give_bank_account = TRUE
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_fighter/calishite_mercenary
+	class_level = 5
 
 
 	traits = list(

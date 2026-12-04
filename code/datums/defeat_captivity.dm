@@ -935,7 +935,7 @@
 		lines += "Wake up: shake off the defeat here, with its usual aftermath. You then decide whether the lair's denizens may keep at you."
 	if(rune_controller?.can_offer_defeat_rune_return(victim))
 		choices += KIDNAP_CHOICE_CALL_RUNE
-		lines += "Call the rune: it pulls you to safety and heals you, but spends a charge and takes coin, blood, clothing, mana and lasting weariness."
+		lines += "Call the rune: it pulls you to safety and heals you, but spends a charge, may take coin, blood and clothing, and leaves lasting weariness."
 	choices += KIDNAP_CHOICE_WAIT
 	if(knocked_out)
 		lines += "Stay for now: remain as you are. These choices return in [DisplayTimeText(KIDNAP_CHOICE_REPROMPT)], or sooner through the Captivity button."

@@ -27,6 +27,7 @@
 	give_bank_account = TRUE
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_cleric/life_domain
+	class_level = 7
 
 
 	traits = list(
@@ -49,6 +50,7 @@
 		/datum/action/cooldown/spell/status/guidance,
 		/datum/action/cooldown/spell/sacred_flame,
 		/datum/action/cooldown/spell/undirected/blade_ward,
+		/datum/action/cooldown/spell/aoe/preserve_life,
 	)
 
 /datum/job/advclass/combat/adventurer_cleric/life_domain/after_spawn(mob/living/carbon/human/spawned, client/player_client)

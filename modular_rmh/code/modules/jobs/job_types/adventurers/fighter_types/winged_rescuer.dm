@@ -29,6 +29,7 @@
 
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_fighter/winged_rescuer
+	class_level = 5
 
 
 	traits = list(

@@ -193,32 +193,17 @@
 
 /datum/reagent/toxin/manabloom_juice
 	name = "Manabloom Juice"
-	description = "A potent mana regeneration extract, it however has the issue of stopping your body's ability to naturally disperse mana."
+	description = "A potent restorative extract that is also a slow poison. A larger dose restores more energy."
 	glows = TRUE
 	color = "#6eb9e4"
 	taste_description = "flowers"
 	metabolization_rate = 0.1 //this shit will kill you
 	price_per_unit = 1.1
 
-/datum/reagent/toxin/manabloom_juice/on_mob_metabolize(mob/living/L)
-	. = ..()
-	if(!L.mana_pool)
-		return
-
-	L.mana_pool.halt_mana_disperse("manabloom")
-
 /datum/reagent/toxin/manabloom_juice/on_mob_life(mob/living/carbon/M, efficiency)
 	. = ..()
-	if(!M.mana_pool)
-		return
-	M.mana_pool.adjust_mana(volume * efficiency)
-
-/datum/reagent/toxin/manabloom_juice/on_mob_end_metabolize(mob/living/L)
-	. = ..()
-	if(!L.mana_pool)
-		return
-
-	L.mana_pool.restore_mana_disperse("manabloom")
+	// Energy restored scales with the dose still in the blood.
+	M.adjust_energy(volume * 2 * efficiency)
 
 
 /datum/reagent/toxin/spidervenom_paralytic

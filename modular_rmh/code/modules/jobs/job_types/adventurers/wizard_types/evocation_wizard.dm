@@ -25,6 +25,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_wizard/evocation_wizard
+	class_level = 5
 
 
 /datum/outfit/adventurer_wizard/evocation_wizard
@@ -53,6 +54,7 @@
 		/obj/item/chalk = 1,
 		/obj/item/reagent_containers/glass/bottle/killersice = 1,
 		/obj/item/book/granter/spellbook/adept = 1,
+		/obj/item/spellbook/apprentice/starter/fire = 1,
 		/obj/item/weapon/knife/dagger/silver/arcyne = 1,
 		/obj/item/storage/belt/pouch/cloth/coins/mid,
 	)

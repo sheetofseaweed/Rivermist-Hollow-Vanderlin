@@ -7,11 +7,8 @@
 
 	charge_time = 1 SECONDS
 	cooldown_time = 5 MINUTES
-	spell_cost = 15
+	spell_cost = 10
 	spell_flags = SPELL_RITUOS
-	attunements = list(
-		/datum/attunement/dark = 0.4
-	)
 
 /datum/action/cooldown/spell/undirected/shadow_step/cast(atom/cast_on)
 	. = ..()

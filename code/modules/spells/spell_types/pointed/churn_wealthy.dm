@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/churn_wealthy
 	name = "Churn Wealthy"
-	desc = "Empowering the weak often involves destroying the strong."
+	desc = "Empowering the weak often involves destroying the strong. Holy light burns the target by their wealth; the richer ones roll constitution, and on a failure are stunned for 2 to 5 seconds."
 	button_icon_state = "churnwealthy"
 	sound = 'sound/magic/heal.ogg'
 	charge_sound = 'sound/magic/holycharging.ogg'
@@ -53,7 +53,9 @@
 		owner.say("Wealth becomes woe!")
 		cast_on.visible_message(span_danger("[cast_on] is burned by holy light!"), span_userdanger("I feel the weight of my wealth burning at my soul!"))
 		cast_on.adjustFireLoss(80)
-		cast_on.Stun(20)
+		// Each stun needs a failed constitution roll; a passed roll leaves only the burn.
+		if(!target_resists(cast_on, STAT_CONSTITUTION, DICE_CONTEXT_MENTAL))
+			cast_on.Stun(20)
 		playsound(owner, 'sound/magic/churn.ogg', 100, TRUE)
 		return
 	if(totalvalue <= 200)
@@ -61,7 +63,8 @@
 		cast_on.visible_message(span_danger("[cast_on] is burned by holy light!"), span_userdanger("I feel the weight of my wealth tearing at my soul!"))
 		cast_on.adjustFireLoss(100)
 		cast_on.adjust_divine_fire_stacks(7)
-		cast_on.Stun(20)
+		if(!target_resists(cast_on, STAT_CONSTITUTION, DICE_CONTEXT_MENTAL))
+			cast_on.Stun(20)
 		cast_on.IgniteMob()
 		playsound(owner, 'sound/magic/churn.ogg', 100, TRUE)
 		return
@@ -71,13 +74,15 @@
 		cast_on.adjustFireLoss(120)
 		cast_on.adjust_divine_fire_stacks(9)
 		cast_on.IgniteMob()
-		cast_on.Stun(40)
+		if(!target_resists(cast_on, STAT_CONSTITUTION, DICE_CONTEXT_MENTAL))
+			cast_on.Stun(40)
 		playsound(owner, 'sound/magic/churn.ogg', 100, TRUE)
 		return
 	if(totalvalue >= 501)
 		cast_on.visible_message(span_danger("[cast_on] is smited with holy light!"), span_userdanger("I feel the weight of my wealth rend my soul apart!"))
 		owner.say("Your final transaction! The Free-God rebukes!!")
-		cast_on.Stun(60)
+		if(!target_resists(cast_on, STAT_CONSTITUTION, DICE_CONTEXT_MENTAL))
+			cast_on.Stun(SPELL_CONTROL_CAP)
 		cast_on.adjustFireLoss(120)
 		cast_on.adjust_divine_fire_stacks(9)
 		cast_on.IgniteMob()
