@@ -4503,6 +4503,7 @@
 #include "modular_ratwood\modular_deserttown\desertfloor.dm"
 #include "modular_ratwood\modular_deserttown\desertstuff.dm"
 #include "modular_ratwood\modular_deserttown\desertwalls.dm"
+#include "modular_rmh\code\supply_items.dm"
 #include "modular_rmh\code\tweaks.dm"
 #include "modular_rmh\code\_DEFINES\autotranslate.dm"
 #include "modular_rmh\code\_DEFINES\cards.dm"
