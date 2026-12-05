@@ -2922,6 +2922,34 @@
 				to_chat(src, span_smallnotice("A beautiful rainbow!"))
 			if("fog")
 				to_chat(src, span_warning("I can't see anything, the fog has set in."))
+			//RMH EDITED START
+			if("leaves")
+				to_chat(src, span_info("Dry leaves tumble on the wind."))
+			if("petals")
+				to_chat(src, span_info("Blossom petals drift on the breeze."))
+			if("snow")
+				to_chat(src, span_info("Heavy white clouds hang low. Snow is coming."))
+			if("hail")
+				to_chat(src, span_warning("Grey-green clouds hang low. Hail is coming."))
+			if("bloodrain")
+				to_chat(src, span_warning("The clouds have a rusty red tinge."))
+			if("fireflies")
+				to_chat(src, span_info("The air is warm and still. Fireflies may come out."))
+			if("heatwave")
+				to_chat(src, span_warning("The sky is pale and burning. It will be a scorching day."))
+			if("drythunder")
+				to_chat(src, span_warning("Dry thunder rolls across a cloudless sky."))
+			if("hurricane")
+				to_chat(src, span_danger("The clouds are turning in a great spiral."))
+			if("sand")
+				to_chat(src, span_info("Dust hangs in the air."))
+			if("sandstorm")
+				to_chat(src, span_warning("A brown haze darkens the horizon."))
+			if("dust")
+				to_chat(src, span_warning("The horizon is choked with dust."))
+			if("ash")
+				to_chat(src, span_warning("The sky is dark with drifting ash."))
+			//RMH EDITED END
 			else
 				to_chat(src, span_info("There is nothing special to say about this weather."))
 
@@ -2955,6 +2983,7 @@
 /mob/living/proc/stop_looking()
 	if(client)
 		animate(client, pixel_x = 0, pixel_y = 0, 2, easing = SINE_EASING)
+		client.set_weather_camera_offset(0, 0, 2, SINE_EASING) //RMH EDITED
 	hud_used?.fov_holder?.screen_loc = "1,1"
 	update_cone_show()
 	reset_perspective()
@@ -3038,6 +3067,7 @@
 	var/x_offset = world.icon_size * _x
 	var/y_offset = world.icon_size * _y
 	animate(client, pixel_x = x_offset, pixel_y = y_offset, transition_time)
+	client.set_weather_camera_offset(x_offset, y_offset, transition_time) //RMH EDITED
 	hud_used?.fov_holder?.screen_loc = "1:[-x_offset],1:[-y_offset]"
 
 /mob/proc/look_down(turf/T)

@@ -2329,6 +2329,7 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 		return
 	var/turf/T = get_turf(H)
 	var/loc_temp = T ? T.return_temperature() : AMBIENT_COMFORT_MIN + 5 // Default to comfortable
+	loc_temp = H.get_felt_temperature(loc_temp, T) //RMH EDITED
 
 	// Only start affecting body temperature outside comfort zone
 	var/should_affect_body_temp = FALSE
@@ -2352,6 +2353,7 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 
 	// Apply temperature damage and effects
 	handle_temperature_effects(H)
+	H.handle_temperature_exposure() //RMH EDITED
 
 /datum/species/proc/calculate_thermal_protection(mob/living/carbon/human/H, loc_temp)
 	if(loc_temp < H.bodytemperature)
@@ -2400,6 +2402,10 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 		H.remove_movespeed_modifier(MOVESPEED_ID_COLD)
 		var/burn_damage = calculate_heat_damage(H, heat_excess)
 		debuff_level = calculate_heat_debuff_level(heat_excess)
+		//RMH EDITED START
+		if(!H.on_fire && !H.can_take_environment_temperature_damage())
+			burn_damage = 0
+		//RMH EDITED END
 		// Apply damage
 		if(burn_damage > 0)
 			var/final_damage = CLAMP(burn_damage * H.physiology.heat_mod, 0, CONFIG_GET(number/per_tick/max_fire_damage))
@@ -2420,7 +2426,7 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 		var/cold_damage = calculate_cold_damage(cold_deficit)
 		debuff_level = calculate_cold_debuff_level(cold_deficit)
 		// Apply damage
-		if(cold_damage > 0)
+		if(cold_damage > 0 && H.can_take_environment_temperature_damage()) //RMH EDITED
 			INVOKE_ASYNC(H, PROC_REF(apply_damage), cold_damage * H.physiology.cold_mod, BURN, flashes = FALSE)
 		// Apply building cold debuffs
 		apply_cold_debuffs(H, debuff_level, cold_deficit)

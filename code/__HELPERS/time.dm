@@ -48,10 +48,10 @@ GLOBAL_VAR_INIT(payroll_day_number, 0)
 	// Only process genuine TOD transitions during active gameplay.
 	if(GLOB.tod != oldtod && !GLOB.todoverride && SSticker.current_state == GAME_STATE_PLAYING)
 
-		// Weather has its own first-day restriction.
-		// It must not block calendar or economic progression.
-		if(GLOB.dayspassed > 1)
-			SSParticleWeather.check_forecast(GLOB.tod)
+		//RMH EDITED START
+		// Weather may start on any time-of-day change.
+		SSParticleWeather.check_forecast(GLOB.tod)
+		//RMH EDITED END
 
 		// Daily events execute exactly once, on dawn.
 		if(GLOB.tod == "dawn")
@@ -61,6 +61,7 @@ GLOBAL_VAR_INIT(payroll_day_number, 0)
 			SStreasury.distribute_estate_incomes()
 			GLOB.payroll_day_number++
 			SStreasury.pay_daily_salaries(GLOB.payroll_day_number)
+			calendar_announce_dawn() //RMH EDITED
 
 		SEND_GLOBAL_SIGNAL(COMSIG_GLOB_TIME_OF_DAY_CHANGED, GLOB.tod, oldtod)
 
@@ -96,6 +97,13 @@ GLOBAL_VAR_INIT(payroll_day_number, 0)
 				text_to_show = "DAWN OF THE SIXTH DAE\nSATURN'S DAE"
 			if(7)
 				text_to_show = "DAWN OF THE SEVENTH DAE\nSUN'S DAE"
+		//RMH EDITED START
+		if(text_to_show)
+			text_to_show += "\n[uppertext(get_ic_date_short_as_string())]"
+			var/list/festival_titles = get_active_calendar_event_titles()
+			if(length(festival_titles))
+				text_to_show += "\n[uppertext(english_list(festival_titles))]"
+		//RMH EDITED END
 
 		// Show the dawn announcement and play its sound only once per weekday per mind.
 		if(text_to_show && !(text_to_show in mind.areas_entered))

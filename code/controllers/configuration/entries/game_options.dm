@@ -343,6 +343,11 @@
 
 /datum/config_entry/flag/shift_time_realtime
 
+//RMH EDITED START
+/datum/config_entry/string/season_mode
+	config_entry_value = "rolling"
+//RMH EDITED END
+
 /datum/config_entry/keyed_list/antag_rep
 	key_mode = KEY_MODE_TEXT
 	value_mode = VALUE_MODE_NUM

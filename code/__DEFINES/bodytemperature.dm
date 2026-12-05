@@ -13,3 +13,28 @@
 
 #define AMBIENT_COMFORT_MIN             18      // Below this, you feel cool
 #define AMBIENT_COMFORT_MAX             26      // Above this, you feel warm
+
+//RMH EDITED START
+/// Body temperature above which heatstroke builds.
+#define BODYTEMP_HEATSTROKE_LIMIT 41
+/// Degrees below its cold limit over which an item's warmth fades from full to none.
+#define COLD_PROTECTION_FADE_SPAN 15
+/// Cold and heat from the surroundings stop dealing damage at this fraction of max health. Fire is not limited.
+#define ENVIRONMENT_TEMPERATURE_HEALTH_FLOOR 0.5
+
+// Clothing warmth categories, see modular_rmh/modular/temperature/clothing_warmth.dm
+#define CLOTHING_WARMTH_LIGHT 1
+#define CLOTHING_WARMTH_NORMAL 2
+#define CLOTHING_WARMTH_PADDED 3
+#define CLOTHING_WARMTH_FUR 4
+#define CLOTHING_WARMTH_METAL 5
+
+/// Exposure time at which each frostbite or heatstroke stage starts.
+#define EXPOSURE_STAGE_1 (1 MINUTES)
+#define EXPOSURE_STAGE_2 (4 MINUTES)
+#define EXPOSURE_STAGE_3 (8 MINUTES)
+/// Exposure stops building here, so recovery never takes longer than this allows.
+#define EXPOSURE_MAX (10 MINUTES)
+/// Least time between two messages about breath turning to vapour.
+#define BREATH_VAPOUR_MESSAGE_COOLDOWN (4 MINUTES)
+//RMH EDITED END

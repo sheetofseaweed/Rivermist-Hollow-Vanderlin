@@ -1719,7 +1719,7 @@
 
 /atom/movable/screen/time/update_overlays()
 	. = ..()
-	if(SSParticleWeather.runningWeather.target_trait == PARTICLEWEATHER_RAIN)
+	if(SSParticleWeather.runningWeather?.target_trait == PARTICLEWEATHER_RAIN) //RMH EDITED
 		. += "rainlay"
 
 /atom/movable/screen/mana

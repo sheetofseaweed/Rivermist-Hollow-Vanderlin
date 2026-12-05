@@ -180,8 +180,11 @@
 	// Heavy breathing from exertion or cold body
 	if(bodytemperature < BODYTEMP_COLD_DAMAGE_LIMIT - 3)
 		breath_effect_prob = min(breath_effect_prob + 50, 100)
-		if(prob(15) && !is_mouth_covered())
+		//RMH EDITED START
+		if(COOLDOWN_FINISHED(src, breath_vapour_message_cd) && !is_mouth_covered())
+			COOLDOWN_START(src, breath_vapour_message_cd, BREATH_VAPOUR_MESSAGE_COOLDOWN)
 			to_chat(src, span_warning("Your breath comes out in heavy puffs of vapor."))
+		//RMH EDITED END
 
 	if(prob(breath_effect_prob) && !is_mouth_covered())
 		emit_breath_particle(/particles/fog/breath)

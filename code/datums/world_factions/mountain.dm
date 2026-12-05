@@ -104,6 +104,7 @@
 		/datum/supply_pack/apparel/fur_gloves,
 		/datum/supply_pack/apparel/furwrap_boots,
 		/datum/supply_pack/apparel/fur_boots,
+		/datum/supply_pack/apparel/furlined_boots, //RMH EDITED
 		/datum/supply_pack/apparel/belt_trousers,
 		/datum/supply_pack/apparel/leathercoat,
 		/datum/supply_pack/apparel/shreddedcloak,

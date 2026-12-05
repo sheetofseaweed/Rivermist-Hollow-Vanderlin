@@ -133,6 +133,12 @@ GLOBAL_LIST_EMPTY(respawncounts)
 	if(href_list["reload_statbrowser"])
 		stat_panel.reinitialize()
 
+	//RMH EDITED START
+	if(href_list["statbrowser_calendar"])
+		open_calendar_ui()
+		return
+	//RMH EDITED END
+
 	//Logs all hrefs, except chat pings
 	if(!(href_list["_src_"] == "chat" && href_list["proc"] == "ping" && LAZYLEN(href_list) == 2))
 		log_href("[src] (usr:[usr]\[[COORD(usr)]\]) : [hsrc ? "[hsrc] " : ""][href]")

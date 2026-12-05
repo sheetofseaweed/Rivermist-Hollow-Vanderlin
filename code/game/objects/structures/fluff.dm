@@ -440,6 +440,15 @@
 
 	return SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
 
+//RMH EDITED START
+/obj/structure/fluff/clock/attack_hand(mob/user, list/modifiers)
+	. = ..()
+	if(. || obj_broken || !user.client)
+		return
+	user.client.open_calendar_ui()
+	return TRUE
+//RMH EDITED END
+
 /obj/structure/fluff/clock/examine(mob/user)
 	. = ..()
 	if(!obj_broken)
@@ -460,6 +469,7 @@
 			if(7)
 				day = "Sun's dae"
 		. += "Oh no, it's [station_time_timestamp("hh:mm")] on a [day]."
+		. += "And the date dial says [get_ic_date_short_as_string()]. Where does the time go?" //RMH EDITED
 		// . += span_info("(Round Time: [gameTimestamp("hh:mm:ss", REALTIMEOFDAY - SSticker.round_start_irl)].)")
 
 /obj/structure/fluff/clock/CanPass(atom/movable/mover, turf/target)
@@ -505,6 +515,15 @@
 		QDEL_NULL(soundloop)
 	return ..()
 
+//RMH EDITED START
+/obj/structure/fluff/wallclock/attack_hand(mob/user, list/modifiers)
+	. = ..()
+	if(. || obj_broken || !user.client)
+		return
+	user.client.open_calendar_ui()
+	return TRUE
+//RMH EDITED END
+
 /obj/structure/fluff/wallclock/examine(mob/user)
 	. = ..()
 	if(!obj_broken)
@@ -525,6 +544,7 @@
 			if(7)
 				day = "Sun's dae"
 		. += "Oh no, it's [station_time_timestamp("hh:mm")] on a [day]."
+		. += "And the date dial says [get_ic_date_short_as_string()]. Where does the time go?" //RMH EDITED
 		// . += span_info("(Round Time: [gameTimestamp("hh:mm:ss", REALTIMEOFDAY - SSticker.round_start_irl)].)")
 
 /obj/structure/fluff/wallclock/Initialize()

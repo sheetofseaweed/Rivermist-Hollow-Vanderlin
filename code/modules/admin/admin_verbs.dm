@@ -156,6 +156,7 @@ GLOBAL_LIST_INIT(admin_verbs_fun, list(
 	/client/proc/forceEvent,
 	/client/proc/forceGamemode,
 	/client/proc/run_particle_weather,
+	/client/proc/spawn_weather_tornado_verb, //RMH EDITED
 	/client/proc/show_tip,
 	/client/proc/smite,
 	/client/proc/cmd_assume_direct_control,
@@ -242,6 +243,7 @@ GLOBAL_PROTECT(admin_verbs_debug)
 	/client/proc/debugdailysalarypayroll,
 	/client/proc/DebugSocialRecognition,
 	/client/proc/timeskip_to,
+	/client/proc/cmd_admin_set_ic_date, //RMH EDITED
 	/client/proc/debug_technician_workshop_equipment,
 	/client/proc/anti_magic_add_global_whitelist,
 	/client/proc/anti_magic_remove_global_whitelist,

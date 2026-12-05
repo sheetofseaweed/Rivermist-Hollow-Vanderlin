@@ -42,7 +42,7 @@ SUBSYSTEM_DEF(outdoor_effects)
 	wait = LIGHTING_INTERVAL
 	flags = SS_TICKER
 	init_order = INIT_ORDER_OUTDOOR_EFFECTS
-	var/list/atom/movable/screen/plane_master/weather_effect/weather_planes_need_vis = list()
+	//RMH EDITED - weather_planes_need_vis removed; weather plane masters register with SSParticleWeather
 
 	var/list/atom/movable/screen/fullscreen/lighting_backdrop/sunlight/sunlighting_planes = list()
 	var/datum/time_of_day/current_step_datum
@@ -150,26 +150,14 @@ SUBSYSTEM_DEF(outdoor_effects)
 	if(!last_color)
 		last_color = picked_color
 
-/* set sunlight color + add weather effect to clients */
+/* set sunlight color */ //RMH EDITED
 /datum/controller/subsystem/outdoor_effects/fire(resumed, init_tick_checks)
 	MC_SPLIT_TICK_INIT(3)
 	if(!init_tick_checks)
 		MC_SPLIT_TICK
 	var/i = 0
 
-	//Add our weather particle obj to any new weather screens
-	if(SSParticleWeather.initialized)
-		for(i in 1 to length(weather_planes_need_vis))
-			var/atom/movable/screen/plane_master/weather_effect/W = weather_planes_need_vis[i]
-			if(W)
-				W.vis_contents = list(SSParticleWeather.getweatherEffect())
-			if(init_tick_checks)
-				CHECK_TICK
-			else if (MC_TICK_CHECK)
-				break
-		if(i)
-			weather_planes_need_vis.Cut(1, i+1)
-			i = 0
+	//RMH EDITED - weather plane masters get their visuals from SSParticleWeather
 
 	for(i in 1 to length(GLOB.SUNLIGHT_QUEUE_WORK))
 		var/turf/T = GLOB.SUNLIGHT_QUEUE_WORK[i]

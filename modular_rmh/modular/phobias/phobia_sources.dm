@@ -771,7 +771,7 @@ GLOBAL_LIST_INIT(phobia_types, list(
 
 /datum/phobia_source/thunderstorm/surroundings_scare(mob/living/carbon/human/owner, moved)
 	var/datum/particle_weather/weather = SSParticleWeather.runningWeather
-	if(!weather?.running || !istype(weather, /datum/particle_weather/rain/rain_storm))
+	if(!weather?.running || !(istype(weather, /datum/particle_weather/rain/rain_storm) || istype(weather, /datum/particle_weather/dry_thunderstorm) || istype(weather, /datum/particle_weather/rain/hurricane)))
 		return null
 	var/turf/here = get_turf(owner)
 	if(!here?.can_see_sky())
