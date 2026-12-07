@@ -1,0 +1,61 @@
+#define COMSIG_HUMAN_HYDRATION_GAINED "human_hydration_gained"
+
+#define BLADDER_CAPACITY 30
+#define BLADDER_MAX_FILL BLADDER_CAPACITY
+#define BLADDER_OVERFILL_LIMIT (BLADDER_MAX_FILL * 2)
+/// What was drunk reaches the bladder this many units at a time.
+#define BLADDER_FLOW_UNITS 1
+#define BLADDER_FLOW_INTERVAL (15 SECONDS)
+
+#define BLADDER_URGE_NONE 0
+#define BLADDER_URGE_NEED 1
+#define BLADDER_URGE_URGENT 2
+#define BLADDER_URGE_BURSTING 3
+
+#define BLADDER_NEED_RATIO 0.5
+#define BLADDER_URGENT_RATIO 0.8
+#define BLADDER_BURSTING_RATIO 1
+
+#define BLADDER_URGE_TICK (20 SECONDS)
+#define BLADDER_REMINDER_MIN (5 MINUTES)
+#define BLADDER_REMINDER_MAX (8 MINUTES)
+
+#define BLADDER_RELIEVE_MIN_UNITS 3
+#define BLADDER_RELIEVE_BASE_TIME (3 SECONDS)
+#define BLADDER_RELIEVE_TIME_PER_UNIT (0.1 SECONDS)
+
+#define BLADDER_STREAM_UNITS 3
+#define BLADDER_STREAM_MIN_UNITS 1
+#define BLADDER_PEE_HYGIENE_LOSS 5
+/// The most urine a tile keeps as drops; the rest soaks away, so nothing pools or piles up.
+#define BLADDER_FLOOR_MAX_UNITS 4
+
+
+#define SQUIRT_BASE_CHANCE 25
+#define SQUIRT_AROUSAL_CHANCE 15
+#define SQUIRT_EDGING_CHANCE 20
+#define SQUIRT_URGE_CHANCES list(0, 10, 25, 45)
+#define SQUIRT_PRESS_CHANCE 20
+#define SQUIRT_MAX_CHANCE 90
+#define SQUIRT_COOLDOWN (2 MINUTES)
+
+#define SQUIRT_NECTAR_UNITS 6
+#define SQUIRT_BLADDER_SHARE 0.1
+#define SQUIRT_BLADDER_MAX_UNITS 4
+#define SQUIRT_MIN_UNITS 1
+#define SQUIRT_MAX_UNITS 15
+#define SQUIRT_SWALLOW_SHARE 0.5
+#define SQUIRT_PARTNER_AROUSAL 6
+#define SQUIRT_ZONE_HAND "hand"
+
+/// Holy Urine heals at this share of the Health Potion, whose effects per tick follow.
+#define HOLY_URINE_POTENCY 0.05
+#define HOLY_URINE_MIN_VOLUME 0.99
+#define HOLY_URINE_BLOOD 5
+#define HOLY_URINE_WOUNDS 3
+#define HOLY_URINE_FLESH 1.75
+#define HOLY_URINE_POISON 4
+#define HOLY_URINE_BREATH 1.25
+#define HOLY_URINE_ORGANS 1
+
+#define BLADDER_STREAM_SOUNDS list('sound/foley/waterwash (1).ogg', 'sound/foley/waterwash (2).ogg')
