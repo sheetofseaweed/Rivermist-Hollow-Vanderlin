@@ -29,6 +29,7 @@
 	give_bank_account = TRUE
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_bard/college_lore
+	class_level = 7
 
 
 	traits = list(
@@ -38,7 +39,7 @@
 
 	spells = list(
 		/datum/action/cooldown/spell/vicious_mockery,
-		/datum/action/cooldown/spell/bardic_inspiration,
+		/datum/action/cooldown/spell/bardic_inspiration/bard,
 	)
 
 /datum/job/advclass/combat/adventurer_bard/college_lore/after_spawn(mob/living/carbon/human/spawned, client/player_client)

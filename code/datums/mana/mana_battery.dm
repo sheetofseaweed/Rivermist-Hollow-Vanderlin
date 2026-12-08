@@ -21,29 +21,14 @@
 /obj/item/mana_battery/get_initial_mana_pool_type()
 	return /datum/mana_pool/mana_battery/mana_crystal
 
-// when we hit ourself with left click, we draw mana FROM the battery.
+/// Using the crystal in hand only tells the user it holds raw mana; it is a crafting and ritual ingredient.
 /obj/item/mana_battery/attack_self(mob/user, list/modifiers)
 	. = ..()
 
 	if (.)
 		return TRUE
 
-	if (!user.mana_pool)
-		return FALSE
-
-	var/already_transferring = (user in mana_pool.transferring_to)
-	if (already_transferring)
-		mana_pool.stop_transfer(user.mana_pool)
-	else
-		if(!user.is_holding(src))
-			return
-		var/mana_to_draw = input(user, "How much mana do you want to draw from the battery? Soft Cap (You will lose mana when above this!): [user.mana_pool.get_softcap()]", "Draw Mana") as num
-		mana_to_draw = CLAMP(mana_to_draw, 0, mana_pool.maximum_mana_capacity)
-		if(!mana_to_draw || QDELETED(user) || QDELETED(src) || !user.is_holding(src))
-			return
-		var/drawn_mana = mana_to_draw
-		to_chat(user, "drawing mana....")
-		mana_pool.transfer_specific_mana(user.mana_pool, drawn_mana, decrement_budget = TRUE)
+	to_chat(user, span_notice("This crystal holds raw mana. It has no use in my hand."))
 
 // when we hit ourself with right click, however, we send mana TO the battery.
 /obj/item/mana_battery/attack_hand_secondary(mob/user, list/modifiers)
@@ -187,7 +172,7 @@
 
 /obj/item/mana_battery/mana_crystal/small/focus //really only exists for debug.
 	name = "focused small primordial quartz crystal"
-	desc = "A Primordial Quartz Crystal entwined in gold and arcyne meld. You can draw mana from this while casting."
+	desc = "A Primordial Quartz Crystal entwined in gold and arcyne meld."
 	icon_state = "foci"
 
 /obj/item/mana_battery/mana_crystal/small/focus/get_initial_mana_pool_type()

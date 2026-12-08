@@ -29,6 +29,7 @@
 	give_bank_account = TRUE
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_barbarian/wild_magic
+	class_level = 5
 
 
 	traits = list(
@@ -42,7 +43,7 @@
 	)
 
 	spells = list(
-		/datum/action/cooldown/spell/undirected/wildrage
+		/datum/action/cooldown/spell/undirected/wildrage/rage
 	)
 
 /datum/job/advclass/combat/adventurer_barbarian/wild_magic/after_spawn(mob/living/carbon/human/spawned, client/player_client)

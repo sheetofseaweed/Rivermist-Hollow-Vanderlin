@@ -26,6 +26,7 @@
 	give_bank_account = TRUE
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_fighter/bombardier_tinkerer
+	class_level = 1
 
 
 	traits = list(

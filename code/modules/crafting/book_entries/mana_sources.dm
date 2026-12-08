@@ -27,6 +27,6 @@
 		<h2> Mana Fountain </h2>
 		The Mana Fountain converts mana in the air into Liquid Mana. <br>
 		This is most useful for performing a Mana Baptism on someone so they can absorb mana from leyline passively. <br>
-		They also act as a source of Weak Mana Potions.
+		They also act as a source of Weak Potions of Vitality.
 		</div>
 	"}

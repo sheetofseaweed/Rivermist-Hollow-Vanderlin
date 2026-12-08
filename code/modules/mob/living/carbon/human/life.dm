@@ -53,10 +53,10 @@
 
 	if(IsSleeping())
 		if(health > 0)
-			if(has_status_effect(/datum/status_effect/debuff/sleepytime))
-				restore_all_dnd_spell_slots()
 			remove_status_effect(/datum/status_effect/debuff/trainsleep)
 			remove_status_effect(/datum/status_effect/debuff/sleepytime)
+			// Any sleep takes a waiting long rest, with or without the night's dream.
+			mind?.spell_slots?.take_long_rest(src)
 			if(has_status_effect(/datum/status_effect/debuff/dreamytime))
 				finish_night_rest()
 	if(!HAS_TRAIT(src, TRAIT_STASIS))

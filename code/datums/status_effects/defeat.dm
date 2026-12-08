@@ -370,9 +370,7 @@
 			return 3
 	return 2
 
-/// The normal-severity attribute profile for this trauma. Subtypes override with their own fixed
-/// profile (see DEFEAT_SYSTEM_SPEC_ADDENDUM.md section 4). Stamina% from the design is folded into
-/// STAT_ENDURANCE (about -1 per 10%). Mana% is handled separately where it matters (see rune trauma).
+/// Normal-severity attribute profile for this trauma; subtypes override it with their own.
 /datum/status_effect/debuff/defeat/proc/defeat_base_profile()
 	return list(STAT_ENDURANCE = -2, STAT_SPEED = -2)
 
@@ -582,10 +580,10 @@
 
 /datum/status_effect/debuff/defeat/rune
 	id = "defeat_rune_trauma"
-	trauma_label = "Mana Backlash"
+	trauma_label = "Rune Backlash"
 	trauma_category_label = "Backlash"
 	alert_type = /atom/movable/screen/alert/status_effect/debuff/defeat_trauma/rune
-	trauma_desc = "Cold rune-weariness from being wrenched back - your mind and will are dulled and your mana slow to return. A shrine of solace soothes it best; a trauma apparatus or a field cure also works."
+	trauma_desc = "Cold rune-weariness from being wrenched back - your mind and will are dulled and your energy half-spent. A shrine of solace soothes it best; a trauma apparatus or a field cure also works."
 	treatment_class = DEFEAT_TREATMENT_SPIRITUAL
 	trauma_category = DEFEAT_TRAUMA_CATEGORY_SPIRITUAL
 	accepted_provider_tags = list(DEFEAT_TRAUMA_PROVIDER_SHRINE, DEFEAT_TRAUMA_PROVIDER_MEDICAL, DEFEAT_TRAUMA_PROVIDER_UNIVERSAL)
@@ -593,7 +591,7 @@
 	treatment_skill_requirement = SKILL_RANK_NOVICE
 	treatment_description = "Soothe the spiritual and magical backlash left by the resurrection rune."
 
-// Mana-Backlash Exhaustion - the toll of being yanked back by the rune. Section 4.
+// Rune backlash: the toll of being pulled back by the resurrection rune.
 /datum/status_effect/debuff/defeat/rune/defeat_base_profile()
 	return list(STAT_INTELLIGENCE = -4, STAT_CONSTITUTION = -3, STAT_FORTUNE = -2)
 
@@ -601,9 +599,8 @@
 	. = ..()
 	if(!.)
 		return
-	// One-time mana backlash - drains half of whatever mana the caster had left.
-	if(owner.mana_pool)
-		owner.mana_pool.adjust_mana(-round(owner.mana_pool.amount * 0.5))
+	// One-time backlash: half of the energy the victim had left.
+	owner.adjust_energy(-round(owner.energy * 0.5))
 
 /datum/status_effect/debuff/defeat/rune/defeat_apply_feedback()
 	to_chat(owner, span_warning("A cold rune-weariness passes through my soul."))
@@ -710,10 +707,10 @@
 /datum/status_effect/debuff/defeat/horny/breathless/defeat_apply_feedback()
 	to_chat(owner, span_warning("I can't catch my breath, chest heaving uselessly."))
 
-// Lust-Mana Overcharge ("Horny Magic Burn") - one-time mana burn like the rune backlash.
+// Lust overcharge: a one-time energy drain like the rune backlash.
 /datum/status_effect/debuff/defeat/horny/overcharge
-	trauma_label = "Lust-Burned Mana"
-	trauma_desc = "Lust-scorched magic crackles uselessly through you - your wits are dulled and your mana half-spent. Spiritual care, time, or a potent remedy will mend it."
+	trauma_label = "Lust-Burned Magic"
+	trauma_desc = "Lust-scorched magic crackles uselessly through you - your wits are dulled and your strength half-spent. Spiritual care, time, or a potent remedy will mend it."
 
 /datum/status_effect/debuff/defeat/horny/overcharge/defeat_base_profile()
 	return list(STAT_INTELLIGENCE = -4, STAT_CONSTITUTION = -3, STAT_FORTUNE = -2)
@@ -722,8 +719,7 @@
 	. = ..()
 	if(!.)
 		return
-	if(owner.mana_pool)
-		owner.mana_pool.adjust_mana(-round(owner.mana_pool.amount * 0.5))
+	owner.adjust_energy(-round(owner.energy * 0.5))
 
 /datum/status_effect/debuff/defeat/horny/overcharge/defeat_apply_feedback()
 	to_chat(owner, span_warning("Lust-burned magic crackles uselessly through me."))

@@ -31,6 +31,7 @@
 	give_bank_account = TRUE
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_barbarian/berserker
+	class_level = 5
 
 
 	traits = list(
@@ -44,7 +45,7 @@
 	)
 
 	spells = list(
-		/datum/action/cooldown/spell/undirected/barbrage
+		/datum/action/cooldown/spell/undirected/barbrage/rage
 	)
 
 /datum/job/advclass/combat/adventurer_barbarian/berserker/after_spawn(mob/living/carbon/human/spawned, client/player_client)

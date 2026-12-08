@@ -148,6 +148,8 @@
 /datum/unit_test/muffled_speech_spell_gate/Run()
 	var/mob/living/carbon/human/caster = allocate(/mob/living/carbon/human)
 	caster.mind_initialize()
+	// Slots for the spell, so only the gag can refuse the cast below.
+	caster.mind.setup_spell_slots(CASTER_FULL, null, null, 5)
 	var/datum/action/cooldown/spell/aoe/repulse/spell = new(caster.mind)
 	spell.Grant(caster)
 	TEST_ASSERT_EQUAL(spell.owner, caster, "Test setup: the spell has no owner")

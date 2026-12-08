@@ -10,7 +10,7 @@
 	charge_drain = 1
 	charge_slowdown = 1.3
 	cooldown_time = 1 MINUTES
-	spell_cost = 25
+	spell_cost = 15
 
 	sound = 'sound/magic/heal.ogg'
 	invocation = "Enchanta Amoria!"

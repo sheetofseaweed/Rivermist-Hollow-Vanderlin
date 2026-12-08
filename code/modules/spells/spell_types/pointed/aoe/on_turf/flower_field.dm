@@ -1,13 +1,9 @@
 /datum/action/cooldown/spell/aoe/on_turf/circle/flower_field
 	name = "Flower Field"
-	desc = "Summons a magical field of flowers using a single flower."
+	desc = "Summons a magical field of flowers using a single flower. Those caught in it may resist its holds with constitution. The field spares you, and your party while you hold back from it. No bloom holds anyone helpless for more than a few seconds."
 	button_icon_state = "flower_field"
 
 	point_cost = 5
-	attunements = list(
-		/datum/attunement/earth = 0.4,
-		/datum/attunement/life = 0.3,
-	)
 
 	invocation = "May the earth bloom!"
 	invocation_type = INVOCATION_WHISPER
@@ -20,6 +16,13 @@
 	spell_flags = SPELL_RITUOS
 	aoe_radius = 3
 	ignore_openspace = TRUE
+
+	slot_level = 2
+	slot_only = TRUE
+	slot_label = "Flower Field"
+	required_form = FORM_EARTH
+	required_technique = TECHNIQUE_CREATION
+	required_level = MASTERY_RANK_ADEPT
 
 	var/obj/structure/flora/field/flowers
 
@@ -52,14 +55,11 @@
 		reset_spell_cooldown()
 		return . | SPELL_CANCEL_CAST
 
-	if(isliving(owner))
-		var/mob/living/L = owner
-		L.apply_status_effect(/datum/status_effect/buff/flowerfield_resistance)
-
 /datum/action/cooldown/spell/aoe/on_turf/circle/flower_field/cast_on_thing_in_aoe(turf/victim, atom/caster)
 	if(prob(25))
 		return
-	var/obj/structure/flora/field/field = new flowers(victim)
+	// Upcasting keeps the field blooming for half as long again per level.
+	var/obj/structure/flora/field/field = new flowers(victim, initial(flowers.wilt_time) * get_upcast_duration_multiplier(), owner, get_spell_save_penalty())
 	field.dir = pick(GLOB.cardinals)
 	for(var/mob/living/L in victim)
 		field.Crossed(L)
@@ -82,16 +82,27 @@
 	blade_dulling = DULLING_CUT
 	resistance_flags = FLAMMABLE
 	object_slowdown = 2
+	/// How long the flowers bloom before they wilt away.
+	var/wilt_time = 1 MINUTES
+	/// Who sowed the field; they and the allies they hold back from are spared.
+	var/datum/weakref/caster_ref
+	/// Half the sower's casting modifier at the cast, counted against every roll.
+	var/save_penalty = 0
 
-/obj/structure/flora/field/Initialize()
+/obj/structure/flora/field/Initialize(mapload, bloom_time, mob/caster, cast_save_penalty = 0)
+	if(bloom_time)
+		wilt_time = bloom_time
+	if(caster)
+		caster_ref = WEAKREF(caster)
+	save_penalty = cast_save_penalty
 	. = ..()
-	addtimer(CALLBACK(src, PROC_REF(flower_decay)), 1 MINUTES)
+	addtimer(CALLBACK(src, PROC_REF(flower_decay)), wilt_time)
 
 /obj/structure/flora/field/Crossed(atom/movable/AM)
 	. = ..()
 	if (isliving(AM))
 		var/mob/living/L = AM
-		if (HAS_TRAIT(L, TRAIT_FLOWERFIELD_IMMUNITY))
+		if (spares(L))
 			return
 		if (L.m_intent == MOVE_INTENT_SNEAK)
 			return
@@ -107,6 +118,19 @@
 	playsound(src, "plantcross", 100, FALSE)
 	icon_state = "leaf_dying"
 	QDEL_IN(src, 1 SECONDS)
+
+/// TRUE when the field leaves this body alone: the immune, the sower, and allies the sower holds back from.
+/obj/structure/flora/field/proc/spares(mob/living/L)
+	if (HAS_TRAIT(L, TRAIT_FLOWERFIELD_IMMUNITY))
+		return TRUE
+	var/mob/caster = caster_ref?.resolve()
+	if (!caster)
+		return FALSE
+	return L == caster || caster.spares_ally(L)
+
+/// TRUE when the body passes its constitution roll against a hold from this field.
+/obj/structure/flora/field/proc/resisted_by(mob/living/L, context = DICE_CONTEXT_PHYSICAL)
+	return L.resists_spell(STAT_CONSTITUTION, save_penalty, context)
 
 /obj/structure/flora/field/proc/apply_flower_effect(mob/living/L, effect_path)
 	if (!L) return
@@ -127,9 +151,9 @@
 	if (!isliving(AM))
 		return
 	var/mob/living/L = AM
-	if (HAS_TRAIT(L, TRAIT_FLOWERFIELD_IMMUNITY))
+	if (spares(L))
 		return
-	if (!L.buckled && prob(45))
+	if (!L.buckled && prob(45) && !resisted_by(L))
 		L.visible_message(span_danger("The rose vines entangle [L]!"), span_userdanger("Vines entangle me!"))
 		buckle_mob(L, TRUE, check_loc = FALSE)
 	apply_flower_effect(L, /datum/status_effect/debuff/rosa_pacification)
@@ -144,7 +168,7 @@
 	. = ..()
 	if (isliving(AM))
 		var/mob/living/L = AM
-		if (HAS_TRAIT(L, TRAIT_FLOWERFIELD_IMMUNITY))
+		if (spares(L))
 			return
 		if (prob(30))
 			L.emote("spin", forced=TRUE)
@@ -162,9 +186,9 @@
 	if (!isliving(AM))
 		return
 	var/mob/living/L = AM
-	if (HAS_TRAIT(L, TRAIT_FLOWERFIELD_IMMUNITY))
+	if (spares(L))
 		return
-	if (!L.buckled && prob(35))
+	if (!L.buckled && prob(35) && !resisted_by(L))
 		L.visible_message(span_warning("The euphorbia vines entwine [L]!"))
 		if (buckle_mob(L, TRUE, check_loc = FALSE))
 			if (!HAS_TRAIT(L, TRAIT_NOPAIN))
@@ -184,7 +208,7 @@
 	. = ..()
 	if (isliving(AM))
 		var/mob/living/L = AM
-		if (HAS_TRAIT(L, TRAIT_FLOWERFIELD_IMMUNITY))
+		if (spares(L))
 			return
 		apply_flower_effect(L, /datum/status_effect/debuff/calendula_sedation)
 
@@ -197,7 +221,7 @@
 	. = ..()
 	if (isliving(AM))
 		var/mob/living/L = AM
-		if (HAS_TRAIT(L, TRAIT_FLOWERFIELD_IMMUNITY))
+		if (spares(L))
 			return
 		apply_flower_effect(L, /datum/status_effect/debuff/manabloom_silence)
 
@@ -211,11 +235,11 @@
 	. = ..()
 	if (!isliving(AM)) return
 	var/mob/living/L = AM
-	if (HAS_TRAIT(L, TRAIT_FLOWERFIELD_IMMUNITY))
+	if (spares(L))
 		return
 	apply_flower_effect(L, /datum/status_effect/debuff/matricaria_remedy)
-	if (!L.has_status_effect(/datum/status_effect/frost_trap) && prob(40))
-		L.apply_status_effect(/datum/status_effect/frost_trap)
+	if (!L.has_status_effect(/datum/status_effect/frost_trap) && prob(40) && !resisted_by(L))
+		L.apply_status_effect(/datum/status_effect/frost_trap, SPELL_CONTROL_CAP)
 
 // ---------------------- POPPY FIELD ----------------------------
 /obj/structure/flora/field/poppy
@@ -226,7 +250,7 @@
 	. = ..()
 	if (isliving(AM))
 		var/mob/living/L = AM
-		if (HAS_TRAIT(L, TRAIT_FLOWERFIELD_IMMUNITY))
+		if (spares(L))
 			return
 		apply_flower_effect(L, /datum/status_effect/debuff/poppy_arena)
 
@@ -270,6 +294,15 @@
 	if (!locate(field_path) in get_turf(L))
 		L.remove_status_effect(src)
 
+/// TRUE when the field under the owner may hold them this time: not spared, and the roll failed.
+/datum/status_effect/debuff/flower_base/proc/field_holds(context)
+	var/mob/living/L = owner
+	if (!L)
+		return FALSE
+	var/obj/structure/flora/field/field = locate(field_path) in get_turf(L)
+	if (!field || field.spares(L))
+		return FALSE
+	return !field.resisted_by(L, context)
 
 // ---------------------- ROSA PACIFICATION ----------------------------
 /datum/status_effect/debuff/rosa_pacification
@@ -320,7 +353,9 @@
 	L.emote(pick("spin", "dance"), forced=TRUE)
 	L.emote(pick("laugh", "giggle"), forced=TRUE)
 	if (tick_counter >= 4)
-		L.emote("faint", forced=TRUE)
+		if (field_holds(DICE_CONTEXT_MENTAL))
+			L.visible_message(span_danger("[L] reels and drops to the ground!"), span_userdanger("The world spins and I drop to the ground!"))
+			L.Knockdown(1 SECONDS)
 		qdel(src)
 
 /atom/movable/screen/alert/status_effect/debuff/salvia_madness
@@ -406,9 +441,9 @@
 		L.emote("yawn", forced=TRUE)
 
 	if (tick_counter % 15 == 0 && !L.has_status_effect(/datum/status_effect/incapacitating/sleeping))
-		if(prob(65))
+		if(prob(65) && field_holds(DICE_CONTEXT_MENTAL))
 			L.visible_message(span_danger("[L] suddenly collapses!"))
-			L.apply_status_effect(STATUS_EFFECT_UNCONSCIOUS, 5 SECONDS)
+			L.apply_status_effect(STATUS_EFFECT_UNCONSCIOUS, 3 SECONDS)
 			L.emote("snore", forced=TRUE)
 
 /atom/movable/screen/alert/status_effect/debuff/calendula_sedation
@@ -464,8 +499,8 @@
 	if (!M || M.stat != CONSCIOUS) return
 	check_field_presence()
 	M.set_confusion_if_lower(0.5 SECONDS)
-	if (prob(15) && !M.has_status_effect(/datum/status_effect/frost_trap))
-		M.apply_status_effect(/datum/status_effect/frost_trap)
+	if (prob(15) && !M.has_status_effect(/datum/status_effect/frost_trap) && field_holds(DICE_CONTEXT_PHYSICAL))
+		M.apply_status_effect(/datum/status_effect/frost_trap, SPELL_CONTROL_CAP)
 		M.adjustFireLoss(-8)
 
 /atom/movable/screen/alert/status_effect/debuff/matricaria_remedy

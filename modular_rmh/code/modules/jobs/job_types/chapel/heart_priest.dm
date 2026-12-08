@@ -46,6 +46,7 @@
 
 	allowed_patrons = list(/datum/patron/faerun/good_gods/Sune)
 	attribute_sheet = /datum/attribute_holder/sheet/job/heart_priest
+	class_level = 7
 
 
 	traits = list(
@@ -59,6 +60,9 @@
 
 	magic_user = TRUE
 	spell_points = 30
+	caster_archetype = CASTER_FULL
+	caster_rank_skill = /datum/attribute/skill/magic/holy
+	caster_stat = STAT_WISDOM
 
 	spells = list(/datum/action/cooldown/spell/undirected/list_target/convert_role/chapel_acolyte,
 		/datum/action/cooldown/spell/undirected/call_bird/priest,
@@ -81,6 +85,7 @@
 		/datum/action/cooldown/spell/undirected/longstrider,
 		/datum/action/cooldown/spell/undirected/conjure_item/light,
 		/datum/action/cooldown/spell/undirected/locate_dead,
+		/datum/action/cooldown/spell/aoe/churn_undead/channel,
 		/datum/action/cooldown/spell/sacred_flame,
 		/datum/action/cooldown/spell/enrapture,
 		/datum/action/cooldown/spell/forced_orgasm,

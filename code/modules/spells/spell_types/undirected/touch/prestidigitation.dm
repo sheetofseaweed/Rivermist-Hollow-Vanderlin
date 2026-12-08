@@ -11,11 +11,12 @@
 
 	point_cost = 1
 	school = SCHOOL_TRANSMUTATION
-	attunements = list(
-		/datum/attunement/arcyne = 0.2,
-	)
 
 	cooldown_time = 1 MINUTES
+
+	slot_level = 0
+	required_form = FORM_ARCANE
+	required_technique = TECHNIQUE_ALTERATION
 
 	hand_path = /obj/item/melee/touch_attack/prestidigitation
 	draw_message = "I prepare to perform a minor arcyne incantation."
@@ -85,7 +86,7 @@
 			span_notice("I begin to scour \the [target.name] away with my arcyne power..."),
 		)
 		if(do_after(owner, cleanspeed, target))
-			to_chat(owner, span_notice("I expunge \the [target.name] with my mana."))
+			to_chat(owner, span_notice("I expunge \the [target.name] with my arcyne power."))
 			target.wash(CLEAN_WASH)
 			return TRUE
 		return FALSE

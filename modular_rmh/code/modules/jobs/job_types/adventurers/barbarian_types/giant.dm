@@ -29,6 +29,7 @@
 	give_bank_account = TRUE
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_barbarian/giant
+	class_level = 5
 
 
 	traits = list(
@@ -42,7 +43,7 @@
 	)
 
 	spells = list(
-		/datum/action/cooldown/spell/undirected/giant_shape
+		/datum/action/cooldown/spell/undirected/giant_shape/rage
 	)
 
 /datum/job/advclass/combat/adventurer_barbarian/giant/after_spawn(mob/living/carbon/human/spawned, client/player_client)
