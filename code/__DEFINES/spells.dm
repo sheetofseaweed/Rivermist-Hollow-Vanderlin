@@ -14,6 +14,12 @@
 #define SPELL_RECOVERY_MINOR (2 SECONDS)
 /// Shared recovery after any other spell with a slot level.
 #define SPELL_RECOVERY_SLOT (3 SECONDS)
+/// Charge time added for each slot level above the first, as a share of the spell's own time.
+#define SPELL_CHARGE_LEVEL_STEP 0.2
+/// Highest charge multiplier for a pact caster, whose slots all share one level.
+#define SPELL_CHARGE_PACT_CAP 1.5
+/// Brute or burn damage to the head, after armour, that forces the roll to hold a slot charge.
+#define SPELL_CHARGE_HEAD_HIT 15
 /// Own cooldown of a single-target attack spell that a slot paid for.
 #define SPELL_ATTACK_COOLDOWN (6 SECONDS)
 /// Own cooldown of an area attack spell that a slot paid for.

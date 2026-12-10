@@ -205,12 +205,12 @@
 		screen_loc = get_spell_slot_screen_loc(SPELL_SLOT_MIN)
 		alpha = 255
 		name = "Level [slot_level] Pact Slots ([current]/[maximum])"
-		desc = "All my pact slots are level [slot_level]. A short rest refills them all. Charges: [current]/[maximum]."
+		desc = "All my pact slots are level [slot_level]. A short rest refills them all. A higher slot takes longer to charge: a fifth more for each level above the first, up to a half more. Charges: [current]/[maximum]."
 		return TRUE
 	screen_loc = get_spell_slot_screen_loc(slot_level)
 	alpha = maximum > 0 ? 255 : 110
 	name = "[selected ? "Next cast: " : ""]Level [slot_level] Spell Slot ([current]/[maximum])"
-	desc = "A spell takes the lowest slot that fits. Click to cast my next spell from a level [slot_level] slot instead; click again to put it away. Charges: [current]/[maximum]."
+	desc = "A spell takes the lowest slot that fits. Click to cast my next spell from a level [slot_level] slot instead; click again to put it away. A higher slot takes longer to charge: a fifth more for each level above the first. Charges: [current]/[maximum]."
 	return TRUE
 
 /// Pact casters show only the pact level and MIN. Non-casters show only a level they hold a slot of.

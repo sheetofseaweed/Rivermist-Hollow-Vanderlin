@@ -97,51 +97,6 @@
 	spell_cost = 150
 	cooldown_time = 80 SECONDS
 
-/datum/action/cooldown/spell/projectile/fireball/greater
-	name = "Fireball (Greater)"
-	desc = "Shoot out an immense ball of fire that explodes on impact."
-	button_icon_state = "fireball_greater"
-
-	point_cost = 6
-
-	charge_time = 4 SECONDS
-	charge_drain = 2
-	charge_slowdown = 1.3
-	cooldown_time = 70 SECONDS
-	spell_cost = 80
-	spell_flags = NONE
-
-	projectile_type = /obj/projectile/magic/aoe/fireball/rogue/great
-
-	slot_level = 3
-	minor_cost = 0
-	minor_projectile_type = null
-	slot_label = "Greater Fireball"
-	required_level = MASTERY_RANK_EXPERT
-	prerequisite_spells = list(/datum/action/cooldown/spell/projectile/fireball)
-
-/datum/action/cooldown/spell/projectile/fireball/greater/apply_level_profile(obj/projectile/magic/aoe/fireball/to_fire, level)
-	switch(level)
-		if(3)
-			to_fire.damage = 110
-			to_fire.exp_light = 4
-			to_fire.exp_fire = 3
-			to_fire.exp_heavy = 0
-			to_fire.speed = 6
-		if(4)
-			to_fire.damage = 130
-			to_fire.exp_light = 4
-			to_fire.exp_fire = 4
-			to_fire.exp_heavy = 0
-			to_fire.speed = 6
-		// The only heavy blast left; light range 5 reaches four tiles.
-		if(5)
-			to_fire.damage = 150
-			to_fire.exp_light = 5
-			to_fire.exp_fire = 4
-			to_fire.exp_heavy = 1
-			to_fire.speed = 6
-
 /obj/projectile/magic/aoe/fireball/rogue
 	name = "fireball"
 	exp_heavy = 0
@@ -156,18 +111,6 @@
 	hitsound = 'sound/fireball.ogg'
 	aoe_range = 0
 	speed = 3
-
-/obj/projectile/magic/aoe/fireball/rogue/great
-	name = "fireball"
-	exp_devi = 0
-	exp_heavy = 1
-	exp_light = 5
-	exp_flash = 0
-	exp_fire = 4
-	damage = 130
-	exp_hotspot = 0
-	aoe_range = 0
-	speed = 6
 
 /// Minor Fireball: a small fixed blast reaching adjacent tiles, no ignition.
 /obj/projectile/magic/firebolt_minor

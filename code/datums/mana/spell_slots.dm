@@ -145,6 +145,8 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 	var/tmp/rest_interrupted = FALSE
 	var/tmp/rest_last_health
 	var/tmp/rest_started_at
+	/// World time of the last roll to hold charges, so one hit tests a charge at most once.
+	var/tmp/last_charge_check
 
 /datum/spell_slots/New(datum/mind/owner, caster_archetype, skill, stat, start_level)
 	. = ..()
@@ -181,6 +183,7 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 	body_ref = WEAKREF(body)
 	RegisterSignal(body, COMSIG_SKILL_RANK_CHANGE, PROC_REF(on_rank_change))
 	RegisterSignal(body, COMSIG_LIVING_WOUND_GAINED, PROC_REF(on_wound))
+	RegisterSignal(body, COMSIG_LIVING_HEAD_STRUCK, PROC_REF(on_head_struck))
 	RegisterSignal(body, COMSIG_MOB_DEATH, PROC_REF(on_death))
 	update_hud()
 
@@ -190,7 +193,7 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 	rest_interrupted = TRUE
 	if(!old_body)
 		return
-	UnregisterSignal(old_body, list(COMSIG_SKILL_RANK_CHANGE, COMSIG_LIVING_WOUND_GAINED, COMSIG_MOB_DEATH))
+	UnregisterSignal(old_body, list(COMSIG_SKILL_RANK_CHANGE, COMSIG_LIVING_WOUND_GAINED, COMSIG_LIVING_HEAD_STRUCK, COMSIG_MOB_DEATH))
 	if(ishuman(old_body))
 		var/mob/living/carbon/human/human_body = old_body
 		human_body.remove_spell_slot_hud()
@@ -633,11 +636,12 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 /// A wound breaks concentration unless a constitution roll holds it.
 /datum/spell_slots/proc/on_wound(datum/source, datum/wound/wound)
 	SIGNAL_HANDLER
-	var/datum/action/cooldown/spell/current = get_concentration()
-	if(!current)
-		return
 	var/mob/living/body = get_body()
 	if(!body)
+		return
+	check_charges(body)
+	var/datum/action/cooldown/spell/current = get_concentration()
+	if(!current)
 		return
 	var/result = body.diceroll(body.get_stat(STAT_CONSTITUTION), context = DICE_CONTEXT_MENTAL)
 	if(result == DICE_SUCCESS || result == DICE_CRIT_SUCCESS)
@@ -645,6 +649,29 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 		return
 	to_chat(body, span_warning("The wound breaks my concentration on [current.name]!"))
 	break_concentration(CONCENTRATION_WOUNDED)
+
+/// A hard blow to the head tests slot charges as a wound does; concentration is left alone.
+/datum/spell_slots/proc/on_head_struck(datum/source, damage, damagetype)
+	SIGNAL_HANDLER
+	if(damage < SPELL_CHARGE_HEAD_HIT || (damagetype != BRUTE && damagetype != BURN))
+		return
+	var/mob/living/body = get_body()
+	if(body)
+		check_charges(body, head_blow = TRUE)
+
+/// Each charge that would spend a numbered slot holds only on a constitution roll, at most once a tick.
+/datum/spell_slots/proc/check_charges(mob/living/body, head_blow = FALSE)
+	if(last_charge_check == world.time)
+		return
+	for(var/datum/action/cooldown/spell/spell in body.actions)
+		if(!spell.charge_risks_slot())
+			continue
+		last_charge_check = world.time
+		var/result = body.diceroll(spell.get_charge_hold_requirement(), context = DICE_CONTEXT_MENTAL)
+		if(result == DICE_SUCCESS || result == DICE_CRIT_SUCCESS)
+			to_chat(body, span_notice("I hold my casting of [spell.name] through the pain."))
+			continue
+		spell.break_charge(head_blow)
 
 /datum/spell_slots/proc/on_death(datum/source)
 	SIGNAL_HANDLER

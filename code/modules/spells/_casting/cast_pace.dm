@@ -28,9 +28,57 @@
 	var/mob/living/caster = owner
 	return max(caster.spell_recovery_until - world.time, 0)
 
-/// Charge time of the cast about to begin: the spell's own, or the recovery left when that is longer.
+/// Charge time of the cast about to begin: the slot-scaled charge, or the recovery left when that is longer.
 /datum/action/cooldown/spell/proc/get_paced_charge_time()
-	return max(get_adjusted_charge_time(), get_recovery_left())
+	return max(get_slot_charge_time(), get_recovery_left())
+
+/// The spell's own charge time scaled by the slot level this cast takes; Quickened stays near instant.
+/datum/action/cooldown/spell/proc/get_slot_charge_time()
+	var/charge = get_adjusted_charge_time()
+	if(charge > 0 && !metamagic_applies(METAMAGIC_QUICKENED))
+		charge *= get_slot_charge_multiplier()
+	return charge
+
+/// Scrolls and the twin cast were paid elsewhere; an open twin window counts before its cast begins.
+/datum/action/cooldown/spell/proc/is_charge_free()
+	return is_free_cast() || twin_cast_ready()
+
+/// A numbered slot charges a fifth longer per level above the first; a pact caster's stops at a half.
+/datum/action/cooldown/spell/proc/get_slot_charge_multiplier()
+	if(!uses_spell_slots() || is_charge_free())
+		return 1
+	var/level = get_cast_level()
+	if(isnull(level) || level <= SPELL_SLOT_MIN)
+		return 1
+	var/multiplier = 1 + SPELL_CHARGE_LEVEL_STEP * (level - SPELL_SLOT_MIN)
+	if(get_spell_slots()?.archetype == CASTER_PACT)
+		return min(multiplier, SPELL_CHARGE_PACT_CAP)
+	return multiplier
+
+/// TRUE while a charge is set to spend a numbered slot, so a wound or a head blow may break it.
+/datum/action/cooldown/spell/proc/charge_risks_slot()
+	if(!currently_charging || !uses_spell_slots() || is_charge_free())
+		return FALSE
+	var/level = get_cast_level()
+	return !isnull(level) && level >= SPELL_SLOT_MIN
+
+/// Constitution roll to hold a charge through a wound or head blow: one lower per slot level above the first.
+/datum/action/cooldown/spell/proc/get_charge_hold_requirement()
+	var/mob/living/caster = owner
+	return caster.get_stat(STAT_CONSTITUTION) - max(get_cast_level() - SPELL_SLOT_MIN, 0)
+
+/// A wound or head blow broke the charge: no slot or cooldown is spent, the short recovery follows.
+/datum/action/cooldown/spell/proc/break_charge(head_blow = FALSE)
+	var/mob/living/caster = owner
+	cancel_casting()
+	if(caster.click_intercept == src)
+		unset_click_ability(caster, refund_cooldown = FALSE)
+	if(uses_shared_recovery())
+		caster.extend_spell_recovery(SPELL_RECOVERY_MINOR)
+	caster.visible_message(
+		span_warning("[caster] flinches, and the spell in [caster.p_their()] hands falls apart!"),
+		span_userdanger("[head_blow ? "The blow to my head" : "The wound"] breaks my casting of [name]!"),
+	)
 
 /// Starts the shared recovery after a cast: shorter after a cantrip or a Minor form.
 /datum/action/cooldown/spell/proc/start_shared_recovery()
@@ -40,8 +88,12 @@
 	var/length = SPELL_RECOVERY_SLOT
 	if(slot_level == 0 || cast_slot_level == SPELL_SLOT_MINOR)
 		length = SPELL_RECOVERY_MINOR
-	caster.spell_recovery_until = max(caster.spell_recovery_until, world.time + length)
-	caster.show_spell_recovery(length)
+	caster.extend_spell_recovery(length)
+
+/// Holds the shared recovery for at least length; a longer one already running is kept.
+/mob/living/proc/extend_spell_recovery(length)
+	spell_recovery_until = max(spell_recovery_until, world.time + length)
+	show_spell_recovery(spell_recovery_until - world.time)
 
 /// Redraws the spell buttons now and when the recovery ends, so uncharged spells grey out for its length.
 /mob/living/proc/show_spell_recovery(length)

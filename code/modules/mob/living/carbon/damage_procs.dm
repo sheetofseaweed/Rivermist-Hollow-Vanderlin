@@ -73,6 +73,8 @@
 				BP.add_pain(damage_amount)
 			else
 				adjustPainLoss(damage_amount, forced = forced)
+	if(BP?.body_zone == BODY_ZONE_HEAD && damage_amount > 0)
+		SEND_SIGNAL(src, COMSIG_LIVING_HEAD_STRUCK, damage_amount, damagetype)
 	if(damage_amount)
 		return damage_amount
 	else

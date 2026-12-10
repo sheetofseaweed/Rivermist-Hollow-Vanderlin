@@ -607,7 +607,7 @@
 	TEST_ASSERT(!mastery.can_learn_spell(fireball_path), "Fireball was learnable without a destruction investment.")
 	TEST_ASSERT(mastery.invest_technique(TECHNIQUE_DESTRUCTION), "Could not invest a technique point.")
 	TEST_ASSERT(mastery.can_learn_spell(fireball_path), "Fireball was not learnable with fire two and destruction one.")
-	TEST_ASSERT(!mastery.can_learn_spell(/datum/action/cooldown/spell/projectile/fireball/greater), "Greater fireball was learnable before its prerequisite and rank.")
+	TEST_ASSERT(!mastery.can_learn_spell(/datum/action/cooldown/spell/aoe/on_turf/meteor_storm), "Meteor Storm was learnable before its prerequisite and rank.")
 	TEST_ASSERT(mastery.try_learn_spell(fireball_path), "Learning fireball failed.")
 	TEST_ASSERT(mastery.is_prepared(fireball_path), "A freshly learned spell with room was not prepared.")
 	TEST_ASSERT_NOTNULL(caster.get_spell(fireball_path), "The prepared spell was not granted to the body.")

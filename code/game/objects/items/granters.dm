@@ -172,13 +172,6 @@
 	icon_state = "scrollred"
 	remarks = list("Ignis et oleum..", "Flammam continere ad momentum..", "Flammam iactare..", "Sit flamma constructum..")
 
-/obj/item/book/granter/spell/magick/greaterfireball
-	name = "Scroll of Greater Fireball"
-	spell =  /datum/action/cooldown/spell/projectile/fireball/greater
-	spellname = "greater fireball"
-	icon_state = "scrolldarkred"
-	remarks = list("Ignis et oleum..", "Flammam continere ad momentum..", "Flammam iactare..", "Sit flamma constructum..")
-
 /obj/item/book/granter/spell/magick/lightning
 	name = "Scroll of Lightning"
 	spell =  /datum/action/cooldown/spell/projectile/lightning

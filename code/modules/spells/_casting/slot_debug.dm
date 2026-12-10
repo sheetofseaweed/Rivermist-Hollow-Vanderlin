@@ -49,7 +49,6 @@
 
 	var/static/list/spells_to_grant = list(
 		/datum/action/cooldown/spell/projectile/fireball,
-		/datum/action/cooldown/spell/projectile/fireball/greater,
 		/datum/action/cooldown/spell/projectile/frost_bolt,
 		/datum/action/cooldown/spell/projectile/acid_splash,
 		/datum/action/cooldown/spell/projectile/lightning,

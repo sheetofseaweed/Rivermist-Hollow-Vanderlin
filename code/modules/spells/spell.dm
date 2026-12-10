@@ -1032,7 +1032,9 @@
 	if(shown_cooldown > 0)
 		. += "<b>COOLDOWN:</b> [DisplayTimeText(shown_cooldown)][(paced && minor_at_will) ? "; the minor form has none" : ""]"
 	if(charge_required)
-		. += "<b>CHARGE TIME:</b> [DisplayTimeText(caster_known ? get_adjusted_charge_time() : charge_time)]"
+		var/charge_level = paced ? get_cast_level() : null
+		var/level_text = charge_level >= SPELL_SLOT_MIN ? " at level [charge_level]" : ""
+		. += "<b>CHARGE TIME:</b> [DisplayTimeText(caster_known ? get_slot_charge_time() : charge_time)][level_text][paced ? "; each slot level above the first adds a fifth[get_spell_slots()?.archetype == CASTER_PACT ? ", up to a half" : ""]" : ""]"
 	if(click_to_activate)
 		. += "<b>RANGE:</b> [cast_range]"
 
