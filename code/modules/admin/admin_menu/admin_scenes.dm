@@ -41,6 +41,8 @@ GLOBAL_LIST_EMPTY(admin_scenes)
 GLOBAL_VAR_INIT(admin_scenes_loaded, FALSE)
 /// Live /obj/effect/scene_trigger markers.
 GLOBAL_LIST_EMPTY(scene_triggers)
+/// Admin ckey -> (BYOND macro name -> placed trigger).
+GLOBAL_LIST_EMPTY(scene_triggers_by_key)
 /// Running /datum/admin_scene_run.
 GLOBAL_LIST_EMPTY(scene_runs)
 
@@ -60,8 +62,10 @@ GLOBAL_LIST_EMPTY(scene_runs)
 		if(!islist(scene) || !istext(scene["id"]))
 			continue
 		var/list/clean_steps = list()
-		for(var/list/step in scene["steps"])
-			var/list/clean = sanitize_scene_step(step)
+		var/list/saved_steps = scene["steps"]
+		for(var/step in saved_steps)
+			// Older duplicates may have serialized the step list as a JSON object.
+			var/list/clean = sanitize_scene_step(istext(step) ? saved_steps[step] : step)
 			if(clean)
 				clean_steps += list(clean)
 		var/owner = istext(scene["owner"]) && length(scene["owner"]) ? ckey(scene["owner"]) : null
@@ -167,8 +171,8 @@ GLOBAL_LIST_EMPTY(scene_runs)
 		if(!islist(raw_items) && raw["path"]) // scenes saved before spawn groups: one object per step
 			raw_items = list(list("path" = raw["path"], "dx" = raw["dx"], "dy" = raw["dy"], "dir" = raw["dir"], "amount" = raw["amount"]))
 		var/list/items = step["items"]
-		for(var/list/raw_item in raw_items)
-			var/list/item = sanitize_spawn_item(raw_item)
+		for(var/raw_item in raw_items)
+			var/list/item = sanitize_spawn_item(istext(raw_item) ? raw_items[raw_item] : raw_item)
 			if(item && length(items) < SCENE_MAX_ITEMS)
 				items += list(item)
 		return step
@@ -177,6 +181,19 @@ GLOBAL_LIST_EMPTY(scene_runs)
 			continue
 		step[field] = sanitize_scene_value(step["type"], field, raw[field])
 	return step
+
+/// Copies an ordered snapshot without making the steps or spawn items associative keys.
+/proc/copy_scene_steps(list/steps)
+	var/list/copied_steps = list()
+	for(var/list/step as anything in steps)
+		var/list/copied_step = step.Copy()
+		if(step["type"] == "spawn")
+			var/list/copied_items = list()
+			for(var/list/item as anything in step["items"])
+				copied_items += list(item.Copy())
+			copied_step["items"] = copied_items
+		copied_steps += list(copied_step)
+	return copied_steps
 
 /proc/sanitize_spawn_item(list/raw)
 	if(!islist(raw) || !scene_spawn_type(raw["path"]))
@@ -388,7 +405,7 @@ GLOBAL_LIST_EMPTY(scene_runs)
 
 /datum/admin_scene_run/New(list/scene, turf/anchor, started_by, trigger_radius, mob/living/focus)
 	scene_name = scene["name"]
-	steps = deepCopyList(scene["steps"])
+	steps = copy_scene_steps(scene["steps"])
 	src.anchor = anchor
 	src.started_by = started_by
 	src.trigger_radius = trigger_radius
@@ -700,6 +717,9 @@ GLOBAL_LIST_EMPTY(scene_runs)
 	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
 	var/scene_id
 	var/radius = 1
+	/// Set on triggers that are activated by the placing admin's key.
+	var/activation_key
+	var/activation_owner
 	/// "once" fires one time then deletes itself; "repeat" fires again after the cooldown;
 	/// "each" fires separately for every player who comes in range, the scene's "In trigger"
 	/// steps reaching only that player, and again for the same player after the cooldown (0: never).
@@ -727,6 +747,13 @@ GLOBAL_LIST_EMPTY(scene_runs)
 
 /obj/effect/scene_trigger/Destroy()
 	GLOB.scene_triggers -= src
+	if(activation_key)
+		var/list/bindings = GLOB.scene_triggers_by_key[activation_owner]
+		bindings -= activation_key
+		if(!length(bindings))
+			GLOB.scene_triggers_by_key -= activation_owner
+		var/client/owner = GLOB.directory[activation_owner]
+		owner?.refresh_scene_keys()
 	QDEL_NULL(watcher)
 	QDEL_LIST(links)
 	return ..()
@@ -771,7 +798,7 @@ GLOBAL_LIST_EMPTY(scene_runs)
 
 /// Fires when the mob qualifies and the trigger is ready. Returns TRUE when it fired.
 /obj/effect/scene_trigger/proc/try_fire(mob/living/candidate)
-	if(!armed || QDELETED(src) || candidate.stat == DEAD)
+	if(mode == "key" || !armed || QDELETED(src) || candidate.stat == DEAD)
 		return FALSE
 	if(mode == "each")
 		// Every player on their own: no shared cooldown, only this player's last time.
@@ -789,7 +816,7 @@ GLOBAL_LIST_EMPTY(scene_runs)
 	INVOKE_ASYNC(src, PROC_REF(fire), candidate)
 	return TRUE
 
-/obj/effect/scene_trigger/proc/fire(mob/living/cause)
+/obj/effect/scene_trigger/proc/fire(mob/cause)
 	fired++
 	log_admin("Scene trigger \"[scene_name()]\" at [AREACOORD(src)] set off by [cause ? key_name(cause) : "an admin"].")
 	if(cause)
@@ -802,6 +829,35 @@ GLOBAL_LIST_EMPTY(scene_runs)
 		return
 	if(mode == "repeat")
 		next_fire = world.time + cooldown SECONDS
+
+/client/proc/fire_scene_key(key_name)
+	var/list/bindings = GLOB.scene_triggers_by_key[ckey]
+	var/obj/effect/scene_trigger/trigger = bindings?[key_name]
+	if(QDELETED(trigger) || !trigger.armed || !check_rights_for(src, R_FUN))
+		return FALSE
+	if(!scene_visible_to(load_admin_scenes()[trigger.scene_id], ckey))
+		return FALSE
+	INVOKE_ASYNC(trigger, TYPE_PROC_REF(/obj/effect/scene_trigger, fire), mob)
+	return TRUE
+
+/// Armed scene keys for this admin. Unmodified keys use the game's regular KeyDown/KeyUp.
+/client/var/list/scene_keys
+/client/var/list/scene_keys_down
+
+/client/proc/refresh_scene_keys()
+	var/list/bindings = GLOB.scene_triggers_by_key[ckey]
+	if(!length(bindings) && !length(scene_keys))
+		return
+	var/list/active = list()
+	if(holder && check_rights_for(src, R_FUN))
+		for(var/key in bindings)
+			var/obj/effect/scene_trigger/trigger = bindings[key]
+			if(trigger.armed && scene_visible_to(load_admin_scenes()[trigger.scene_id], ckey))
+				active += key
+	var/say_was_bound = (say_macro_key in scene_keys)
+	scene_keys = active
+	if(say_macro_key && say_was_bound != (say_macro_key in active))
+		update_say_macro()
 
 /// Line from a trigger to a teleport's point B. Seen only by admins and ghosts.
 /obj/effect/scene_link
@@ -846,6 +902,9 @@ GLOBAL_LIST_EMPTY(scene_runs)
 /datum/admin_scene_editor
 	var/owner_ckey
 	var/selected_id
+	var/trigger_mode = "once"
+	var/trigger_key
+	var/choosing_trigger_key = FALSE
 	/// Last object search: query and results for the spawn picker.
 	var/search_query = ""
 	var/list/search_results = list()
@@ -899,7 +958,7 @@ GLOBAL_LIST_EMPTY(scene_runs)
 			"scene" = trigger.scene_name(),
 			"where" = "[get_area_name(trigger, TRUE)] ([trigger.x], [trigger.y], [trigger.z])",
 			"radius" = trigger.radius,
-			"mode" = trigger.mode,
+			"mode" = trigger.activation_key ? "Keybind ([trigger.activation_key])" : trigger.mode,
 			"cooldown" = trigger.cooldown,
 			"players" = LAZYLEN(trigger.fired_for),
 			"armed" = trigger.armed,
@@ -974,6 +1033,8 @@ GLOBAL_LIST_EMPTY(scene_runs)
 	data["search_query"] = search_query
 	data["search_results"] = search_results
 	data["status"] = status
+	data["trigger_mode"] = trigger_mode
+	data["trigger_key"] = trigger_key
 	return data
 
 /// Searches the spawn catalogue (the same list build mode uses) for the object picker.
@@ -1089,6 +1150,17 @@ GLOBAL_LIST_EMPTY(scene_runs)
 	preview_images = null
 	preview_client = null
 
+/// Returns a single BYOND key name, or null on cancel.
+/datum/admin_scene_editor/proc/choose_trigger_key(mob/user)
+	var/static/list/keys
+	if(!keys)
+		keys = list("Space")
+		for(var/code in 33 to 123)
+			var/key_name = browser_keycode_to_byond("[code]")
+			if(key_name)
+				keys += key_name
+	return input(user, "Choose the key by its English name.", "Scene trigger key", trigger_key || "F9") as null|anything in keys
+
 /datum/admin_scene_editor/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	if(.)
@@ -1127,7 +1199,7 @@ GLOBAL_LIST_EMPTY(scene_runs)
 			var/list/made = list("id" = id, "name" = "New scene", "owner" = user.ckey, "shared" = FALSE, "steps" = list())
 			if(action == "duplicate" && scene)
 				made["name"] = copytext_char("[scene["name"]] (copy)", 1, 61)
-				made["steps"] = deepCopyList(scene["steps"])
+				made["steps"] = copy_scene_steps(scene["steps"])
 			scenes[id] = made
 			selected_id = id
 			save_admin_scenes()
@@ -1242,28 +1314,68 @@ GLOBAL_LIST_EMPTY(scene_runs)
 			run_admin_scene(scene["id"], get_turf(user), key_name(user), delay SECONDS)
 			message_admins(span_adminnotice("[key_name_admin(user)] started the scene \"[scene["name"]]\"[delay ? " in [delay] s" : ""] at [ADMIN_VERBOSEJMP(user)]."))
 			return TRUE
-		if("place_trigger")
-			if(!scene)
+		if("set_trigger_mode")
+			if(choosing_trigger_key || ui_status(user, state) != UI_INTERACTIVE)
 				return FALSE
+			var/new_mode = params["mode"]
+			if(new_mode in list("once", "repeat", "each"))
+				trigger_mode = new_mode
+				return TRUE
+			if(new_mode != "key")
+				return FALSE
+			var/client/chooser = user.client
+			choosing_trigger_key = TRUE
+			var/chosen_key = choose_trigger_key(user)
+			if(QDELETED(src))
+				return FALSE
+			choosing_trigger_key = FALSE
+			if(!chosen_key || QDELETED(ui) || !chooser || user?.client != chooser || ui_status(user, state) != UI_INTERACTIVE)
+				return FALSE
+			trigger_mode = "key"
+			trigger_key = chosen_key
+			return TRUE
+		if("place_trigger")
+			if(choosing_trigger_key || !scene || !length(scene["steps"]) || ui_status(user, state) != UI_INTERACTIVE)
+				return FALSE
+			var/client/placer = user.client
 			var/turf/here = get_turf(user)
 			if(!here)
 				return FALSE
+			var/activation_key = trigger_mode == "key" ? trigger_key : null
+			var/list/bindings
+			if(activation_key)
+				bindings = GLOB.scene_triggers_by_key[user.ckey]
+				if(bindings?[activation_key])
+					status = "[activation_key] is already assigned to another scene trigger."
+					to_chat(user, span_warning(status))
+					return TRUE
 			var/obj/effect/scene_trigger/trigger = new(here)
 			trigger.scene_id = scene["id"]
 			trigger.placed_by = key_name(user)
-			trigger.mode = (params["mode"] in list("repeat", "each")) ? params["mode"] : "once"
-			// Per player, 0 means once for each player; a shared repeat needs a real pause.
-			var/cooldown = text2num("[params["cooldown"]]")
-			if(trigger.mode == "each")
-				trigger.cooldown = clamp(isnum(cooldown) ? cooldown : 0, 0, 3600)
-			else
-				trigger.cooldown = clamp(cooldown || 60, 5, 3600)
-			trigger.delay = clamp(text2num("[params["delay"]]") || 0, 0, 3600)
-			trigger.who = params["who"] == "living" ? "living" : "players"
 			trigger.name = "scene trigger: [scene["name"]]"
-			trigger.watch(clamp(round(text2num("[params["radius"]]") || 0), 0, 10))
-			log_admin("[key_name(user)] placed a trigger for the scene \"[scene["name"]]\" at [AREACOORD(here)] (radius [trigger.radius], [trigger.mode]).")
-			status = "Trigger placed. Teleport lines are drawn from it to every point B."
+			trigger.mode = trigger_mode
+			var/radius = clamp(round(text2num("[params["radius"]]") || 0), 0, 10)
+			if(activation_key)
+				trigger.activation_key = activation_key
+				trigger.activation_owner = user.ckey
+				if(!bindings)
+					bindings = list()
+					GLOB.scene_triggers_by_key[user.ckey] = bindings
+				bindings[activation_key] = trigger
+				placer.refresh_scene_keys()
+				winset(placer, "mapwindow.map", "focus=true")
+				trigger.radius = radius
+				trigger.refresh_links()
+				status = "Trigger placed. Press [activation_key] to run this scene."
+			else
+				// In each-player mode zero means once per player.
+				var/cooldown = text2num("[params["cooldown"]]")
+				trigger.cooldown = trigger.mode == "each" ? clamp(isnum(cooldown) ? cooldown : 0, 0, 3600) : clamp(cooldown || 60, 5, 3600)
+				trigger.delay = clamp(text2num("[params["delay"]]") || 0, 0, 3600)
+				trigger.who = params["who"] == "living" ? "living" : "players"
+				trigger.watch(radius)
+				status = "Trigger placed. Teleport lines are drawn from it to every point B."
+			log_admin("[key_name(user)] placed a trigger for the scene \"[scene["name"]]\" at [AREACOORD(here)] (radius [trigger.radius], [trigger.mode], [activation_key || "proximity"]).")
 			return TRUE
 		if("trigger_action")
 			var/obj/effect/scene_trigger/trigger = locate(params["ref"]) in GLOB.scene_triggers
@@ -1274,6 +1386,8 @@ GLOBAL_LIST_EMPTY(scene_runs)
 					trigger.fire(null)
 				if("toggle")
 					trigger.armed = !trigger.armed
+					var/client/owner = GLOB.directory[trigger.activation_owner]
+					owner?.refresh_scene_keys()
 				if("jump")
 					user.forceMove(get_turf(trigger))
 				if("remove")
