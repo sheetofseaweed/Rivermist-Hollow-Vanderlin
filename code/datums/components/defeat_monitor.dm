@@ -29,9 +29,10 @@
 	RegisterSignal(parent, COMSIG_SEX_CLIMAX, PROC_REF(on_climax))
 	RegisterSignal(parent, COMSIG_LIVING_DEFEAT_RESCUED, PROC_REF(on_defeat_rescued))
 	RegisterSignal(parent, COMSIG_LIVING_DEFEATED, PROC_REF(on_defeated))
+	RegisterSignal(parent, COMSIG_LIVING_HUNTED, PROC_REF(on_hunted))
 
 /datum/component/defeat_monitor/UnregisterFromParent()
-	UnregisterSignal(parent, list(COMSIG_LIVING_HEALTH_UPDATE, COMSIG_SEX_CLIMAX, COMSIG_LIVING_DEFEAT_RESCUED, COMSIG_LIVING_DEFEATED))
+	UnregisterSignal(parent, list(COMSIG_LIVING_HEALTH_UPDATE, COMSIG_SEX_CLIMAX, COMSIG_LIVING_DEFEAT_RESCUED, COMSIG_LIVING_DEFEATED, COMSIG_LIVING_HUNTED))
 
 /datum/component/defeat_monitor/proc/is_defeat_eligible()
 	var/mob/living/living_parent = parent
@@ -170,6 +171,16 @@
 	SIGNAL_HANDLER
 	reset_shock_defeat_window()
 
+/// A horny mob hunts or uses the parent: offer the "Give in" alert. A null phase ends that hunt.
+/datum/component/defeat_monitor/proc/on_hunted(datum/source, mob/living/hunter, new_phase)
+	SIGNAL_HANDLER
+	var/mob/living/living_parent = parent
+	if(!istype(living_parent))
+		return
+	if(!isnull(new_phase) && !living_parent.defeat_system_is_eligible())
+		return
+	living_parent.note_horny_hunt(hunter, new_phase)
+
 /// A holy character (TRAIT_HOLY) bringing a downed victim to climax frees them - the design's
 /// "ERP with the saints" rescue (section 3.1). A holy one who is actively harming the victim
 /// (aggressive grab / recent attacker) is blocked by defeat_can_be_rescued_by, so only a tender act frees.
@@ -202,6 +213,9 @@
 	if(living_parent.has_status_effect(/datum/status_effect/defeat_knockout))
 		return FALSE
 	if(living_parent.has_status_effect(/datum/status_effect/mob_horny_knockout))
+		return FALSE
+	// Giving in on the spot spares the defeat: these climaxes do not count.
+	if(living_parent.is_given_in_to_horny())
 		return FALSE
 	if(source != living_parent)
 		return FALSE

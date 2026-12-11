@@ -20,6 +20,10 @@ have ways of interacting with a specific atom and control it. They posses a blac
 	var/ai_traits
 	/// Which horny-mob family this controller belongs to for player ERP filtering.
 	var/horny_pref_family_flag = NONE
+	/// Horny profile type this controller hunts with; null takes the root profile of its family.
+	var/horny_profile_type
+	/// Horny AI only claims targets that are down, yielded or already in its hold, so a boss fights first.
+	var/horny_claims_fallen = FALSE
 	///Current actions planned to be performed by the AI in the upcoming plan
 	var/list/planned_behaviors
 	///Current actions being performed by the AI.
@@ -348,6 +352,9 @@ have ways of interacting with a specific atom and control it. They posses a blac
 	if(attacker == pawn || QDELETED(attacker))
 		return
 	set_blackboard_key(BB_LAST_ATTACKED_AT, world.time)
+	// A pacifist's blow never lands, so the swing alone earns no grudge.
+	if(isliving(attacker) && isliving(pawn) && !HAS_TRAIT(attacker, TRAIT_PACIFISM))
+		record_mob_grudge(pawn, attacker)
 	enter_alert_mode(AI_ALERT_ON_ATTACK_TIME)
 	if(ai_status == AI_STATUS_IDLE)
 		set_ai_status(AI_STATUS_ON)

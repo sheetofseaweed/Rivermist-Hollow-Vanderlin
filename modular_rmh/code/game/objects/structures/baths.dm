@@ -200,6 +200,11 @@
 				return null
 		return T
 
+	if(target.loc == T)
+		for(var/obj/structure/hotspring/spring in T)
+			if(!spring.edge)
+				return T
+
 	if(!istype(T, /turf/open/water))
 		if(istype(T, /turf/open/lava) && user == target)
 			to_chat(user, span_warning("Why am I doing this..."))

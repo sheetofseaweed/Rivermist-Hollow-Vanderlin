@@ -8,36 +8,45 @@
 /datum/unit_test/phobia_prefs_sanitize/Run()
 	var/datum/preferences/prefs = allocate(/datum/preferences)
 	prefs.phobias = list(
-		"snakes" = list(
+		"lycans" = list(
 			"reactions" = list("stupor" = PHOBIA_TRIGGER_ALL, "avert_gaze" = PHOBIA_TRIGGER_SIGHT, "nonsense" = 1),
 			"emotes" = list("scream", "dance", "scream", "cry", "gasp", "whimper", "shiver"),
 			"custom" = "<b>clutches</b> a charm.",
 			"cooldown" = 1,
 			"philia" = 1,
 		),
-		"lamias" = list(),
+		"werewolves" = list(),
 		"no_such_fear" = list(),
 		"strangers" = list("reactions" = list("stupor" = PHOBIA_TRIGGER_ALL), "progression" = 1, "philia" = 1),
 	)
 	prefs.validate_phobias()
 	PH_ASSERT_EQUAL(length(prefs.phobias), 2, "Unknown and repeated fears are dropped")
-	var/list/lamias = prefs.phobias["lamias"]
-	PH_ASSERT(islist(lamias), "The old snakes id loads as lamias")
-	var/list/reactions = lamias["reactions"]
+	var/list/werewolves = prefs.phobias["werewolves"]
+	PH_ASSERT(islist(werewolves), "The old lycans id loads as werewolves")
+	var/list/reactions = werewolves["reactions"]
 	PH_ASSERT_EQUAL(reactions["stupor"], PHOBIA_TRIGGER_ALL, "Allowed triggers stay")
 	PH_ASSERT(isnull(reactions["avert_gaze"]), "A reaction left with no allowed trigger is dropped")
 	PH_ASSERT(isnull(reactions["nonsense"]), "Unknown reactions are dropped")
-	var/list/emotes = lamias["emotes"]
+	var/list/emotes = werewolves["emotes"]
 	PH_ASSERT_EQUAL(length(emotes), PHOBIA_MAX_EMOTES, "Emotes are capped")
 	PH_ASSERT(!("dance" in emotes), "Emotes outside the list are dropped")
-	PH_ASSERT_EQUAL(lamias["custom"], "clutches a charm.", "Markup is stripped from the custom emote")
-	PH_ASSERT_EQUAL(lamias["cooldown"], PHOBIA_COOLDOWN_MIN, "The cooldown is clamped")
-	PH_ASSERT_EQUAL(lamias["philia"], 0, "A Philia needs progression")
+	PH_ASSERT_EQUAL(werewolves["custom"], "clutches a charm.", "Markup is stripped from the custom emote")
+	PH_ASSERT_EQUAL(werewolves["cooldown"], PHOBIA_COOLDOWN_MIN, "The cooldown is clamped")
+	PH_ASSERT_EQUAL(werewolves["philia"], 0, "A Philia needs progression")
 	var/list/strangers = prefs.phobias["strangers"]
 	var/list/stranger_reactions = strangers["reactions"]
 	PH_ASSERT_EQUAL(stranger_reactions["stupor"], PHOBIA_TRIGGER_HEARING, "A fear known only by words keeps only the hearing trigger")
 	PH_ASSERT_EQUAL(strangers["progression"], 1, "Progression is kept")
 	PH_ASSERT_EQUAL(strangers["philia"], 0, "Only living fears can become a Philia")
+
+	var/list/renamed = sanitize_phobia_config(list(
+		"reactions" = list("stumble" = PHOBIA_TRIGGER_SIGHT, "hesitation" = PHOBIA_TRIGGER_HEARING),
+		"emotes" = list("shiver", "groan"),
+	), get_phobia_source("spiders"))
+	var/list/renamed_reactions = renamed["reactions"]
+	PH_ASSERT_EQUAL(renamed_reactions["hesitation"], PHOBIA_TRIGGER_SIGHT | PHOBIA_TRIGGER_HEARING, "Stop running merged into hesitation, keeping both triggers")
+	var/list/renamed_emotes = renamed["emotes"]
+	PH_ASSERT(length(renamed_emotes) == 1 && renamed_emotes[1] == "tremble", "The shiver emote became tremble and groan was dropped")
 
 	prefs.phobias = list()
 	var/count = 0
@@ -134,8 +143,9 @@
 	PH_ASSERT_EQUAL(length(found), 4, "Each old fear becomes one phobia")
 	PH_ASSERT(found["race_goblin"] && found["nobles"] && found["darkness"] && found["jesters"], "The right phobias are made")
 	var/list/expected = list(
-		"/datum/species/orc" = "race_orc",
-		"/datum/species/halforc" = "race_orc",
+		"/datum/species/orc" = "orcs",
+		"/datum/species/halforc" = "race_halforc",
+		"/datum/species/ogre" = "ogres",
 		"/datum/species/halfling" = "race_halfling",
 		"/datum/species/demihuman" = "race_beastkin",
 		"/datum/species/dwarf" = "race_dwarf",
@@ -143,12 +153,14 @@
 		"/datum/species/triton" = "race_triton",
 		"/datum/species/rakshari" = "race_tabaxi",
 		"/datum/species/kobold" = "race_kobold",
-		"/datum/species/werewolf" = "lycans",
+		"/datum/species/werewolf" = "werewolves",
 	)
 	for(var/species_text in expected)
 		PH_ASSERT_EQUAL(legacy_traumatized_source(species_text), expected[species_text], "Every old Traumatized fear maps to a phobia")
 	PH_ASSERT_EQUAL(get_phobia_source("race_rakshari")?.id, "race_tabaxi", "Old race ids still load")
 	PH_ASSERT_EQUAL(get_phobia_source("constructs")?.id, "race_warforged", "Constructs load as warforged")
+	PH_ASSERT_EQUAL(get_phobia_source("race_orc")?.id, "orcs", "The old orc fear loads as Orcs")
+	PH_ASSERT_EQUAL(get_phobia_source("race_gnoll")?.id, "gnolls", "Old race ids of monsters load")
 
 	var/savefile/save = new
 	// ImportText takes the ". = value" form ExportText writes; a removed type then reads back as null, as in old saves.
@@ -168,8 +180,8 @@
 /datum/unit_test/phobia_reactions_fire/Run()
 	var/datum/phobia_source/spiders = get_phobia_source("spiders")
 	PH_ASSERT(spiders.mob_types[/mob/living/simple_animal/hostile/retaliate/spider], "Spiders fear spiders")
-	var/datum/phobia_source/all_monsters = get_phobia_source("all_monsters")
-	PH_ASSERT(all_monsters.mob_types[/mob/living/simple_animal/hostile/retaliate/spider], "All monsters covers spiders")
+	var/datum/phobia_source/beasts = get_phobia_source("beasts")
+	PH_ASSERT(beasts.mob_types[/mob/living/simple_animal/hostile/retaliate/spider], "Wild beasts covers spiders")
 	var/datum/phobia_source/tabaxi = get_phobia_source("race_tabaxi")
 	PH_ASSERT(tabaxi.species_types[/datum/species/tabaxi] && tabaxi.species_types[/datum/species/rakshari], "Tabaxi covers tabaxi and rakshari")
 	var/datum/phobia_source/humans = get_phobia_source("race_human")
@@ -279,6 +291,105 @@
 	PH_ASSERT(!phobia_active_coping(drinker), "Sober, nothing keeps the fear away")
 	drinker.remove_phobias_from("test")
 	phobia = null
+	holder = null
+
+/// The Weak Knees alert draws bare, clothed or armoured legs.
+/datum/unit_test/phobia_weak_knees_icon/Run()
+	var/mob/living/carbon/human/shaky = allocate(/mob/living/carbon/human)
+	PH_ASSERT_EQUAL(phobia_legs_icon_state(shaky), "legs", "Bare legs")
+	PH_ASSERT(shaky.equip_to_slot_or_del(new /obj/item/clothing/legwears(shaky), ITEM_SLOT_SOCKS), "Stockings go on")
+	PH_ASSERT_EQUAL(phobia_legs_icon_state(shaky), "legs_stockings", "Stockings count as clothed legs")
+	PH_ASSERT(shaky.equip_to_slot_or_del(new /obj/item/clothing/pants/chainlegs(shaky), ITEM_SLOT_PANTS), "Chausses go on")
+	PH_ASSERT_EQUAL(phobia_legs_icon_state(shaky), "legs_armor", "Leg armour wins over clothes")
+	shaky.apply_status_effect(/datum/status_effect/phobia_weak_knees)
+	var/atom/movable/screen/alert/alert = shaky.alerts["phobia_weak_knees"]
+	PH_ASSERT(alert, "The alert shows")
+	PH_ASSERT_EQUAL(alert.icon_state, "legs_armor", "The alert draws the armoured legs")
+	qdel(shaky.wear_pants)
+	shaky.apply_status_effect(/datum/status_effect/phobia_weak_knees)
+	PH_ASSERT_EQUAL(alert.icon_state, "legs_stockings", "A repeat redraws the legs")
+
+/// Fears sit in the right categories and cover the right creatures and gear.
+/datum/unit_test/phobia_catalog_layout/Run()
+	var/list/expected_categories = list(
+		"wolves" = "animals",
+		"snakes" = "animals",
+		"beasts" = "animals",
+		"werewolves" = "monsters",
+		"dragons" = "monsters",
+		"ogres" = "monsters",
+		"gnolls" = "monsters",
+		"orcs" = "monsters",
+		"lamias" = "races",
+		"race_halforc" = "races",
+		"humanoids" = "peoples",
+		"clergy" = "peoples",
+		"fog" = "environment",
+		"thunderstorm" = "environment",
+		"magic" = "other",
+		"weapons" = "other",
+	)
+	for(var/source_id in expected_categories)
+		var/datum/phobia_source/source = get_phobia_source(source_id)
+		PH_ASSERT(source, "[source_id] exists")
+		PH_ASSERT_EQUAL(source.category, expected_categories[source_id], "[source_id] is in its category")
+	for(var/source_id in GLOB.phobia_sources)
+		var/datum/phobia_source/source = GLOB.phobia_sources[source_id]
+		PH_ASSERT(GLOB.phobia_categories[source.category], "[source_id] has a shown category")
+
+	var/datum/phobia_source/trolls = get_phobia_source("trolls")
+	var/datum/phobia_source/werewolves = get_phobia_source("werewolves")
+	PH_ASSERT(werewolves.mob_types[/mob/living/simple_animal/hostile/werewolf], "The werewolf beast scares those afraid of werewolves")
+	PH_ASSERT(!trolls.mob_types[/mob/living/simple_animal/hostile/werewolf], "The werewolf beast is not a troll")
+	var/datum/ai_controller/werewolf_controller = /datum/ai_controller/troll/werewolf
+	PH_ASSERT_EQUAL(initial(werewolf_controller.horny_pref_family_flag), HORNY_MOB_TYPE_LYCANS, "The werewolf beast is a lycan among the ERP mob families")
+	var/datum/phobia_source/spiders = get_phobia_source("spiders")
+	PH_ASSERT(spiders.mob_types[/mob/living/simple_animal/hostile/mirespider_lurker], "Mire spiders are spiders")
+	var/datum/phobia_source/beasts = get_phobia_source("beasts")
+	PH_ASSERT(beasts.mob_types[/mob/living/simple_animal/hostile/retaliate/wolf] && beasts.mob_types[/mob/living/simple_animal/hostile/retaliate/bobcat], "Wild beasts take the animal fears and their own")
+	PH_ASSERT(!beasts.mob_types[/mob/living/simple_animal/hostile/dragon_clone], "Dragon spawn are not wild beasts")
+	var/datum/phobia_source/all_monsters = get_phobia_source("all_monsters")
+	PH_ASSERT(all_monsters.mob_types[/mob/living/simple_animal/hostile/retaliate/voiddragon] && all_monsters.mob_types[/mob/living/simple_animal/hostile/retaliate/mimic], "All monsters takes the monster fears and its own")
+	PH_ASSERT(all_monsters.species_types[/datum/species/ogre], "All monsters takes monster races too")
+	PH_ASSERT(!all_monsters.mob_types[/mob/living/simple_animal/hostile/retaliate/wolf], "Animals are not monsters")
+	var/datum/phobia_source/creature/lamias = get_phobia_source("lamias")
+	PH_ASSERT(lamias.bodypart_types[/obj/item/bodypart/taur/fatlamia], "A lamia tail makes a lamia")
+
+	var/mob/living/carbon/human/fearful = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/priest = allocate(/mob/living/carbon/human)
+	PH_ASSERT(priest.equip_to_slot_or_del(new /obj/item/clothing/neck/psycross/silver(priest), ITEM_SLOT_NECK), "The holy symbol goes on")
+	var/datum/phobia_source/clergy = get_phobia_source("clergy")
+	var/datum/phobia_source/cultists = get_phobia_source("cultists")
+	PH_ASSERT(clergy.gear_scares(priest, fearful), "A holy symbol marks the clergy")
+	PH_ASSERT(!cultists.gear_scares(priest, fearful), "A holy symbol is not cult gear")
+	qdel(priest.wear_neck)
+	PH_ASSERT(priest.equip_to_slot_or_del(new /obj/item/clothing/neck/psycross/zizo(priest), ITEM_SLOT_NECK), "The profane amulet goes on")
+	PH_ASSERT(cultists.gear_scares(priest, fearful), "A profane amulet marks a cultist")
+	PH_ASSERT(!clergy.gear_scares(priest, fearful), "A profane amulet is not a holy symbol")
+
+/// Weak knees trips a runner once per scare and shares the stun lock; hesitation stops a run.
+/datum/unit_test/phobia_weak_knees_and_hesitation/Run()
+	var/mob/living/carbon/human/runner = allocate(/mob/living/carbon/human)
+	runner.add_phobia("darkness", list("reactions" = list("legs_buckle" = PHOBIA_TRIGGER_SIGHT)), "test")
+	var/datum/component/phobia_holder/holder = runner.GetComponent(/datum/component/phobia_holder)
+	runner.apply_status_effect(/datum/status_effect/phobia_weak_knees)
+	var/datum/status_effect/phobia_weak_knees/knees = runner.has_status_effect(/datum/status_effect/phobia_weak_knees)
+	PH_ASSERT(knees.try_trip(), "Weak knees can trip")
+	PH_ASSERT(runner.IsKnockdown(), "A trip knocks down")
+	PH_ASSERT(holder.next_hard_cc_at > world.time, "A trip starts the stun lock")
+	runner.SetKnockdown(0)
+	knees.tripped = FALSE
+	PH_ASSERT(!knees.try_trip(), "The stun lock stops a second fall")
+	runner.remove_status_effect(/datum/status_effect/phobia_weak_knees)
+	knees = null
+
+	var/datum/phobia_reaction/hesitation = GLOB.phobia_reactions["hesitation"]
+	runner.m_intent = MOVE_INTENT_RUN
+	hesitation.react(runner, null, holder)
+	PH_ASSERT_EQUAL(runner.m_intent, MOVE_INTENT_WALK, "Hesitation stops a run")
+	PH_ASSERT(isnull(GLOB.phobia_reactions["stumble"]), "Stop running is gone")
+	phobia_play_emote(runner, "clutch_chest")
+	runner.remove_phobias_from("test")
 	holder = null
 
 #undef PH_ASSERT

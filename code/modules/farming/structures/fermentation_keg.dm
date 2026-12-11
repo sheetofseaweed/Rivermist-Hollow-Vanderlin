@@ -1,5 +1,8 @@
 GLOBAL_LIST_EMPTY(custom_fermentation_recipes)
 
+/// Liquid levels an open keg shows
+#define KEG_FILL_LEVELS 4
+
 /obj/structure/fermentation_keg
 	name = "fermentation keg"
 	desc = "A simple keg that is meant for making fermented goods and drinks."
@@ -82,15 +85,25 @@ GLOBAL_LIST_EMPTY(custom_fermentation_recipes)
 	if(icon_state != initial(icon_state))
 		return
 	var/used_alpha = mix_alpha_from_reagents(reagents.reagent_list)
+	var/fill_state = get_fill_state()
 	. += mutable_appearance(
 		icon,
-		"filling",
+		fill_state,
 		color = mix_color_from_reagents(reagents.reagent_list),
 		alpha = used_alpha,
 	)
 	var/datum/reagent/master = reagents.get_master_reagent()
 	if(master?.glows)
-		. += emissive_appearance(icon, "filling", alpha = used_alpha)
+		. += emissive_appearance(icon, fill_state, alpha = used_alpha)
+
+/// Liquid surface state for the current volume: "filling1" to "filling3", or "filling" above three quarters.
+/obj/structure/fermentation_keg/proc/get_fill_state()
+	var/level = clamp(CEILING(KEG_FILL_LEVELS * reagents.total_volume / reagents.maximum_volume, 1), 1, KEG_FILL_LEVELS)
+	return level == KEG_FILL_LEVELS ? "filling" : "filling[level]"
+
+/obj/structure/fermentation_keg/on_reagent_change(changetype)
+	. = ..()
+	update_appearance(UPDATE_OVERLAYS)
 
 /obj/structure/fermentation_keg/onbite(mob/living/user)
 	. = ..()
@@ -831,3 +844,5 @@ GLOBAL_LIST_EMPTY(custom_fermentation_recipes)
 /obj/structure/fermentation_keg/redwine/Initialize()
 	. = ..()
 	reagents.add_reagent(/datum/reagent/consumable/ethanol/redwine,900)
+
+#undef KEG_FILL_LEVELS

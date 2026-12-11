@@ -4,6 +4,7 @@
 
 #define BOARD_MODE_CHESS "chess"
 #define BOARD_MODE_CHECKERS "checkers"
+#define BOARD_MODE_RUSSIAN "russian"
 #define BOARD_MODE_NARDS "nards"
 #define BOARD_MODE_NONE "none"
 
@@ -33,10 +34,14 @@
 
 #define CHESS_UI_ACTIVE_WINDOW (30 SECONDS)
 #define CHESS_OBSERVER_RESET_TIME (20 SECONDS)
-#define CHESS_PACK_BOARD_TIME (15 SECONDS)
+#define CHESS_PACK_BOARD_TIME (2 SECONDS)
 #define CHESS_FLIP_BOARD_TIME (7 SECONDS)
 /// Half-moves without a capture or pawn move before the game is drawn (the fifty-move rule).
 #define CHESS_FIFTY_MOVE_HALFMOVES 100
+/// Half-moves of kings only, without captures or man moves, before Russian draughts is drawn (fifteen each).
+#define RUSSIAN_DRAUGHTS_KING_ONLY_HALFMOVES 30
+/// Times the same position with the same side to move ends a Russian draughts game in a draw.
+#define RUSSIAN_DRAUGHTS_REPETITIONS 3
 
 /proc/chess_square_index(file, rank)
 	return (((rank - 1) << 3) + file)
@@ -210,7 +215,7 @@
 	var/my_side = match.side_for_user(user)
 	var/active_side = match.acting_side_for_user(user)
 	var/selected = get_selection(user)
-	if(!selected && active_side && active_side == match.turn && match.game_mode == BOARD_MODE_CHECKERS && match.forced_capture_from)
+	if(!selected && active_side && active_side == match.turn && match.is_draughts_mode() && match.forced_capture_from)
 		selected = match.forced_capture_from
 
 	data["board_title"] = chess_localized_text(ui_language, "Game board", "Игровая доска")
@@ -460,7 +465,7 @@
 		return "chessboard_unfolded"
 	if(match.game_mode == BOARD_MODE_CHESS)
 		return "chessboard_unfolded_chess"
-	if(match.game_mode == BOARD_MODE_CHECKERS)
+	if(match.is_draughts_mode())
 		return "chessboard_unfolded_checkers"
 	if(match.game_mode == BOARD_MODE_NARDS)
 		return "chessboard_unfolded_nards"
@@ -609,6 +614,7 @@
 				"file" = file,
 				"rank" = rank,
 				"piece" = match.board[index],
+				"pending_capture" = (index in match.draughts_captured),
 				"light" = ((file + rank) % 2),
 				"selected" = (index == selected),
 				"lastmove" = (index == match.last_from || index == match.last_to),
@@ -720,7 +726,7 @@
 
 	if(match.try_move(from_idx, to_idx, user, promotion_choice))
 		clear_all_selections()
-		if(match.game_mode == BOARD_MODE_CHECKERS && match.forced_capture_from && match.turn == match.acting_side_for_user(user))
+		if(match.is_draughts_mode() && match.forced_capture_from && match.turn == match.acting_side_for_user(user))
 			set_selection(user, match.forced_capture_from)
 		set_last_ui_message_from_match()
 		return TRUE
@@ -796,6 +802,10 @@
 	var/forced_capture_from = 0
 	var/pending_turn_notation = null
 	var/checkers_flying_kings = FALSE
+	/// Russian draughts: squares of pieces jumped this move; they stay on the board until the move ends.
+	var/list/draughts_captured = list()
+	/// Russian draughts: half-moves in a row made by kings without a capture.
+	var/draughts_king_only_halfmoves = 0
 
 	// Shared mode-switch request
 	var/pending_mode = null
@@ -863,6 +873,8 @@
 		return chess_localized_text(language, "Chess", "Шахматы")
 	if(mode == BOARD_MODE_CHECKERS)
 		return chess_localized_text(language, "Checkers", "Шашки")
+	if(mode == BOARD_MODE_RUSSIAN)
+		return chess_localized_text(language, "Russian draughts", "Русские шашки")
 	if(mode == BOARD_MODE_NARDS)
 		return chess_localized_text(language, "Backgammon", "Нарды")
 	return chess_localized_text(language, "Unknown", "Неизвестно")
@@ -886,6 +898,10 @@
 		if(language == "ru")
 			return checkers_flying_kings ? "Дамка ходит по всей диагонали." : "Дамка ходит только на одну клетку."
 		return checkers_flying_kings ? "Kings can move across the whole diagonal." : "Kings can move only one square."
+	if(game_mode == BOARD_MODE_RUSSIAN)
+		if(language == "ru")
+			return "Бить обязательно, простая шашка бьёт и назад, дамка ходит по всей диагонали. Сбитые шашки снимаются после хода."
+		return "Capturing is required. Men capture backward too, kings move across the whole diagonal. Captured pieces leave the board when the move ends."
 	if(game_mode == BOARD_MODE_NARDS)
 		if(language == "ru")
 			return nards_long_rules ? "Используются правила длинных нард." : "Используются правила коротких нард."
@@ -898,6 +914,8 @@
 	if(game_mode == BOARD_MODE_CHESS)
 		return BOARD_MODE_CHECKERS
 	if(game_mode == BOARD_MODE_CHECKERS)
+		return BOARD_MODE_RUSSIAN
+	if(game_mode == BOARD_MODE_RUSSIAN)
 		return BOARD_MODE_NARDS
 	return BOARD_MODE_CHESS
 
@@ -905,8 +923,17 @@
 	return list(
 		list("key" = BOARD_MODE_CHESS, "label" = get_mode_label(BOARD_MODE_CHESS, language)),
 		list("key" = BOARD_MODE_CHECKERS, "label" = get_mode_label(BOARD_MODE_CHECKERS, language)),
+		list("key" = BOARD_MODE_RUSSIAN, "label" = get_mode_label(BOARD_MODE_RUSSIAN, language)),
 		list("key" = BOARD_MODE_NARDS, "label" = get_mode_label(BOARD_MODE_NARDS, language))
 	)
+
+/// TRUE for plain checkers and Russian draughts, which share piece selection and capture chains.
+/datum/chess_match/proc/is_draughts_mode()
+	return game_mode == BOARD_MODE_CHECKERS || game_mode == BOARD_MODE_RUSSIAN
+
+/// TRUE when kings move and capture along the whole diagonal.
+/datum/chess_match/proc/kings_fly()
+	return game_mode == BOARD_MODE_RUSSIAN || checkers_flying_kings
 
 /datum/chess_match/proc/clear_mode_switch_request()
 	pending_mode = null
@@ -1111,6 +1138,7 @@
 	set_result_text("The board has been flipped. Reset it to return the pieces.", "Доска опрокинута. Сбросьте её, чтобы вернуть фигуры на места.")
 	forced_capture_from = 0
 	pending_turn_notation = null
+	draughts_captured.Cut()
 	clear_mode_switch_request()
 	clear_reset_requests()
 	last_from = 0
@@ -1213,10 +1241,14 @@
 	if(overturned)
 		to_chat(user, span_warning("The overturned board has to be reset first."))
 		return FALSE
-	if(target_mode != BOARD_MODE_CHESS && target_mode != BOARD_MODE_CHECKERS && target_mode != BOARD_MODE_NARDS)
+	if(target_mode != BOARD_MODE_CHESS && target_mode != BOARD_MODE_CHECKERS && target_mode != BOARD_MODE_RUSSIAN && target_mode != BOARD_MODE_NARDS)
 		return FALSE
 	requested_checkers_flying_kings = !!requested_checkers_flying_kings
 	requested_nards_long_rules = !!requested_nards_long_rules
+	// Russian draughts has fixed rules, so the other games' rule switches stay as they are.
+	if(target_mode == BOARD_MODE_RUSSIAN)
+		requested_checkers_flying_kings = checkers_flying_kings
+		requested_nards_long_rules = nards_long_rules
 	if(target_mode == game_mode && requested_checkers_flying_kings == checkers_flying_kings && requested_nards_long_rules == nards_long_rules)
 		to_chat(user, span_warning("That game and those rules are already set."))
 		return FALSE
@@ -1320,12 +1352,17 @@
 
 	forced_capture_from = 0
 	pending_turn_notation = null
+	draughts_captured = list()
+	draughts_king_only_halfmoves = 0
 
 	if(game_mode == BOARD_MODE_CHESS)
 		setup_chess_position()
 		register_position()
 	else if(game_mode == BOARD_MODE_CHECKERS)
 		setup_checkers_position()
+	else if(game_mode == BOARD_MODE_RUSSIAN)
+		setup_russian_draughts_position()
+		register_draughts_position()
 	else if(game_mode == BOARD_MODE_NARDS)
 		setup_nards_position()
 
@@ -1370,6 +1407,15 @@
 			if((file2 + rank2) % 2)
 				board[chess_square_index(file2, rank2)] = "[CHESS_BLACK][CHECKERS_MAN]"
 
+/// Russian setup: twelve men a side on the dark squares, a1 dark, long diagonal a1-h8.
+/datum/chess_match/proc/setup_russian_draughts_position()
+	for(var/rank = 1, rank <= 8, rank++)
+		if(rank > 3 && rank < 6)
+			continue
+		var/color = (rank <= 3) ? CHESS_WHITE : CHESS_BLACK
+		for(var/file = 1, file <= 8, file++)
+			if(!((file + rank) % 2))
+				board[chess_square_index(file, rank)] = "[color][CHECKERS_MAN]"
 
 /datum/chess_match/proc/setup_nards_position()
 	if(nards_long_rules)
@@ -1544,7 +1590,7 @@
 		return FALSE
 	if(game_mode == BOARD_MODE_NARDS)
 		return FALSE
-	if(game_mode == BOARD_MODE_CHECKERS && forced_capture_from && square != forced_capture_from)
+	if(is_draughts_mode() && forced_capture_from && square != forced_capture_from)
 		return FALSE
 	return TRUE
 
@@ -1577,7 +1623,7 @@
 	if(game_mode == BOARD_MODE_CHESS)
 		if(!result_text && !paused && is_in_check(turn))
 			parts += chess_localized_text(language, "Check.", "Шах.")
-	else if(game_mode == BOARD_MODE_CHECKERS)
+	else if(is_draughts_mode())
 		if(!result_text && !paused && forced_capture_from)
 			parts += chess_localized_text(language, "[chess_side_name_en(turn)] must continue capturing from [chess_square_name(forced_capture_from)].", "[chess_side_name(turn, "ru")] продолжают рубку с [chess_square_name(forced_capture_from)].")
 	else if(game_mode == BOARD_MODE_NARDS)
@@ -1608,14 +1654,14 @@
 /datum/chess_match/proc/get_legal_targets(from_idx)
 	if(overturned)
 		return list()
-	if(game_mode == BOARD_MODE_CHECKERS)
+	if(is_draughts_mode())
 		return get_checkers_legal_targets(from_idx)
 	return get_chess_legal_targets(from_idx)
 
 /datum/chess_match/proc/try_move(from_idx, to_idx, mob/user, promotion_choice)
 	if(game_mode == BOARD_MODE_NARDS)
 		return FALSE
-	if(game_mode == BOARD_MODE_CHECKERS)
+	if(is_draughts_mode())
 		return try_checkers_move(from_idx, to_idx, user)
 	return try_chess_move(from_idx, to_idx, user, promotion_choice)
 
@@ -2171,7 +2217,7 @@
 	var/from_file = chess_square_file(from_idx)
 	var/from_rank = chess_square_rank(from_idx)
 
-	if(piece_type == CHECKERS_KING && checkers_flying_kings)
+	if(piece_type == CHECKERS_KING && kings_fly())
 		for(var/list/step in list(list(1, 1), list(-1, 1), list(1, -1), list(-1, -1)))
 			var/to_file = from_file + step[1]
 			var/to_rank = from_rank + step[2]
@@ -2203,6 +2249,8 @@
 	return targets
 
 /datum/chess_match/proc/get_checkers_capture_targets(from_idx)
+	if(game_mode == BOARD_MODE_RUSSIAN)
+		return get_russian_capture_targets(from_idx, board[from_idx], draughts_captured, TRUE)
 	var/list/targets = list()
 	var/piece = board[from_idx]
 	if(!piece)
@@ -2372,10 +2420,15 @@
 		move_history += pending_turn_notation
 		pending_turn_notation = null
 
+	if(game_mode == BOARD_MODE_RUSSIAN)
+		finish_russian_move(was_capture, move_info["moved_type"])
+
 	turn = opposite(turn)
 	if(turn == CHESS_WHITE)
 		fullmove_number++
 
+	if(game_mode == BOARD_MODE_RUSSIAN)
+		register_draughts_position()
 	resolve_checkers_end_state()
 	if(result_text)
 		set_last_action_message(get_result_text("en"), get_result_text("ru"))
@@ -2384,6 +2437,8 @@
 	return TRUE
 
 /datum/chess_match/proc/apply_checkers_move(from_idx, to_idx)
+	if(game_mode == BOARD_MODE_RUSSIAN)
+		return apply_russian_move(from_idx, to_idx)
 	var/piece = board[from_idx]
 	var/color = chess_piece_color(piece)
 	var/piece_type = chess_piece_type(piece)
@@ -2427,14 +2482,150 @@
 
 /datum/chess_match/proc/resolve_checkers_end_state()
 	var/enemy = turn
+	var/someone_won = FALSE
 	if(count_pieces(enemy) <= 0)
 		set_result_text("Game over. [chess_side_name_en(opposite(enemy))] wins.", "Партия окончена. Побеждают [chess_side_name(opposite(enemy), "ru")].")
+		someone_won = TRUE
 	else if(!has_any_checkers_legal_move(enemy))
 		set_result_text("[chess_side_name_en(enemy)] has no legal moves. [chess_side_name_en(opposite(enemy))] wins.", "У [chess_side_name(enemy, "ru")] не осталось ходов. Побеждают [chess_side_name(opposite(enemy), "ru")].")
+		someone_won = TRUE
+	else if(game_mode == BOARD_MODE_RUSSIAN)
+		resolve_russian_draw()
 
 	if(result_text)
 		paused = TRUE
-		owner.play_win_loss_sounds(opposite(enemy))
+		if(someone_won)
+			owner?.play_win_loss_sounds(opposite(enemy))
+
+/// Russian draughts capture landings from a square. Jumped squares in captured block and cannot be jumped again.
+/datum/chess_match/proc/get_russian_capture_targets(from_idx, piece, list/captured, check_continuation = TRUE)
+	var/list/targets = list()
+	if(!piece)
+		return targets
+	var/color = chess_piece_color(piece)
+	var/is_king = (chess_piece_type(piece) == CHECKERS_KING)
+	var/from_file = chess_square_file(from_idx)
+	var/from_rank = chess_square_rank(from_idx)
+
+	for(var/list/step in list(list(1, 1), list(-1, 1), list(1, -1), list(-1, -1)))
+		var/file = from_file + step[1]
+		var/rank = from_rank + step[2]
+		var/jumped_idx = 0
+		var/list/landings = list()
+		while(file >= 1 && file <= 8 && rank >= 1 && rank <= 8)
+			var/idx = chess_square_index(file, rank)
+			var/occupant = board[idx]
+			if(occupant)
+				if(jumped_idx || chess_piece_color(occupant) == color || (idx in captured))
+					break
+				jumped_idx = idx
+			else if(jumped_idx)
+				landings += idx
+				if(!is_king)
+					break
+			else if(!is_king)
+				break
+			file += step[1]
+			rank += step[2]
+
+		// A king that can keep capturing from some landing square must pick one of those squares.
+		if(is_king && check_continuation && length(landings) > 1)
+			var/list/next_captured = captured ? captured.Copy() : list()
+			next_captured += jumped_idx
+			var/list/continuing = list()
+			for(var/landing in landings)
+				if(russian_can_capture_after_landing(from_idx, landing, piece, next_captured))
+					continuing += landing
+			if(length(continuing))
+				landings = continuing
+		targets += landings
+	return targets
+
+/// TRUE when a piece jumping from from_idx to landing could capture again from there.
+/datum/chess_match/proc/russian_can_capture_after_landing(from_idx, landing, piece, list/captured)
+	var/old_from = board[from_idx]
+	board[from_idx] = null
+	board[landing] = piece
+	var/list/next_targets = get_russian_capture_targets(landing, piece, captured, FALSE)
+	board[landing] = null
+	board[from_idx] = old_from
+	return length(next_targets) > 0
+
+/// The enemy piece on the diagonal between two squares, or 0 for a plain move.
+/datum/chess_match/proc/get_russian_captured_index(from_idx, to_idx)
+	var/from_file = chess_square_file(from_idx)
+	var/from_rank = chess_square_rank(from_idx)
+	var/to_file = chess_square_file(to_idx)
+	var/to_rank = chess_square_rank(to_idx)
+	var/step_file = sign(to_file - from_file)
+	var/step_rank = sign(to_rank - from_rank)
+	if(!step_file || !step_rank || abs(to_file - from_file) != abs(to_rank - from_rank))
+		return 0
+	var/file = from_file + step_file
+	var/rank = from_rank + step_rank
+	while(file != to_file)
+		var/idx = chess_square_index(file, rank)
+		if(board[idx])
+			return idx
+		file += step_file
+		rank += step_rank
+	return 0
+
+/// One step of a Russian draughts move; jumped pieces stay on the board until finish_russian_move.
+/datum/chess_match/proc/apply_russian_move(from_idx, to_idx)
+	var/piece = board[from_idx]
+	var/color = chess_piece_color(piece)
+	var/piece_type = chess_piece_type(piece)
+	var/to_rank = chess_square_rank(to_idx)
+
+	var/captured_idx = get_russian_captured_index(from_idx, to_idx)
+	if(captured_idx)
+		draughts_captured += captured_idx
+
+	board[to_idx] = piece
+	board[from_idx] = null
+
+	// A man crowned mid-capture keeps capturing as a king.
+	if(piece_type == CHECKERS_MAN && ((color == CHESS_WHITE && to_rank == 8) || (color == CHESS_BLACK && to_rank == 1)))
+		board[to_idx] = "[color][CHECKERS_KING]"
+
+	var/continue_capture = captured_idx && checkers_piece_has_capture(to_idx)
+	var/separator = captured_idx ? "x" : "-"
+	return list(
+		"notation" = "[chess_square_name(from_idx)][separator][chess_square_name(to_idx)]",
+		"was_capture" = !!captured_idx,
+		"continue_capture" = continue_capture,
+		"moved_type" = piece_type
+	)
+
+/// Ends a Russian draughts move: lifts the jumped pieces and updates the kings-only count.
+/datum/chess_match/proc/finish_russian_move(was_capture, moved_type)
+	for(var/idx in draughts_captured)
+		board[idx] = null
+	draughts_captured.Cut()
+	if(was_capture || moved_type != CHECKERS_KING)
+		draughts_king_only_halfmoves = 0
+		// Captures and man moves cannot be undone, so earlier positions can never come back.
+		repetition_counts = list()
+		return
+	draughts_king_only_halfmoves++
+
+/datum/chess_match/proc/draughts_position_key()
+	var/key = ""
+	for(var/i = 1, i <= 64, i++)
+		key += board[i] ? "[board[i]]" : "--"
+	return "[key]|[turn]"
+
+/datum/chess_match/proc/register_draughts_position()
+	var/key = draughts_position_key()
+	repetition_counts[key] = chess_assoc_get(repetition_counts, key, 0) + 1
+
+/datum/chess_match/proc/resolve_russian_draw()
+	if(draughts_king_only_halfmoves >= RUSSIAN_DRAUGHTS_KING_ONLY_HALFMOVES)
+		set_result_text("Draw. Fifteen moves each with kings only and no capture.", "Ничья. По пятнадцать ходов дамками без взятий.")
+		return
+	if(chess_assoc_get(repetition_counts, draughts_position_key(), 0) >= RUSSIAN_DRAUGHTS_REPETITIONS)
+		set_result_text("Draw. The same position came up three times.", "Ничья. Одна и та же позиция повторилась трижды.")
 
 /datum/chess_match/proc/can_roll_nards_dice(mob/user)
 	if(game_mode != BOARD_MODE_NARDS || paused || result_text || overturned)
@@ -2802,6 +2993,7 @@
 #undef CHESS_BLACK
 #undef BOARD_MODE_CHESS
 #undef BOARD_MODE_CHECKERS
+#undef BOARD_MODE_RUSSIAN
 #undef BOARD_MODE_NARDS
 #undef BOARD_MODE_NONE
 #undef CHESS_PAWN
@@ -2817,3 +3009,5 @@
 #undef CHESS_PACK_BOARD_TIME
 #undef CHESS_FLIP_BOARD_TIME
 #undef CHESS_FIFTY_MOVE_HALFMOVES
+#undef RUSSIAN_DRAUGHTS_KING_ONLY_HALFMOVES
+#undef RUSSIAN_DRAUGHTS_REPETITIONS

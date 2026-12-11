@@ -89,6 +89,7 @@ GLOBAL_LIST_INIT(character_creator_view_links, list(
 	"tgui_lock", "winflash", "see_chat_non_mob", "ambientocclusion", "auto_fit_viewport",
 	"balloon_alerts", "runechat", "lobby_music", "hear_midis", "ambience", "background_music",
 	"allow_midround_antag", "be_voice", "pixel_size", "scaling_method", "player_language",
+	"hear_speech_barks", "hear_talk_sounds", "music_device_volume",
 ))
 /// Actions that read or open things without changing the character.
 GLOBAL_LIST_INIT(character_creator_view_actions, list(
@@ -285,7 +286,6 @@ GLOBAL_LIST_INIT(character_creator_view_actions, list(
 			"group" = group_id,
 			"map_x" = on_map ? culture.character_creator_map_x : null,
 			"map_y" = on_map ? culture.character_creator_map_y : null,
-			"accent" = culture.accent ? "[culture.accent]" : null,
 		))
 	var/list/group_list = list()
 	for(var/group_id in groups)

@@ -90,6 +90,62 @@
 			if(implant_id && !option.missing)
 				character.fit_slot_implant(slot, implant_id)
 
+/mob/living/carbon/human
+	/// Prosthetics window choices fitted to this body at spawn: slot = option id, missing parts included.
+	var/list/prosthetic_choices
+	/// Implants fitted into those choices: slot = implant id.
+	var/list/prosthetic_implant_choices
+
+/// Limb zones the spawn choices fill with a prosthetic or leave empty; natural regrowth skips them.
+/mob/living/carbon/human/proc/get_chosen_limb_zones()
+	. = list()
+	for(var/slot in prosthetic_choices)
+		var/kind = prosthetic_slot_kind(slot)
+		if(kind == PROSTHETIC_KIND_ARM || kind == PROSTHETIC_KIND_LEG)
+			. += slot
+
+/// Whether the spawn choices leave the eye on this side missing.
+/mob/living/carbon/human/proc/is_eye_chosen_missing(side)
+	var/slot = side == LEFT_SIDE ? PROSTHETIC_SLOT_L_EYE : PROSTHETIC_SLOT_R_EYE
+	var/datum/prosthetic_option/option = prosthetic_option_for(slot, LAZYACCESS(prosthetic_choices, slot))
+	return option?.missing
+
+/// Refits chosen prosthetics whose part is not the one kept_parts saw in the slot, with their implants.
+/mob/living/carbon/human/proc/refit_lost_prosthetics(list/kept_parts)
+	for(var/slot in prosthetic_choices)
+		var/datum/prosthetic_option/option = prosthetic_option_for(slot, prosthetic_choices[slot])
+		if(!option || option.missing)
+			continue
+		var/obj/item/kept = LAZYACCESS(kept_parts, slot)
+		if(kept && get_prosthetic_slot_part(slot) == kept)
+			continue
+		fit_prosthetic_option(slot, option, FALSE)
+		var/implant_id = LAZYACCESS(prosthetic_implant_choices, slot)
+		if(implant_id)
+			fit_slot_implant(slot, implant_id)
+
+/// Rune organ care: lost prosthetics come back as chosen, chosen empty eye sockets stay empty.
+/mob/living/carbon/human/restore_organs_for_rune()
+	var/list/eye_sides_before = list()
+	for(var/side in list(LEFT_SIDE, RIGHT_SIDE))
+		if(get_eye_on_side(side))
+			eye_sides_before += side
+	// Natural organ regrowth can swap a fitted part, so note what each chosen slot holds first.
+	var/list/kept_parts = list()
+	for(var/slot in prosthetic_choices)
+		kept_parts[slot] = get_prosthetic_slot_part(slot)
+	. = ..()
+	refit_lost_prosthetics(kept_parts)
+	for(var/side in list(LEFT_SIDE, RIGHT_SIDE))
+		var/obj/item/organ/eyes/eye = get_eye_on_side(side)
+		if(is_eye_chosen_missing(side))
+			if(eye && !(side in eye_sides_before))
+				eye.Remove(src, TRUE)
+				qdel(eye)
+		else if(!eye)
+			regrow_natural_eye(side)
+	update_fov_angles()
+
 /// Puts back what an earlier fitting removed or replaced. Preview bodies only.
 /mob/living/carbon/human/proc/undo_prosthetic_fittings()
 	for(var/obj/item/bodypart/part as anything in bodyparts.Copy())
@@ -120,6 +176,8 @@
 	eye.Insert(src, TRUE, FALSE)
 
 /mob/living/carbon/human/proc/fit_prosthetic_option(slot, datum/prosthetic_option/option, is_preview)
+	if(!is_preview)
+		LAZYSET(prosthetic_choices, slot, option.id)
 	switch(prosthetic_slot_kind(slot))
 		if(PROSTHETIC_KIND_ARM, PROSTHETIC_KIND_LEG)
 			fit_prosthetic_limb(slot, option, is_preview)
@@ -338,6 +396,7 @@
 	return getorganslot(slot_data?["organ"])
 
 /mob/living/carbon/human/proc/fit_slot_implant(slot, implant_id)
+	LAZYSET(prosthetic_implant_choices, slot, implant_id)
 	var/datum/augment/prototype = GLOB.implant_catalog[implant_id]
 	var/obj/item/part = get_prosthetic_slot_part(slot)
 	if(!prototype || !part?.implant_socket_kind || part.socket_implant)

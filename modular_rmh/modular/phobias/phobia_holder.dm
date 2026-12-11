@@ -14,18 +14,18 @@ GLOBAL_LIST_EMPTY(phobia_holders)
 	var/list/raw_reactions = config["reactions"]
 	if(islist(raw_reactions))
 		for(var/reaction_id in raw_reactions)
-			var/datum/phobia_reaction/reaction = GLOB.phobia_reactions["[reaction_id]"]
+			var/datum/phobia_reaction/reaction = GLOB.phobia_reactions[GLOB.phobia_reaction_aliases["[reaction_id]"] || "[reaction_id]"]
 			var/triggers = raw_reactions[reaction_id]
 			if(!reaction || !isnum(triggers))
 				continue
 			triggers = round(triggers) & reaction.allowed_triggers & usable
 			if(triggers)
-				clean_reactions[reaction.id] = triggers
+				clean_reactions[reaction.id] |= triggers
 	var/list/clean_emotes = list()
 	var/list/raw_emotes = config["emotes"]
 	if(islist(raw_emotes))
 		for(var/emote_key in raw_emotes)
-			emote_key = "[emote_key]"
+			emote_key = GLOB.phobia_emote_aliases["[emote_key]"] || "[emote_key]"
 			if((emote_key in GLOB.phobia_emote_keys) && !(emote_key in clean_emotes) && length(clean_emotes) < PHOBIA_MAX_EMOTES)
 				clean_emotes += emote_key
 	var/cooldown = config["cooldown"]
@@ -227,7 +227,7 @@ GLOBAL_LIST_EMPTY(phobia_holders)
 	if(emote_index > count)
 		emote_index = 1
 	if(emote_index <= length(emotes))
-		owner.emote(emotes[emote_index], forced = TRUE)
+		phobia_play_emote(owner, emotes[emote_index])
 	else
 		phobia_emote(owner, custom_emote)
 	emote_index++

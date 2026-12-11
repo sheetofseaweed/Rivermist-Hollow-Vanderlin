@@ -5,12 +5,12 @@
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/head.dmi'
 	sleeved = null
 	icon_state = "monkhood"
+	art_raised_first = TRUE
 	item_state = "monkhood"
 	color = CLOTHING_BLACK
 	max_integrity = ARMOR_INT_HELMET_HARDLEATHER
 	armor_type = /datum/armor/ported/leather
 	slot_flags = ITEM_SLOT_HEAD|ITEM_SLOT_MASK
-	flags_inv = HIDEEARS|HIDEHAIR|HIDEFACIALHAIR
 	salvage_result = /obj/item/natural/cloth
 	salvage_amount = 2
 	resistance_flags = FIRE_PROOF

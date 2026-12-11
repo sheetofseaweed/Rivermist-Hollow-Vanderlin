@@ -226,3 +226,29 @@
 		return FALSE
 	var/datum/status_effect/yield_prompt/prompt = attached_effect
 	prompt?.accept()
+
+/// Shows that compliance mode is on; set_compliance() adds and removes it.
+/datum/status_effect/compliance
+	id = "compliance"
+	duration = -1
+	tick_interval = STATUS_EFFECT_NO_TICK
+	alert_type = /atom/movable/screen/alert/status_effect/compliance
+
+/atom/movable/screen/alert/status_effect/compliance
+	name = "Compliant"
+	desc = "I do not resist. Others' grabs on me always tighten, though I can still pull free, tying or stripping me takes half the time, and anyone I hold slips free at once. Click to resist again, unless the Compliant vice holds me."
+	icon = 'modular_rmh/icons/mob/compliance.dmi'
+	icon_state = "compliance"
+
+/atom/movable/screen/alert/status_effect/compliance/Click(location, control, params)
+	if(!usr?.client || usr != mob_viewer)
+		return FALSE
+	var/list/modifiers = params2list(params)
+	if(LAZYACCESS(modifiers, SHIFT_CLICKED))
+		examine_ui(usr)
+		return FALSE
+	var/mob/living/living_user = usr
+	if(!istype(living_user))
+		return FALSE
+	living_user.playsound_local(living_user, 'sound/misc/click.ogg', 100)
+	living_user.toggle_compliance()

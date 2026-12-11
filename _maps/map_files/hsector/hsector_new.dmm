@@ -23415,6 +23415,7 @@
 	dir = 2;
 	damage_deflection = 10
 	},
+/obj/effect/abstract/holiday_decor/garland,
 /turf/open/floor/ruinedwood/darker,
 /area/indoors/town/rmh/town_hall)
 "fkS" = (
@@ -24838,9 +24839,7 @@
 /turf/open/floor/churchmarble,
 /area/indoors/town/rmh/chapel)
 "fOV" = (
-/obj/structure/giantfur/small{
-	pixel_y = -16
-	},
+/obj/structure/giantfur/small,
 /turf/open/floor/wood,
 /area/indoors/town/rmh/tavern)
 "fOW" = (
@@ -30585,6 +30584,13 @@
 	},
 /turf/open/floor/dirt/snowy,
 /area/outdoors/rmh_field/north)
+"idm" = (
+/obj/structure/window/harem3{
+	name = "tall window"
+	},
+/obj/effect/abstract/holiday_decor/garland,
+/turf/open/floor/ruinedwood/darker,
+/area/indoors/town/rmh/town_hall)
 "ids" = (
 /obj/machinery/light/fueledstreet/orange/wall,
 /obj/structure/flora/grass/brown,
@@ -34540,6 +34546,13 @@
 /obj/effect/decal/cleanable/debris/stone,
 /turf/open/floor/cobble,
 /area/under/rmh_dungeon/jergal)
+"jAH" = (
+/obj/structure/window/harem3{
+	name = "tall window"
+	},
+/obj/effect/abstract/holiday_decor/garland,
+/turf/open/floor/ruinedwood,
+/area/indoors/town/rmh/merchant)
 "jAK" = (
 /obj/structure/rack,
 /obj/item/bee_treatment/miticide,
@@ -55335,9 +55348,7 @@
 /area/indoors/cave/rmh_cave/mine)
 "rwP" = (
 /obj/effect/decal/cleanable/dirt/dust,
-/obj/structure/giantfur/small{
-	pixel_y = -16
-	},
+/obj/structure/giantfur/small,
 /turf/open/floor/wood,
 /area/indoors/town/rmh/town_hall)
 "rxb" = (
@@ -57069,6 +57080,11 @@
 /obj/structure/fluff/railing/corner/south_west,
 /turf/open/openspace,
 /area/indoors/town/rmh/craft/apothecary)
+"shV" = (
+/obj/structure/window,
+/obj/effect/abstract/holiday_decor/garland,
+/turf/open/floor/woodturned,
+/area/indoors/town/rmh/chapel)
 "shX" = (
 /obj/structure/flora/newleaf/snow,
 /turf/open/openspace,
@@ -63593,6 +63609,15 @@
 "uHv" = (
 /turf/open/dungeon_trap,
 /area/under/town/rmh/sewer)
+"uHK" = (
+/obj/structure/window/harem3{
+	name = "tough tall window";
+	damage_deflection = 10;
+	max_integrity = 500
+	},
+/obj/effect/abstract/holiday_decor/garland,
+/turf/open/floor/ruinedwood/darker,
+/area/indoors/town/rmh/town_hall)
 "uHW" = (
 /obj/effect/decal/cleanable/blood/tracks,
 /obj/structure/fluff/walldeco/bath/wallpipes/innie{
@@ -65501,6 +65526,7 @@
 /obj/structure/window/openclose/reinforced{
 	dir = 1
 	},
+/obj/effect/abstract/holiday_decor/garland,
 /turf/open/floor/woodturned,
 /area/indoors/town/rmh/chapel)
 "vyV" = (
@@ -69854,6 +69880,13 @@
 	},
 /turf/open/floor/cobble,
 /area/outdoors/town/rmh)
+"xaR" = (
+/obj/structure/window/harem3{
+	name = "tall window"
+	},
+/obj/effect/abstract/holiday_decor/garland,
+/turf/open/floor/ruinedwood,
+/area/indoors/town/rmh/library)
 "xaV" = (
 /obj/structure/fake_machine/stockpile_withdraw{
 	pixel_y = 0;
@@ -147906,7 +147939,7 @@ mOG
 mOG
 mOG
 nBp
-jzo
+xaR
 xDp
 kaU
 nRc
@@ -148420,7 +148453,7 @@ xjp
 esh
 jDH
 jDH
-jzo
+xaR
 jGv
 btZ
 nRc
@@ -156881,13 +156914,13 @@ krU
 syw
 bja
 koR
-bLe
-bLe
+jAH
+jAH
 nuX
 koR
 nuX
-bLe
-bLe
+jAH
+jAH
 koR
 haV
 oLl
@@ -157145,7 +157178,7 @@ jzs
 wRK
 vTa
 nTM
-bLe
+jAH
 hVx
 atT
 aMb
@@ -157402,7 +157435,7 @@ ycK
 qZQ
 dZe
 qlB
-bLe
+jAH
 vsr
 dQb
 urL
@@ -157659,7 +157692,7 @@ xUY
 iXd
 qZQ
 baT
-bLe
+jAH
 qBs
 sZv
 fqS
@@ -216262,7 +216295,7 @@ lzI
 lzI
 gqR
 iQG
-xQz
+idm
 oHt
 jCV
 kCd
@@ -217804,7 +217837,7 @@ lzI
 lzI
 gqR
 iQG
-lPw
+uHK
 fsQ
 aoy
 aoy
@@ -219849,7 +219882,7 @@ rkd
 siv
 lqd
 lqd
-mli
+shV
 ciH
 ciH
 lzI
@@ -220363,7 +220396,7 @@ rkd
 avW
 vfI
 vfI
-mli
+shV
 dwF
 dwF
 lzI

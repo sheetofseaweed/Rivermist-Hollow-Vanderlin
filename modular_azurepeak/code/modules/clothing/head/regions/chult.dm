@@ -5,8 +5,8 @@
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/donor_clothes.dmi'
 	sleeved = null
 	icon_state = "shawl"
+	art_raised_first = TRUE
 	item_state = "shawl"
-	flags_inv = HIDEEARS|HIDEHAIR|HIDEFACIALHAIR
 	block2add = null
 	color = null
 	ported_clothing = TRUE

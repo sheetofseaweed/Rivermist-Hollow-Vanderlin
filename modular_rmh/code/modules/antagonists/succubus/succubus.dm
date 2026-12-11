@@ -185,6 +185,7 @@
 	items += "Essence: [essence] / [essence_cap]"
 	items += "Infernal Favor: Tier [get_succubus_contract_tier()]"
 	items += "Partners: [length(partner_ckeys)]"
+	items += "Marked prey: [get_marked_prey_text()]"
 
 /// Called from the climax pipeline when someone climaxes with the succubus as partner.
 /datum/antagonist/succubus/proc/harvest_from_climax(mob/living/carbon/human/partner, was_virgin_at_action_start = FALSE)

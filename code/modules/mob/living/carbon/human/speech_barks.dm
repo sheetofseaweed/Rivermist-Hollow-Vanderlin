@@ -10,6 +10,15 @@
 #define SPEECH_BARK_VOLUME 70
 /// Arousal at which speech turns into a light moan for speakers who allow it.
 #define SPEECH_MOAN_AROUSAL 40
+/// Letters in the sample line a bark preview plays.
+#define SPEECH_BARK_PREVIEW_LETTERS 24
+
+/// Bark setting name used by the character menu -> its preference.
+GLOBAL_LIST_INIT(speech_bark_setting_prefs, list(
+	"speed" = /datum/preference/numeric/speech_bark_speed,
+	"pitch" = /datum/preference/numeric/speech_bark_pitch,
+	"variance" = /datum/preference/numeric/speech_bark_variance,
+))
 
 /datum/speech_bark
 	var/name = "Default"
@@ -21,6 +30,50 @@
 	/// Speed is message letters per bark; lower is denser.
 	var/minspeed = 2
 	var/maxspeed = 8
+
+/// Clamps one setting ("speed", "pitch" or "variance") to this bark's range.
+/datum/speech_bark/proc/clamp_setting(setting, value)
+	switch(setting)
+		if("speed")
+			return clamp(value, minspeed, maxspeed)
+		if("pitch")
+			return clamp(value, minpitch, maxpitch)
+		if("variance")
+			return clamp(value, minvariance, maxvariance)
+
+/// Plays a short sample line of this bark to one player only.
+/datum/speech_bark/proc/preview_to(mob/listener, speed, pitch, variance)
+	speed = clamp_setting("speed", speed)
+	pitch = clamp_setting("pitch", pitch)
+	variance = clamp_setting("variance", variance)
+	var/gap = DS2TICKS(speed / SPEECH_BARK_SPEED_BASELINE)
+	var/total_delay = 0
+	for(var/i in 1 to speech_bark_count(SPEECH_BARK_PREVIEW_LETTERS, speed))
+		addtimer(CALLBACK(listener, TYPE_PROC_REF(/mob, playsound_local), null, soundpath, SPEECH_BARK_VOLUME, FALSE, speech_bark_roll_pitch(pitch, variance)), total_delay)
+		total_delay += rand(gap, gap * 2) TICKS
+
+/// Bark choices with their setting ranges, for the character menu.
+/proc/speech_bark_catalog()
+	var/static/list/catalog
+	if(catalog)
+		return catalog
+	catalog = list()
+	for(var/bark_name in GLOB.speech_barks)
+		var/datum/speech_bark/bark = GLOB.speech_barks[bark_name]
+		catalog += list(list(
+			"name" = bark_name,
+			"min_speed" = bark.minspeed,
+			"max_speed" = bark.maxspeed,
+			"min_pitch" = bark.minpitch,
+			"max_pitch" = bark.maxpitch,
+			"min_variance" = bark.minvariance,
+			"max_variance" = bark.maxvariance,
+		))
+	return catalog
+
+/// Pitch of one bark: the set pitch moved at random by up to half the variance.
+/proc/speech_bark_roll_pitch(pitch, variance)
+	return rand(pitch * 100 - variance * 50, pitch * 100 + variance * 50) / 100
 
 /datum/speech_bark/muted_low
 	name = "Muted String (Low)"
@@ -155,16 +208,16 @@ GLOBAL_LIST_INIT(speech_barks, init_speech_barks())
 	var/list/listeners = list()
 	for(var/mob/hearer as anything in bark_listeners)
 		listeners += hearer.client
-	var/speed = clamp(speech_bark_speed, bark.minspeed, bark.maxspeed)
-	var/pitch = clamp(speech_bark_pitch, bark.minpitch, bark.maxpitch)
-	var/variance = clamp(speech_bark_variance, bark.minvariance, bark.maxvariance)
+	var/speed = bark.clamp_setting("speed", speech_bark_speed)
+	var/pitch = bark.clamp_setting("pitch", speech_bark_pitch)
+	var/variance = bark.clamp_setting("variance", speech_bark_variance)
 	var/gap = DS2TICKS(speed / SPEECH_BARK_SPEED_BASELINE)
 	var/total_delay = 0
 	speech_bark_queue = world.time
 	for(var/i in 1 to speech_bark_count(length(message), speed))
 		if(total_delay > SPEECH_BARK_MAX_TIME)
 			break
-		var/bark_pitch = rand(pitch * 100 - variance * 50, pitch * 100 + variance * 50) / 100
+		var/bark_pitch = speech_bark_roll_pitch(pitch, variance)
 		addtimer(CALLBACK(src, PROC_REF(play_speech_bark), listeners, bark.soundpath, bark_pitch, message_range, speech_bark_queue), total_delay)
 		total_delay += rand(gap, gap * 2) TICKS
 
@@ -232,3 +285,4 @@ GLOBAL_LIST_INIT(speech_barks, init_speech_barks())
 #undef SPEECH_BARK_MAX_TIME
 #undef SPEECH_BARK_VOLUME
 #undef SPEECH_MOAN_AROUSAL
+#undef SPEECH_BARK_PREVIEW_LETTERS

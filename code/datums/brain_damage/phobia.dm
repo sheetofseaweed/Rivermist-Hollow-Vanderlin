@@ -55,7 +55,7 @@
 	random_gain = FALSE
 
 /datum/brain_trauma/mild/phobia/snakes
-	phobia_type = "lamias"
+	phobia_type = "snakes"
 	random_gain = FALSE
 
 /datum/brain_trauma/mild/phobia/robots

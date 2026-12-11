@@ -13,78 +13,44 @@
 		"insect"
 	],
 
-	"trolls": [
-		"troll"
-	],
-
-	"beasts": [
+	"wolves": [
 		"wolf",
 		"wolves",
-		"bear",
-		"beast",
-		"hound",
-		"rat"
+		"howl",
+		"howling"
 	],
 
-	"lamias": [
-		"lamia",
+	"bears": [
+		"bear",
+		"grizzly"
+	],
+
+	"rats": [
+		"rat",
+		"rodent",
+		"vermin"
+	],
+
+	"snakes": [
 		"snake",
 		"serpent",
 		"slither",
-		"fangs",
-		"anaconda",
 		"viper",
-		"python"
-	],
-
-	"minotaurs": [
-		"minotaur"
-	],
-
-	"lycans": [
-		"lycan",
-		"lycanthrope",
-		"werewolf",
-		"werewolves"
+		"adder",
+		"cobra",
+		"python",
+		"asp",
+		"anaconda"
 	],
 
 	"lizards": [
 		"lizard",
+		"gator",
+		"alligator",
+		"crocodile",
 		"hiss",
 		"hissed",
-		"hissing",
-		"kobold",
-		"dragon",
-		"drake",
-		"gator",
-		"crocodile"
-	],
-
-	"undead": [
-		"skeleton",
-		"deadite",
-		"bone",
-		"zombie",
-		"ghoul",
-		"lich",
-		"undead",
-		"necromancy",
-		"necromancer"
-	],
-
-	"tentacles": [
-		"tentacle"
-	],
-
-	"maneaters": [
-		"maneater",
-		"man-eater"
-	],
-
-	"humanoids": [
-		"bandit",
-		"brigand",
-		"raider"
+		"hissing"
 	],
 
 	"birds": [
@@ -106,10 +72,95 @@
 		"kenku"
 	],
 
+	"beasts": [
+		"beast",
+		"wild beast",
+		"wild animal",
+		"predator",
+		"wolf",
+		"wolves",
+		"bear",
+		"boar",
+		"lynx",
+		"shark"
+	],
+
+	"trolls": [
+		"troll"
+	],
+
+	"minotaurs": [
+		"minotaur"
+	],
+
+	"werewolves": [
+		"werewolf",
+		"werewolves",
+		"lycan",
+		"lycanthrope"
+	],
+
+	"dragons": [
+		"dragon",
+		"drake",
+		"wyrm",
+		"wyvern"
+	],
+
+	"undead": [
+		"skeleton",
+		"deadite",
+		"bone",
+		"zombie",
+		"ghoul",
+		"lich",
+		"undead",
+		"necromancy",
+		"necromancer"
+	],
+
+	"tentacles": [
+		"tentacle",
+		"kraken"
+	],
+
+	"maneaters": [
+		"maneater",
+		"man-eater"
+	],
+
+	"orcs": [
+		"orc",
+		"orcish"
+	],
+
+	"ogres": [
+		"ogre"
+	],
+
+	"gnolls": [
+		"gnoll"
+	],
+
 	"all_monsters": [
 		"monster",
 		"creature",
-		"abomination"
+		"abomination",
+		"horror",
+		"fiend"
+	],
+
+	"lamias": [
+		"lamia",
+		"naga"
+	],
+
+	"humanoids": [
+		"bandit",
+		"brigand",
+		"raider",
+		"highwayman",
+		"outlaw"
 	],
 
 	"race_human": [
@@ -158,8 +209,7 @@
 		"goblin"
 	],
 
-	"race_orc": [
-		"orc",
+	"race_halforc": [
 		"half-orc",
 		"halforc"
 	],
@@ -222,22 +272,15 @@
 		"clockwork"
 	],
 
-	"race_ogre": [
-		"ogre"
-	],
-
-	"race_gnoll": [
-		"gnoll"
-	],
-
 	"race_fluvian": [
 		"fluvian"
 	],
 
 	"race_seelie": [
-		"seelie",
+		"pixie",
 		"fairy",
-		"faerie"
+		"faerie",
+		"fae"
 	],
 
 	"race_dullahan": [
@@ -293,6 +336,26 @@
 		"jokester",
 		"joker",
 		"joke"
+	],
+
+	"clergy": [
+		"priest",
+		"priestess",
+		"nun",
+		"cleric",
+		"templar",
+		"acolyte",
+		"monk",
+		"clergy",
+		"clergyman"
+	],
+
+	"cultists": [
+		"cult",
+		"cultist",
+		"heretic",
+		"heresy",
+		"profane"
 	],
 
 	"weapons": [
@@ -383,6 +446,14 @@
 		"lightning",
 		"storm",
 		"thunderstorm"
+	],
+
+	"fog": [
+		"fog",
+		"foggy",
+		"mist",
+		"misty",
+		"haze"
 	],
 
 	"explosions": [

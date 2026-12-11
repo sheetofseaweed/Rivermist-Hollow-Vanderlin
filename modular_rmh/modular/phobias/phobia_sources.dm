@@ -2,20 +2,20 @@
 
 #define PHOBIA_WORDS_FILE "phobia.json"
 
-#define PHOBIA_CATEGORY_CREATURES "creatures"
+#define PHOBIA_CATEGORY_ANIMALS "animals"
+#define PHOBIA_CATEGORY_MONSTERS "monsters"
+#define PHOBIA_CATEGORY_RACES "races"
 #define PHOBIA_CATEGORY_PEOPLES "peoples"
-#define PHOBIA_CATEGORY_THINGS "things"
-#define PHOBIA_CATEGORY_PLACES "places"
-#define PHOBIA_CATEGORY_EVENTS "events"
+#define PHOBIA_CATEGORY_ENVIRONMENT "environment"
 #define PHOBIA_CATEGORY_OTHER "other"
 
 /// Category id = display name, in display order.
 GLOBAL_LIST_INIT(phobia_categories, list(
-	PHOBIA_CATEGORY_CREATURES = "Creatures",
+	PHOBIA_CATEGORY_ANIMALS = "Animals",
+	PHOBIA_CATEGORY_MONSTERS = "Monsters",
+	PHOBIA_CATEGORY_RACES = "Races",
 	PHOBIA_CATEGORY_PEOPLES = "Peoples",
-	PHOBIA_CATEGORY_THINGS = "Things",
-	PHOBIA_CATEGORY_PLACES = "Places",
-	PHOBIA_CATEGORY_EVENTS = "Events",
+	PHOBIA_CATEGORY_ENVIRONMENT = "Environment",
 	PHOBIA_CATEGORY_OTHER = "Other",
 ))
 
@@ -34,7 +34,7 @@ GLOBAL_LIST_INIT(phobia_race_species, list(
 	"gnome" = list("Gnomes", list(/datum/species/gnome)),
 	"halfling" = list("Halflings", list(/datum/species/halfling)),
 	"goblin" = list("Goblins", list(/datum/species/goblin)),
-	"orc" = list("Orcs and half-orcs", list(/datum/species/orc, /datum/species/halforc), null, list("race_halforc")),
+	"halforc" = list("Half-orcs", list(/datum/species/halforc)),
 	"kobold" = list("Kobolds", list(/datum/species/kobold)),
 	"lizardfolk" = list("Lizardfolk", list(/datum/species/lizardfolk, /datum/species/yuanti)),
 	"tabaxi" = list("Tabaxi", list(/datum/species/tabaxi, /datum/species/rakshari), null, list("race_rakshari")),
@@ -52,10 +52,8 @@ GLOBAL_LIST_INIT(phobia_race_species, list(
 	"aasimar" = list("Aasimar", list(/datum/species/aasimar)),
 	"dragonborn" = list("Dragonborn", list(/datum/species/dragonborn)),
 	"warforged" = list("Warforged", list(/datum/species/automaton), null, list("constructs", "robots")),
-	"ogre" = list("Ogres", list(/datum/species/ogre)),
-	"gnoll" = list("Gnolls", list(/datum/species/gnoll)),
 	"fluvian" = list("Fluvians", list(/datum/species/fluvian)),
-	"seelie" = list("Seelie", list(/datum/species/seelie)),
+	"seelie" = list("Pixies", list(/datum/species/seelie)),
 	"dullahan" = list("Dullahans", list(/datum/species/dullahan)),
 	"ooze" = list("Oozes", list(/datum/species/ooze)),
 ))
@@ -69,13 +67,14 @@ GLOBAL_LIST_INIT(phobia_types, list(
 	"doctors",
 	"heights",
 	"jesters",
-	"lamias",
 	"lizards",
 	"race_warforged",
 	"religion",
+	"snakes",
 	"spiders",
 	"strangers",
 	"undead",
+	"wolves",
 ))
 
 /proc/init_phobia_sources()
@@ -279,81 +278,202 @@ GLOBAL_LIST_INIT(phobia_types, list(
 
 // ---- Creatures ----
 
-/datum/phobia_source/family
-	abstract_type = /datum/phobia_source/family
-	category = PHOBIA_CATEGORY_CREATURES
+/// A kind of living creature. Its mobs come from ERP mob families and from its own lists.
+/datum/phobia_source/creature
+	abstract_type = /datum/phobia_source/creature
+	category = PHOBIA_CATEGORY_MONSTERS
 	philia_capable = TRUE
-	/// HORNY_MOB_TYPE_* flag shared with the ERP mob families.
+	/// HORNY_MOB_TYPE_* flags of the ERP mob families that count. Only for families of one kind.
 	var/family_flag = NONE
 	var/list/extra_mobs
 	var/list/extra_objs
 	var/list/extra_species
+	/// Bodyparts that make anyone wearing them count, such as a lamia's tail.
+	var/list/bodypart_types
 
-/datum/phobia_source/family/build_types()
-	mob_types = merge_phobia_typecache(mob_types, typecacheof(phobia_family_mob_types(family_flag), only_root_path = TRUE))
+/datum/phobia_source/creature/build_types()
+	if(family_flag)
+		mob_types = merge_phobia_typecache(mob_types, typecacheof(phobia_family_mob_types(family_flag), only_root_path = TRUE))
 	if(length(extra_mobs))
 		mob_types = merge_phobia_typecache(mob_types, typecacheof(extra_mobs))
 	if(length(extra_objs))
 		obj_types = typecacheof(extra_objs)
 	if(length(extra_species))
 		species_types = typecacheof(extra_species)
+	if(length(bodypart_types))
+		bodypart_types = typecacheof(bodypart_types)
 
-/datum/phobia_source/family/spiders
+/datum/phobia_source/creature/mob_scares(mob/living/target, mob/living/carbon/human/owner)
+	if(..())
+		return TRUE
+	if(!bodypart_types || target == owner || !iscarbon(target))
+		return FALSE
+	var/mob/living/carbon/carbon = target
+	for(var/obj/item/bodypart/part as anything in carbon.bodyparts)
+		if(bodypart_types[part.type])
+			return TRUE
+	return FALSE
+
+/// A broad fear made of other creature fears plus its own lists.
+/datum/phobia_source/creature/group
+	abstract_type = /datum/phobia_source/creature/group
+	sort_order = 20
+	/// Ids of the fears it takes mobs from. Null takes every other fear of its category.
+	var/list/members
+	/// Also takes their objects, species and bodyparts, not only their mobs.
+	var/takes_everything = FALSE
+
+/datum/phobia_source/creature/group/post_build(list/sources)
+	for(var/source_id in sources)
+		var/datum/phobia_source/creature/member = sources[source_id]
+		if(member == src || !istype(member))
+			continue
+		if(members ? !(source_id in members) : member.category != category)
+			continue
+		mob_types = merge_phobia_typecache(mob_types, member.mob_types)
+		if(!takes_everything)
+			continue
+		obj_types = merge_phobia_typecache(obj_types, member.obj_types)
+		species_types = merge_phobia_typecache(species_types, member.species_types)
+		bodypart_types = merge_phobia_typecache(bodypart_types, member.bodypart_types)
+
+/// Taur lower bodies of lamias.
+#define PHOBIA_LAMIA_TAILS list(/obj/item/bodypart/taur/lamia, /obj/item/bodypart/taur/lamiastriped, /obj/item/bodypart/taur/fatlamia)
+
+// Animals
+
+/datum/phobia_source/creature/spiders
 	id = "spiders"
 	name = "Spiders"
+	desc = "Spiders, mire spiders and cobwebs."
+	category = PHOBIA_CATEGORY_ANIMALS
 	family_flag = HORNY_MOB_TYPE_SPIDERS
-	extra_mobs = list(/mob/living/simple_animal/hostile/retaliate/spider)
+	extra_mobs = list(
+		/mob/living/simple_animal/hostile/retaliate/spider,
+		/mob/living/simple_animal/hostile/retaliate/mirespider,
+		/mob/living/simple_animal/hostile/mirespider_lurker,
+		/mob/living/simple_animal/hostile/mirespider_paralytic,
+	)
 	extra_objs = list(/obj/structure/spider)
 
-/datum/phobia_source/family/bog_bugs
+/datum/phobia_source/creature/bog_bugs
 	id = "bog_bugs"
 	name = "Bog bugs"
+	desc = "The giant insects of the bogs."
+	category = PHOBIA_CATEGORY_ANIMALS
 	family_flag = HORNY_MOB_TYPE_BOG_BUGS
 
-/datum/phobia_source/family/trolls
+/datum/phobia_source/creature/wolves
+	id = "wolves"
+	name = "Wolves"
+	desc = "Wolves, living or risen."
+	category = PHOBIA_CATEGORY_ANIMALS
+	extra_mobs = list(
+		/mob/living/simple_animal/hostile/retaliate/wolf,
+		/mob/living/simple_animal/hostile/retaliate/wolf_undead,
+	)
+
+/datum/phobia_source/creature/bears
+	id = "bears"
+	name = "Bears"
+	desc = "Dire bears."
+	category = PHOBIA_CATEGORY_ANIMALS
+	extra_mobs = list(/mob/living/simple_animal/hostile/retaliate/direbear)
+
+/datum/phobia_source/creature/rats
+	id = "rats"
+	name = "Rats"
+	desc = "Rats, from the small to the giant."
+	category = PHOBIA_CATEGORY_ANIMALS
+	extra_mobs = list(
+		/mob/living/simple_animal/hostile/retaliate/bigrat,
+		/mob/living/simple_animal/hostile/retaliate/smallrat,
+	)
+
+/datum/phobia_source/creature/snakes
+	id = "snakes"
+	name = "Snakes"
+	desc = "Yuan-ti, lamia tails and the lamia, and talk of snakes."
+	category = PHOBIA_CATEGORY_ANIMALS
+	extra_mobs = list(/mob/living/simple_animal/hostile/retaliate/lamia)
+	extra_species = list(/datum/species/yuanti)
+	bodypart_types = PHOBIA_LAMIA_TAILS
+
+/datum/phobia_source/creature/lizards
+	id = "lizards"
+	name = "Lizards"
+	desc = "Gators and other great lizards."
+	category = PHOBIA_CATEGORY_ANIMALS
+	extra_mobs = list(/mob/living/simple_animal/hostile/retaliate/gator)
+
+/datum/phobia_source/creature/birds
+	id = "birds"
+	name = "Birds"
+	desc = "Chickens, harpies and kenku, wings and beaks."
+	category = PHOBIA_CATEGORY_ANIMALS
+	extra_mobs = list(/mob/living/simple_animal/hostile/retaliate/chicken)
+	extra_objs = list(
+		/obj/item/reagent_containers/food/snacks/crow,
+		/obj/item/organ/wings,
+		/obj/item/organ/snout/beak,
+	)
+	extra_species = list(/datum/species/harpy, /datum/species/medicator)
+
+/datum/phobia_source/creature/group/beasts
+	id = "beasts"
+	name = "Wild beasts"
+	desc = "Every animal above except birds and snakes, and other wild hunters: lynxes, boars, moles, sharks and snappers."
+	category = PHOBIA_CATEGORY_ANIMALS
+	members = list("spiders", "bog_bugs", "wolves", "bears", "rats", "lizards")
+	extra_mobs = list(
+		/mob/living/simple_animal/hostile/retaliate/bobcat,
+		/mob/living/simple_animal/hostile/retaliate/boar,
+		/mob/living/simple_animal/hostile/retaliate/mole,
+		/mob/living/simple_animal/hostile/retaliate/shark,
+		/mob/living/simple_animal/hostile/retaliate/snapper,
+	)
+
+// Monsters
+
+/datum/phobia_source/creature/trolls
 	id = "trolls"
 	name = "Trolls"
 	family_flag = HORNY_MOB_TYPE_TROLLS
 
-/datum/phobia_source/family/beasts
-	id = "beasts"
-	name = "Wild beasts"
-	family_flag = HORNY_MOB_TYPE_BEASTS
-
-/datum/phobia_source/family/lamias
-	id = "lamias"
-	name = "Lamias and snakes"
-	family_flag = HORNY_MOB_TYPE_LAMIAS
-	extra_mobs = list(/mob/living/simple_animal/hostile/retaliate/lamia)
-	aliases = list("snakes")
-
-/datum/phobia_source/family/minotaurs
+/datum/phobia_source/creature/minotaurs
 	id = "minotaurs"
 	name = "Minotaurs"
 	family_flag = HORNY_MOB_TYPE_MINOTAURS
+	extra_species = list(/datum/species/minotaur)
 
-/datum/phobia_source/family/lycans
-	id = "lycans"
-	name = "Lycans"
-	family_flag = HORNY_MOB_TYPE_LYCANS
+/datum/phobia_source/creature/werewolves
+	id = "werewolves"
+	name = "Werewolves"
+	desc = "Werewolves in beast form."
+	extra_mobs = list(/mob/living/simple_animal/hostile/werewolf)
 	extra_species = list(/datum/species/werewolf)
-	aliases = list("race_werewolf")
+	aliases = list("lycans", "race_werewolf")
 
-/datum/phobia_source/family/lizards
-	id = "lizards"
-	name = "Lizards and drakes"
-	family_flag = HORNY_MOB_TYPE_LIZARDS
-	extra_mobs = list(/mob/living/simple_animal/hostile/retaliate/voiddragon)
+/datum/phobia_source/creature/dragons
+	id = "dragons"
+	name = "Dragons"
+	desc = "Dragons and their spawn."
+	extra_mobs = list(
+		/mob/living/simple_animal/hostile/retaliate/voiddragon,
+		/mob/living/simple_animal/hostile/dragon_clone,
+	)
 
-/datum/phobia_source/family/undead
+/datum/phobia_source/creature/undead
 	id = "undead"
 	name = "Undead"
+	desc = "The walking dead, restless spirits and bones."
 	family_flag = HORNY_MOB_TYPE_UNDEAD
 	extra_mobs = list(
 		/mob/living/simple_animal/hostile/haunt,
 		/mob/living/simple_animal/hostile/retaliate/poltergeist,
 		/mob/living/simple_animal/hostile/retaliate/shade,
 		/mob/living/simple_animal/hostile/skeleton,
+		/mob/living/simple_animal/hostile/retaliate/wolf_undead,
 	)
 	extra_objs = list(
 		/obj/effect/decal/remains/human,
@@ -366,60 +486,77 @@ GLOBAL_LIST_INIT(phobia_types, list(
 	)
 	extra_species = list(/datum/species/zizombie)
 
-/datum/phobia_source/family/tentacles
+/datum/phobia_source/creature/tentacles
 	id = "tentacles"
 	name = "Tentacles"
+	desc = "Tentacled horrors and the kraken."
 	family_flag = HORNY_MOB_TYPE_TENTACLES
+	extra_mobs = list(
+		/mob/living/simple_animal/hostile/kraken_tentacle,
+		/mob/living/simple_animal/hostile/retaliate/swamp_kraken,
+	)
 
-/datum/phobia_source/family/maneaters
+/datum/phobia_source/creature/maneaters
 	id = "maneaters"
 	name = "Maneaters"
+	desc = "Plants that eat people."
 	family_flag = HORNY_MOB_TYPE_MANEATERS
+	extra_mobs = list(/mob/living/simple_animal/hostile/retaliate/maneater_tendrils)
 	extra_objs = list(/obj/structure/flora/grass/maneater/real)
 
-/datum/phobia_source/family/humanoids
-	id = "humanoids"
-	name = "Hostile humanoids"
-	desc = "Bandits, raiders and other hostile humanoid creatures."
-	family_flag = HORNY_MOB_TYPE_HUMANOIDS
-	sort_order = 10
+/datum/phobia_source/creature/orcs
+	id = "orcs"
+	name = "Orcs"
+	desc = "Full-blooded orcs. Half-orcs are under Races."
+	extra_mobs = list(/mob/living/simple_animal/hostile/orc)
+	extra_species = list(/datum/species/orc)
+	aliases = list("race_orc")
 
-/datum/phobia_source/birds
-	id = "birds"
-	name = "Birds"
-	category = PHOBIA_CATEGORY_CREATURES
-	philia_capable = TRUE
+/datum/phobia_source/creature/ogres
+	id = "ogres"
+	name = "Ogres"
+	extra_species = list(/datum/species/ogre)
+	aliases = list("race_ogre")
 
-/datum/phobia_source/birds/build_types()
-	mob_types = typecacheof(list(/mob/living/simple_animal/hostile/retaliate/chicken))
-	obj_types = typecacheof(list(
-		/obj/item/reagent_containers/food/snacks/crow,
-		/obj/item/organ/wings,
-		/obj/item/organ/snout/beak,
-	))
-	species_types = typecacheof(list(/datum/species/harpy, /datum/species/medicator))
+/datum/phobia_source/creature/gnolls
+	id = "gnolls"
+	name = "Gnolls"
+	extra_species = list(/datum/species/gnoll, /datum/species/gnoll_champion)
+	aliases = list("race_gnoll")
 
-/datum/phobia_source/all_monsters
+/datum/phobia_source/creature/group/all_monsters
 	id = "all_monsters"
 	name = "All monsters"
-	desc = "Every creature family above except hostile humanoids."
-	category = PHOBIA_CATEGORY_CREATURES
-	sort_order = 20
-	philia_capable = TRUE
+	desc = "Every monster above, and mimics, fiends, deep ones, elementals and other horrors."
+	takes_everything = TRUE
+	extra_mobs = list(
+		/mob/living/simple_animal/hostile/deepone,
+		/mob/living/simple_animal/hostile/dreamfiend,
+		/mob/living/simple_animal/hostile/retaliate/elemental,
+		/mob/living/simple_animal/hostile/retaliate/headless,
+		/mob/living/simple_animal/hostile/retaliate/infernal,
+		/mob/living/simple_animal/hostile/retaliate/leylinelycan,
+		/mob/living/simple_animal/hostile/retaliate/meatvine,
+		/mob/living/simple_animal/hostile/retaliate/mimic,
+		/mob/living/simple_animal/hostile/retaliate/ooze_blob,
+	)
 
-/datum/phobia_source/all_monsters/post_build(list/sources)
-	for(var/source_id in sources)
-		var/datum/phobia_source/family/family = sources[source_id]
-		if(!istype(family) || istype(family, /datum/phobia_source/family/humanoids))
-			continue
-		mob_types = merge_phobia_typecache(mob_types, family.mob_types)
-		obj_types = merge_phobia_typecache(obj_types, family.obj_types)
-		species_types = merge_phobia_typecache(species_types, family.species_types)
+// Races that are not one species
 
-// ---- Peoples ----
+/datum/phobia_source/creature/lamias
+	id = "lamias"
+	name = "Lamias"
+	desc = "Anyone with a lamia's snake tail, and the lamia."
+	category = PHOBIA_CATEGORY_RACES
+	extra_mobs = list(/mob/living/simple_animal/hostile/retaliate/lamia)
+	bodypart_types = PHOBIA_LAMIA_TAILS
+
+#undef PHOBIA_LAMIA_TAILS
+
+// ---- Races ----
 
 /datum/phobia_source/race
-	category = PHOBIA_CATEGORY_PEOPLES
+	category = PHOBIA_CATEGORY_RACES
 	philia_capable = TRUE
 
 /// [race_data] is an entry of GLOB.phobia_race_species.
@@ -444,13 +581,14 @@ GLOBAL_LIST_INIT(phobia_types, list(
 			species_names |= initial(species_type.name)
 	desc = length(species_names) ? "Covers: [jointext(species_names, ", ")]." : ""
 
+// ---- Peoples ----
+
 /datum/phobia_source/nobles
 	id = "nobles"
 	name = "Nobles"
 	desc = "People of noble blood."
 	category = PHOBIA_CATEGORY_PEOPLES
 	scans_mobs = TRUE
-	sort_order = 10
 	philia_capable = TRUE
 
 /datum/phobia_source/nobles/mob_scares(mob/living/target, mob/living/carbon/human/owner)
@@ -462,17 +600,22 @@ GLOBAL_LIST_INIT(phobia_types, list(
 /datum/phobia_source/strangers
 	id = "strangers"
 	name = "Strangers"
-	desc = "Only reacts to hearing about them."
+	desc = "Reacts only to talk of strangers."
 	category = PHOBIA_CATEGORY_PEOPLES
-	sort_order = 10
+
+/datum/phobia_source/creature/humanoids
+	id = "humanoids"
+	name = "Bandits and raiders"
+	desc = "Bandits, raiders and other hostile folk of the wilds."
+	category = PHOBIA_CATEGORY_PEOPLES
+	family_flag = HORNY_MOB_TYPE_HUMANOIDS
 
 /datum/phobia_source/doctors
 	id = "doctors"
 	name = "Physicians"
-	desc = "Surgical tools, physician masks and operating tables."
+	desc = "Surgical tools, physicians' masks and operating tables."
 	category = PHOBIA_CATEGORY_PEOPLES
 	check_gear = TRUE
-	sort_order = 10
 
 /datum/phobia_source/doctors/build_types()
 	obj_types = typecacheof(list(
@@ -486,10 +629,9 @@ GLOBAL_LIST_INIT(phobia_types, list(
 /datum/phobia_source/jesters
 	id = "jesters"
 	name = "Jesters"
-	desc = "Jester clothing."
+	desc = "A jester's motley."
 	category = PHOBIA_CATEGORY_PEOPLES
 	check_gear = TRUE
-	sort_order = 10
 
 /datum/phobia_source/jesters/build_types()
 	obj_types = typecacheof(list(
@@ -499,13 +641,63 @@ GLOBAL_LIST_INIT(phobia_types, list(
 		/obj/item/clothing/pants/tights/colored/jester,
 	))
 
-// ---- Things ----
+/datum/phobia_source/clergy
+	id = "clergy"
+	name = "Clergy"
+	desc = "Priests, nuns and templars in their vestments, and anyone wearing a holy symbol."
+	category = PHOBIA_CATEGORY_PEOPLES
+	check_gear = TRUE
+	philia_capable = TRUE
+
+/datum/phobia_source/clergy/build_types()
+	obj_types = typecacheof(list(
+		/obj/item/clothing/cloak/stabard/templar,
+		/obj/item/clothing/head/priestmask,
+		/obj/item/clothing/head/roguehood/priest,
+		/obj/item/clothing/neck/psycross,
+		/obj/item/clothing/shirt/robe/abyssor,
+		/obj/item/clothing/shirt/robe/astrata,
+		/obj/item/clothing/shirt/robe/dendor,
+		/obj/item/clothing/shirt/robe/eora,
+		/obj/item/clothing/shirt/robe/necra,
+		/obj/item/clothing/shirt/robe/noc,
+		/obj/item/clothing/shirt/robe/nun,
+		/obj/item/clothing/shirt/robe/pestra,
+		/obj/item/clothing/shirt/robe/priest,
+	))
+	// The profane amulet belongs to the cult.
+	obj_types -= typesof(/obj/item/clothing/neck/psycross/zizo)
+
+/datum/phobia_source/cultists
+	id = "cultists"
+	name = "Cultists"
+	desc = "Profane amulets, cult cloaks and the armour of Lolth's chosen. A cultist in plain clothes goes unnoticed."
+	category = PHOBIA_CATEGORY_PEOPLES
+	check_gear = TRUE
+	philia_capable = TRUE
+
+/datum/phobia_source/cultists/build_types()
+	obj_types = typecacheof(list(
+		/obj/item/clothing/armor/leather/studded/cult,
+		/obj/item/clothing/armor/plate/full/zizo,
+		/obj/item/clothing/cloak/half/shadowcloak/cult,
+		/obj/item/clothing/cloak/shadowcloak/cult,
+		/obj/item/clothing/gloves/plate/zizo,
+		/obj/item/clothing/head/helmet/heavy/zizo,
+		/obj/item/clothing/head/helmet/skullcap/cult,
+		/obj/item/clothing/head/helmet/visored/zizo,
+		/obj/item/clothing/neck/psycross/zizo,
+		/obj/item/clothing/pants/platelegs/zizo,
+		/obj/item/clothing/shoes/boots/armor/zizo,
+	))
+
+// ---- Other ----
 
 /datum/phobia_source/weapons
 	id = "weapons"
 	name = "Drawn weapons"
 	desc = "Weapons in someone's hands. On examine, any weapon."
-	category = PHOBIA_CATEGORY_THINGS
+	category = PHOBIA_CATEGORY_OTHER
 	scans_mobs = TRUE
 
 /datum/phobia_source/weapons/build_types()
@@ -543,8 +735,8 @@ GLOBAL_LIST_INIT(phobia_types, list(
 	id = "blood"
 	uses_surroundings = TRUE
 	name = "Blood"
-	desc = "Blood on the ground, bloody clothes and bleeding wounds, your own included."
-	category = PHOBIA_CATEGORY_THINGS
+	desc = "Blood on the ground or on clothes, and bleeding wounds, your own included."
+	category = PHOBIA_CATEGORY_OTHER
 	scans_mobs = TRUE
 
 /datum/phobia_source/blood/build_types()
@@ -584,7 +776,7 @@ GLOBAL_LIST_INIT(phobia_types, list(
 	uses_surroundings = TRUE
 	name = "Leeches"
 	desc = "Leeches on the ground or on a body, your own included."
-	category = PHOBIA_CATEGORY_THINGS
+	category = PHOBIA_CATEGORY_OTHER
 	scans_mobs = TRUE
 
 /datum/phobia_source/leeches/build_types()
@@ -611,14 +803,14 @@ GLOBAL_LIST_INIT(phobia_types, list(
 			return leech
 	return null
 
-// ---- Places ----
+// ---- Environment ----
 
 /datum/phobia_source/darkness
 	id = "darkness"
 	uses_surroundings = TRUE
 	name = "Darkness"
 	desc = "Being in the dark."
-	category = PHOBIA_CATEGORY_PLACES
+	category = PHOBIA_CATEGORY_ENVIRONMENT
 
 /datum/phobia_source/darkness/surroundings_scare(mob/living/carbon/human/owner, moved)
 	var/turf/here = get_turf(owner)
@@ -633,7 +825,7 @@ GLOBAL_LIST_INIT(phobia_types, list(
 	uses_surroundings = TRUE
 	name = "Sunlight"
 	desc = "Being outdoors in daylight."
-	category = PHOBIA_CATEGORY_PLACES
+	category = PHOBIA_CATEGORY_ENVIRONMENT
 
 /datum/phobia_source/sunlight/surroundings_scare(mob/living/carbon/human/owner, moved)
 	var/turf/here = get_turf(owner)
@@ -645,8 +837,8 @@ GLOBAL_LIST_INIT(phobia_types, list(
 	id = "heights"
 	uses_surroundings = TRUE
 	name = "Heights"
-	desc = "Standing next to a drop, or looking down."
-	category = PHOBIA_CATEGORY_PLACES
+	desc = "Standing at a drop, or looking down."
+	category = PHOBIA_CATEGORY_ENVIRONMENT
 	aliases = list("falling")
 
 /datum/phobia_source/heights/surroundings_scare(mob/living/carbon/human/owner, moved)
@@ -662,9 +854,9 @@ GLOBAL_LIST_INIT(phobia_types, list(
 /datum/phobia_source/claustrophobia
 	id = "claustrophobia"
 	uses_surroundings = TRUE
-	name = "Tight spaces"
+	name = "Claustrophobia"
 	desc = "Closets, chests and tiny rooms."
-	category = PHOBIA_CATEGORY_PLACES
+	category = PHOBIA_CATEGORY_ENVIRONMENT
 
 /datum/phobia_source/claustrophobia/surroundings_scare(mob/living/carbon/human/owner, moved)
 	if(istype(owner.loc, /obj/structure/closet))
@@ -705,9 +897,9 @@ GLOBAL_LIST_INIT(phobia_types, list(
 /datum/phobia_source/agoraphobia
 	id = "agoraphobia"
 	uses_surroundings = TRUE
-	name = "Open spaces"
-	desc = "Wide open ground under the sky."
-	category = PHOBIA_CATEGORY_PLACES
+	name = "Agoraphobia"
+	desc = "Open ground under the sky."
+	category = PHOBIA_CATEGORY_ENVIRONMENT
 
 /datum/phobia_source/agoraphobia/surroundings_scare(mob/living/carbon/human/owner, moved)
 	var/turf/here = get_turf(owner)
@@ -725,8 +917,8 @@ GLOBAL_LIST_INIT(phobia_types, list(
 	id = "thalassophobia"
 	uses_surroundings = TRUE
 	name = "Deep water"
-	desc = "Deep water where you would have to swim, and the sea. Not baths or swamps."
-	category = PHOBIA_CATEGORY_PLACES
+	desc = "Water deep enough to swim in, and the sea. Not baths or swamps."
+	category = PHOBIA_CATEGORY_ENVIRONMENT
 
 /datum/phobia_source/thalassophobia/surroundings_scare(mob/living/carbon/human/owner, moved)
 	var/turf/here = get_turf(owner)
@@ -759,19 +951,17 @@ GLOBAL_LIST_INIT(phobia_types, list(
 	var/turf/open/water/water = checked
 	return water.swim_skill
 
-// ---- Events ----
-
 /datum/phobia_source/thunderstorm
 	id = "thunderstorm"
 	uses_surroundings = TRUE
 	name = "Thunderstorms"
-	desc = "Storms outdoors and lightning strikes nearby."
-	category = PHOBIA_CATEGORY_EVENTS
+	desc = "Storms overhead and lightning strikes nearby."
+	category = PHOBIA_CATEGORY_ENVIRONMENT
 	events = list(PHOBIA_EVENT_LIGHTNING)
 
 /datum/phobia_source/thunderstorm/surroundings_scare(mob/living/carbon/human/owner, moved)
 	var/datum/particle_weather/weather = SSParticleWeather.runningWeather
-	if(!weather?.running || !istype(weather, /datum/particle_weather/rain/rain_storm))
+	if(!weather?.running || !(istype(weather, /datum/particle_weather/rain/rain_storm) || istype(weather, /datum/particle_weather/dry_thunderstorm) || istype(weather, /datum/particle_weather/rain/hurricane)))
 		return null
 	var/turf/here = get_turf(owner)
 	if(!here?.can_see_sky())
@@ -781,11 +971,26 @@ GLOBAL_LIST_INIT(phobia_types, list(
 /datum/phobia_source/thunderstorm/event_notice(event)
 	return "Lightning! The thunder shakes me to the bone."
 
+/datum/phobia_source/fog
+	id = "fog"
+	uses_surroundings = TRUE
+	name = "Fog"
+	desc = "Being out in the fog."
+	category = PHOBIA_CATEGORY_ENVIRONMENT
+
+/datum/phobia_source/fog/surroundings_scare(mob/living/carbon/human/owner, moved)
+	var/datum/particle_weather/weather = SSParticleWeather.runningWeather
+	if(!weather?.running || !istype(weather, /datum/particle_weather/fog) || !weather.can_weather(owner))
+		return null
+	return "Anything could be hiding in this fog."
+
+// ---- Other: events and talk ----
+
 /datum/phobia_source/explosions
 	id = "explosions"
 	name = "Explosions"
 	desc = "Explosions nearby."
-	category = PHOBIA_CATEGORY_EVENTS
+	category = PHOBIA_CATEGORY_OTHER
 	events = list(PHOBIA_EVENT_EXPLOSION)
 
 /datum/phobia_source/explosions/event_notice(event)
@@ -795,18 +1000,16 @@ GLOBAL_LIST_INIT(phobia_types, list(
 	id = "magic"
 	name = "Magic"
 	desc = "Spells and miracles cast nearby."
-	category = PHOBIA_CATEGORY_EVENTS
+	category = PHOBIA_CATEGORY_OTHER
 	events = list(PHOBIA_EVENT_MAGIC)
 
 /datum/phobia_source/magic/event_notice(event)
 	return "Magic, so close to me! My skin crawls."
 
-// ---- Other ----
-
 /datum/phobia_source/religion
 	id = "religion"
 	name = "Gods and faith"
-	desc = "Only reacts to hearing about gods and faith."
+	desc = "Reacts only to talk of gods and faith."
 	category = PHOBIA_CATEGORY_OTHER
 
 #undef PHOBIA_WORDS_FILE

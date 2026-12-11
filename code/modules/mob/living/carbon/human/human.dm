@@ -418,6 +418,9 @@
 		dat += "<tr><td><A href='byond://?src=[REF(src)];item=[ITEM_SLOT_UNDER_TOP];extra_only=[extra_only]'>[(bra && !(bra.item_flags & ABSTRACT)) ? bra : "<font color=grey>Bra</font>"]</A> | <A href='byond://?src=[REF(src)];show_storage=[ITEM_SLOT_UNDER_TOP];extra_only=[extra_only]'>["Storage"]</A></td></tr>"
 	else
 		dat += "<tr><td><A href='byond://?src=[REF(src)];item=[ITEM_SLOT_UNDER_TOP];extra_only=[extra_only]'>[(bra && !(bra.item_flags & ABSTRACT)) ? bra : "<font color=grey>Bra</font>"]</A></td></tr>"
+		//RMH EDITED START - others see and can take what is tucked in the bra
+		dat += get_bra_strip_rows(extra_only)
+		//RMH EDITED END
 
 	if(extra_obscured & ITEM_SLOT_UNDERSHIRT)
 		dat += "<tr><td><font color=grey>Obscured</font></td></tr>"
@@ -1208,6 +1211,8 @@
 
 	// RMH EDITED START - tattoo fading from water/soap
 	if(process_tattoo_wash(clean_types))
+		. = TRUE
+	if(wash_worn_smallclothes(clean_types))
 		. = TRUE
 	// RMH EDITED END
 

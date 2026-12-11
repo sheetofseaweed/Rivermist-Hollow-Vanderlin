@@ -6,12 +6,12 @@
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/head.dmi'
 	sleeved = null
 	icon_state = "shalal"
+	art_raised_first = TRUE
 	item_state = "shalal"
 	color = "#b8252c"
-	flags_inv = HIDEHAIR|HIDEFACIALHAIR|HIDEFACE|HIDEEARS
 	sleevetype = null
 	alternate_worn_layer = 8.9
-	body_parts_covered = HEAD|HAIR|EARS|NECK
+	body_parts_covered = NECK
 	slot_flags = ITEM_SLOT_HEAD|ITEM_SLOT_MASK
 	dynamic_hair_suffix = ""
 	edelay_type = 1
@@ -43,7 +43,6 @@
 	sleeved = null
 	icon_state = "hijab"
 	item_state = "hijab"
-	flags_inv = HIDEEARS|HIDEHAIR|HIDEFACIALHAIR
 	block2add = null
 	dyeable = TRUE
 

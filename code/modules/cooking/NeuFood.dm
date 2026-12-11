@@ -157,7 +157,7 @@
 	lefthand_file = 'icons/roguetown/onmob/lefthand.dmi'
 	righthand_file = 'icons/roguetown/onmob/righthand.dmi'
 	icon_state = "bowl"
-	fill_icon_thresholds = list(0, 30, 50, 100)
+	fill_icon_thresholds = list(30, 50, 100)
 	reagent_flags = OPENCONTAINER
 	force = 5
 	throwforce = 5
@@ -203,15 +203,15 @@
 			/datum/reagent/consumable/soup/stew/fish,
 		)
 		if(istype(master,/datum/reagent/consumable/soup/oatmeal))
-			filling = mutable_appearance(icon, "bowl_oatmeal")
+			filling = mutable_appearance('icons/obj/reagentfillings.dmi', "bowl_oatmeal")
 		else if(is_type_in_list(master, stew))
-			filling = mutable_appearance(icon, "bowl_stew")
+			filling = mutable_appearance('icons/obj/reagentfillings.dmi', "bowl_stew")
 		if(!filling)
 			return
 		filling.color = mix_color_from_reagents(reagents.reagent_list)
 		filling.alpha = mix_alpha_from_reagents(reagents.reagent_list)
 		. += filling
-		. += mutable_appearance(icon, "steam")
+		. += mutable_appearance('icons/roguetown/items/cooking.dmi', "steam")
 
 /obj/item/reagent_containers/glass/bowl/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
 	if(!reagents.total_volume && istype(tool, /obj/item/natural/cloth) && user?.used_intent?.type == INTENT_USE)
@@ -401,6 +401,7 @@
 /obj/item/reagent_containers/glass/bowl/silver
 	name = "silver bowl"
 	icon_state = "bowl_silver"
+	fill_icon_state = "bowl"
 	icon = 'modular_rmh/icons/obj/items/cooking.dmi'
 	drop_sound = 'sound/foley/dropsound/armor_drop.ogg'
 	melting_material = /datum/material/silver

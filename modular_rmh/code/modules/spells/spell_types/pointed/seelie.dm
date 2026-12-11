@@ -1,5 +1,5 @@
 /datum/action/cooldown/spell/status/seelie_dust
-	name = "Seelie Dust"
+	name = "Pixie Dust"
 	desc = "Douse a target in glittering dust that leaves them dazed and euphoric."
 	button_icon_state = "createlight"
 	cooldown_time = 150 SECONDS

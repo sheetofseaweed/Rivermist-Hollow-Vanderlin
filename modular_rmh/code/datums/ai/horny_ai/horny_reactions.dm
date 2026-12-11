@@ -116,6 +116,7 @@
 	var/datum/ai_controller/controller = source.ai_controller
 	var/atom/current_horny_target = controller.blackboard[BB_BASIC_MOB_CURRENT_HORNY_TARGET]
 	if(attacker == current_horny_target)
+		controller.set_blackboard_key(BB_HORNY_TARGET_HIT_AT, world.time)
 		var/ranged = controller.blackboard[BB_LAST_RANGED_ATTACKER] == attacker && controller.blackboard[BB_LAST_RANGED_HIT_TIME] == world.time
 		controller.horny_react(ranged ? HORNY_REACT_RANGED_HIT : HORNY_REACT_HIT, attacker, damage || 0)
 		return

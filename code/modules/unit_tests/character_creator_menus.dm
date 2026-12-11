@@ -242,7 +242,7 @@
 	QF_ASSERT_EQUAL(culinary[CULINARY_FAVOURITE_DRINK], DRINKTYPE_MEAD, "An old favourite drink maps to its type")
 	QF_ASSERT_EQUAL(culinary[CULINARY_HATED_FOOD], NONE, "An untagged old dish becomes None")
 	QF_ASSERT_EQUAL(culinary[CULINARY_HATED_DRINK], DRINKTYPE_TEA, "An old hated drink maps to its type")
-	QF_ASSERT(length(old_target.phobias) == 1 && old_target.phobias["race_orc"], "An old Traumatized fear imports as a phobia")
+	QF_ASSERT(length(old_target.phobias) == 1 && old_target.phobias["orcs"], "An old Traumatized fear imports as a phobia")
 	QF_ASSERT_EQUAL(old_target.quirk_customizations[/datum/quirk/negative/bad_sight], /obj/item/clothing/face/spectacles/monocle, "The other quirks still import")
 
 #undef QF_ASSERT

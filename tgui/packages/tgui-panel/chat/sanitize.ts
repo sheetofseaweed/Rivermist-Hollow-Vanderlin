@@ -6,7 +6,7 @@
  * or client command. A tag or style that loads such a URL fires it as
  * soon as the message renders, without a click, so on top of the usual
  * script filtering these URLs are removed from every attribute that
- * fetches.
+ * fetches. Links keep only Topic, web and a few known command targets.
  */
 
 import DOMPurify from 'dompurify';
@@ -41,7 +41,11 @@ const FETCH_ATTRS = [
   'src',
 ];
 
-const BYOND_LINK = /^byond:\/\/\S+$/i;
+const BYOND_SCHEME = /^byond:/i;
+const TOPIC_LINK = /^(?:byond:\/\/)?\?\S*$/i;
+const COMMAND_LINK = /^byond:\/\/winset\?command=([^&;\s]*)$/i;
+/** The only client commands DM links to from chat. A link to any other command runs it on click. */
+const SAFE_COMMANDS = new Set(['.reconnect', 'mentorhelp', 'wiki']);
 const REMOTE_URL = /^https?:\/\//i;
 const LOOPBACK_URL =
   /^https?:\/\/(?:localhost|127(?:\.\d{1,3}){3}|\[::1\])(?:[:/?#]|$)/i;
@@ -66,13 +70,34 @@ export function isTopicUrl(value: string): boolean {
   );
 }
 
+/**
+ * TRUE for links chat may keep: Topic links, web pages, anchors and the few
+ * command links DM sends. `winset?command=` with any other command would
+ * run that verb, SDQL included, as whoever clicks it.
+ */
+export function isSafeLink(value: string): boolean {
+  const href = value.trim();
+  if (TOPIC_LINK.test(href) || REMOTE_URL.test(href) || href.startsWith('#')) {
+    return true;
+  }
+  const command = COMMAND_LINK.exec(href);
+  if (!command) {
+    return false;
+  }
+  try {
+    return SAFE_COMMANDS.has(decodeURIComponent(command[1]).toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
 if (purifier.isSupported) {
   // DOMPurify drops unknown schemes; DM links use byond:// and need a click.
-  purifier.addHook('uponSanitizeAttribute', (node, data) => {
+  purifier.addHook('uponSanitizeAttribute', (_node, data) => {
     if (
-      node.nodeName === 'A' &&
       data.attrName === 'href' &&
-      BYOND_LINK.test(data.attrValue)
+      BYOND_SCHEME.test(data.attrValue.trim()) &&
+      isSafeLink(data.attrValue)
     ) {
       data.forceKeepAttr = true;
     }
@@ -81,6 +106,10 @@ if (purifier.isSupported) {
   purifier.addHook('afterSanitizeAttributes', (node) => {
     if (!(node instanceof Element)) {
       return;
+    }
+    const href = node.getAttribute('href');
+    if (href !== null && !isSafeLink(href)) {
+      node.removeAttribute('href');
     }
     node.removeAttribute('srcset');
     for (const attr of FETCH_ATTRS) {

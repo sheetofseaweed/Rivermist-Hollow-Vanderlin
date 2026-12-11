@@ -6,6 +6,7 @@ const locale: ChessBoardLocale = {
   modeOptions: {
     chess: 'Chess',
     checkers: 'Checkers',
+    russian: 'Draughts',
     nards: 'Backgammon',
   },
   promotionLabels: {

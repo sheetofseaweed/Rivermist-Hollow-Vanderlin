@@ -135,11 +135,11 @@
 	if(target.body_position != LYING_DOWN)
 		controller?.clear_blackboard_key(BB_HORNY_PINNED)
 
-	// A yielding target is eased down and held, never wrestled.
-	if(target.surrendering)
+	// A yielding or compliant target is eased down and held, never wrestled.
+	if(horny_target_gives_in(target))
 		if(target.body_position != LYING_DOWN)
 			target.Knockdown(50)
-			target.felt_visible_message(span_danger("[hunter] eases the yielding [target] down."))
+			target.felt_visible_message(span_danger("[hunter] eases the [horny_give_in_word(target)] [target] down."))
 			hunter.changeNext_move(CLICK_CD_GRABBING)
 			return HORNY_SEIZE_ACTED
 		if(held || (target.pulledby && target.pulledby != hunter))

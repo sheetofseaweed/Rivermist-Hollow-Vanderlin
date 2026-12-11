@@ -248,7 +248,7 @@
 	// Recompose message for AI hrefs, language incomprehension.
 	message = compose_message(speaker, message_language, raw_message, radio_freq, spans, message_mods)
 	// voice muffling
-	if(stat == UNCONSCIOUS || stat == HARD_CRIT)
+	if(!hears_speech_clearly(speaker, radio_freq, message_mods))
 		message = "<I>... You can almost hear something ...</I>"
 	else if(isliving(speaker))
 		var/mob/living/living_speaker = speaker
@@ -257,6 +257,20 @@
 
 	show_message(message, MSG_AUDIBLE, deaf_message, deaf_type)
 	return message
+
+/// Whether speech reaches this mob in words: awake, or asleep near local speech (whispers only from one tile, never radio).
+/mob/living/proc/hears_speech_clearly(atom/movable/speaker, radio_freq, list/message_mods)
+	if(stat != UNCONSCIOUS && stat != HARD_CRIT)
+		return TRUE
+	if(stat != UNCONSCIOUS || radio_freq || !IsSleeping())
+		return FALSE
+	if(!message_mods || !message_mods[WHISPER_MODE])
+		return TRUE
+	var/turf/listener_turf = get_turf(src)
+	var/turf/speaker_turf = get_turf(speaker?.get_sense_anchor())
+	if(!listener_turf || !speaker_turf || listener_turf.z != speaker_turf.z)
+		return FALSE
+	return get_dist(listener_turf, speaker_turf) <= 1
 
 // These are only on living for now
 /// Travel only on the source Z level
@@ -377,7 +391,7 @@
 
 	if(length(yield_viewers))
 		play_gesture(yield_viewers, "yield", gesture_icon = 'modular_rmh/icons/mob/yield.dmi')
-		offer_yield_prompts(listening, message_range)
+		offer_yield_prompts(listening, message_range, !!message_mods[WHISPER_MODE])
 
 	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_LIVING_SAY_SPECIAL, src, message)
 

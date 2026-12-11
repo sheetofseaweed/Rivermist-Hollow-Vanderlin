@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 
-import { isTopicUrl, sanitizeChatHtml, sanitizeChatMessage } from './sanitize';
+import {
+  isSafeLink,
+  isTopicUrl,
+  sanitizeChatHtml,
+  sanitizeChatMessage,
+} from './sanitize';
 
 // happy-dom can't run DOMPurify: it keeps <script> and drops <b>.
 // These cases are checked in a real browser instead.
@@ -100,6 +105,24 @@ describe.skipIf(!domPurifyWorks)('sanitizeChatHtml', () => {
     expect(fragment.querySelector('b')?.textContent).toBe('kept');
   });
 
+  it('drops links that run client commands', () => {
+    const html = sanitizeChatHtml(
+      '<a id="a" href="byond://winset?command=SDQL2-query%20CALL%20gib()">(JMP)</a>' +
+        '<a id="b" href="winset?command=Say%20hi">x</a>' +
+        '<a id="c" href="byond://winset?command=.reconnect">reconnect</a>' +
+        '<map><area id="d" href="winset?command=.quit"></map>',
+    );
+    const fragment = parse(html);
+    expect(fragment.querySelector('#a')?.hasAttribute('href')).toBe(false);
+    expect(fragment.querySelector('#b')?.hasAttribute('href')).toBe(false);
+    expect(fragment.querySelector('#c')?.getAttribute('href')).toBe(
+      'byond://winset?command=.reconnect',
+    );
+    expect(fragment.querySelector('#d')?.hasAttribute('href') ?? false).toBe(
+      false,
+    );
+  });
+
   it('removes links from restored history', () => {
     const html = sanitizeChatHtml('<a href="?src=1">old</a>', false);
     expect(parse(html).querySelector('a')).toBeNull();
@@ -121,6 +144,31 @@ describe('isTopicUrl', () => {
     expect(isTopicUrl('//127.0.0.1:5000/?src=1')).toBe(true);
     expect(isTopicUrl('http://localhost:5000/x.png')).toBe(true);
     expect(isTopicUrl('javascript:alert(1)')).toBe(true);
+  });
+});
+
+describe('isSafeLink', () => {
+  it('keeps Topic, web and known command links', () => {
+    expect(isSafeLink('?src=[0x1];observe=1')).toBe(true);
+    expect(isSafeLink('byond://?_src_=holder;ahelp=1')).toBe(true);
+    expect(isSafeLink('https://example.com/wiki')).toBe(true);
+    expect(isSafeLink('#top')).toBe(true);
+    expect(isSafeLink('byond://winset?command=mentorhelp')).toBe(true);
+    expect(isSafeLink('byond://winset?command=wiki')).toBe(true);
+  });
+
+  it('refuses other commands and winset forms', () => {
+    expect(
+      isSafeLink('byond://winset?command=SDQL2-query%20CALL%20gib()'),
+    ).toBe(false);
+    expect(isSafeLink('byond://winset?command=.reconnect%20x')).toBe(false);
+    expect(isSafeLink('byond://winset?command=wiki;command=.quit')).toBe(false);
+    expect(isSafeLink('byond://winset?id=mainwindow&is-visible=false')).toBe(
+      false,
+    );
+    expect(isSafeLink('winset?command=Say%20hi')).toBe(false);
+    expect(isSafeLink('byond://winget?id=x')).toBe(false);
+    expect(isSafeLink('javascript:alert(1)')).toBe(false);
   });
 });
 

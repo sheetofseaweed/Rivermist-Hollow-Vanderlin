@@ -246,8 +246,50 @@
 		/datum/thaumaturgical_essence/energia = 1,)
 
 /obj/item/reagent_containers/glass/bottle/vial/aphrodisiac
+	name = "pink cordial"
+	desc = "An unmarked vial of sticky pink liquid that smells of sugar and roses. A sweet cordial, by the look of it."
+	fancy = TRUE
 	list_reagents = list(/datum/reagent/consumable/aphrodisiac = 25)
-	desc = "A bottle with an unmarked, pink sticky liquid. Some kind of potion."
+	disguised_reagent = /datum/reagent/consumable/aphrodisiac
+	true_name = "strong aphrodisiac (one sip only)"
+	true_desc = "My alchemy knows this brew: a strong aphrodisiac. One sip stirs a slow, lasting heat. A second sip on top of it is an overdose: the mind clouds, and a lovefiend's craving takes root that never leaves."
+
+// ---- Disguised brews ----
+
+/obj/item/reagent_containers/glass/bottle
+	/// Reagent that marks this bottle as a disguised brew; trained alchemists see the true label while it is inside.
+	var/datum/reagent/disguised_reagent
+	/// Name a trained alchemist sees.
+	var/true_name
+	/// Description a trained alchemist sees.
+	var/true_desc
+
+/// Whether this viewer has the alchemy training to see through a disguised brew.
+/proc/sees_through_disguised_brew(mob/user)
+	if(!isliving(user))
+		return FALSE
+	return user.get_skill_level(/datum/attribute/skill/craft/alchemy) >= SKILL_RANK_JOURNEYMAN
+
+/// Whether this viewer sees the true label: the brew is still inside, unrelabelled, and they know alchemy.
+/obj/item/reagent_containers/glass/bottle/proc/shows_true_label(mob/user)
+	if(!disguised_reagent || labelled || !reagents?.has_reagent(disguised_reagent))
+		return FALSE
+	return sees_through_disguised_brew(user)
+
+/obj/item/reagent_containers/glass/bottle/get_examine_name(mob/user, use_article = TRUE)
+	if(!shows_true_label(user))
+		return ..()
+	return use_article ? "\a <b>[true_name]</b>" : "<b>[true_name]</b>"
+
+/obj/item/reagent_containers/glass/bottle/get_examine_desc(mob/user)
+	if(!shows_true_label(user))
+		return ..()
+	return true_desc
+
+/obj/item/reagent_containers/glass/bottle/get_over_text_content(mob/user)
+	if(!shows_true_label(user))
+		return ..()
+	return true_name
 
 /datum/reagent/consumable/lactation_inducer
 	name = "Lactation Inducer"
@@ -321,8 +363,10 @@
 		/datum/thaumaturgical_essence/frost = 2,)
 
 /obj/item/reagent_containers/glass/bottle/vial/sleep_potion
+	name = "Sleep Potion"
+	desc = "A vial of deep blue draught with a bitter smell that makes you drowsy. The label shows a closed eye and warns: soon after one sip, the drinker grows heavy-eyed and falls asleep for about a minute. Drink it only where you are safe."
+	fancy = TRUE
 	list_reagents = list(/datum/reagent/sleep_potion = 25)
-	desc = "Some kind of potion. The smell makes you drowsy."
 
 /datum/supply_pack/narcotics/sleep_potion
 	name = "Sleep Potion"
@@ -431,7 +475,8 @@
 
 /obj/item/reagent_containers/glass/bottle/vial/destroy_clothes
 	name = "Destroy Clothes Potion"
-	desc = "A vial of transparent liquid that eats away at fabric."
+	desc = "A vial of violet liquid that eats away at cloth and leather. The label warns: splashed on a person, it dissolves every garment short of medium armour, belts included, and half-ruins medium armour; heavy armour holds. Swallowed, it dissolves their underwear. It does not burn skin, but what it dissolves is gone for good."
+	fancy = TRUE
 	list_reagents = list(/datum/reagent/destroy_clothes = 10)
 
 /datum/supply_pack/narcotics/destroy_clothes
@@ -482,7 +527,8 @@
 
 /obj/item/reagent_containers/glass/bottle/vial/paralyze_potion
 	name = "Paralyze Potion"
-	desc = "A vial of metallic-looking liquid that immobilizes the drinker."
+	desc = "A vial of thick, metallic grey liquid. The label shows a stiff, fallen figure and warns: some twenty breaths after one sip, the drinker's muscles stiffen; soon after, they cannot move at all for a minute or more."
+	fancy = TRUE
 	list_reagents = list(/datum/reagent/paralyze_potion = 10)
 
 /datum/supply_pack/narcotics/paralyze_potion
@@ -520,11 +566,14 @@
 				)
 
 /obj/item/reagent_containers/glass/bottle/antipregnancy
+	name = "Pregnancy Removal Potion"
+	desc = "A bottle of murky, foul-smelling draught. The label shows a cradle struck through and reads: a few sips end a pregnancy, with nausea while it works. More than one bottle at once poisons the drinker."
+	fancy = TRUE
 	list_reagents = list(/datum/reagent/medicine/antipregnancy = 45)
 
 /datum/reagent/medicine/antipregnancy
 	name = "Pregnancy Removal Potion"
-	description = "Fixes mistakes."
+	description = "Ends a pregnancy, with nausea while it works."
 	reagent_state = LIQUID
 	taste_description = "worries"
 	overdose_threshold = 60

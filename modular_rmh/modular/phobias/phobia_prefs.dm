@@ -84,7 +84,7 @@
 		))
 	var/list/emotes = list()
 	for(var/emote_key in GLOB.phobia_emote_keys)
-		emotes += list(list("key" = emote_key, "name" = capitalize(emote_key)))
+		emotes += list(list("key" = emote_key, "name" = GLOB.phobia_emote_keys[emote_key]))
 	catalog = list(
 		"categories" = categories,
 		"sources" = sources,
@@ -230,12 +230,12 @@
 		"cooldown" = 30,
 	))
 
-/// Scream and stagger in the dark, as Fear of Darkness did.
+/// Scream and falter in the dark, as Fear of Darkness did.
 /proc/phobia_preset_darkness()
 	return sanitize_phobia_config(list(
 		"reactions" = list(
 			"nervous_thoughts" = PHOBIA_TRIGGER_SIGHT,
-			"legs_buckle" = PHOBIA_TRIGGER_SIGHT,
+			"hesitation" = PHOBIA_TRIGGER_SIGHT,
 		),
 		"emotes" = list("scream"),
 		"cooldown" = 30,
@@ -248,7 +248,7 @@
 			"shiver" = PHOBIA_TRIGGER_SIGHT | PHOBIA_TRIGGER_EXAMINE,
 			"nervous_thoughts" = PHOBIA_TRIGGER_SIGHT | PHOBIA_TRIGGER_HEARING,
 			"stutter" = PHOBIA_TRIGGER_HEARING,
-			"legs_buckle" = PHOBIA_TRIGGER_SIGHT,
+			"hesitation" = PHOBIA_TRIGGER_SIGHT,
 		),
 		"emotes" = list("scream"),
 		"cooldown" = 30,

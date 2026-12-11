@@ -25,7 +25,7 @@
 	if(!logged && H.name)
 		log_hunted("[H.ckey] playing as [H.name] has the hunted quirk.")
 		logged = TRUE
-		GLOB.outlawed_players += H.real_name
+		GLOB.outlawed_players |= H.real_name
 
 /datum/quirk/negative/wanted/on_examined(mob/user, list/P, list/examine_contents)
 	if(HAS_TRAIT(user, TRAIT_RECOGNIZE_ADDICTS))

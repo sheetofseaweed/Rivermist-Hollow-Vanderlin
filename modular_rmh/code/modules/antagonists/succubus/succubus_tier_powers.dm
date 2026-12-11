@@ -44,7 +44,7 @@
 // --- Shadow Step: tier 2 short blink --------------------------------------------------------------
 
 /datum/action/cooldown/spell/succubus_shadow_step
-	name = "Shadow Step"
+	name = "Succubus Shadow Step"
 	desc = "Slip through the dark to a spot I can see a few paces away."
 	button_icon_state = "jaunt"
 	has_visual_effects = FALSE

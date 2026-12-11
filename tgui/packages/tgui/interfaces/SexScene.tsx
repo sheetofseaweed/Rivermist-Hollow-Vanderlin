@@ -107,6 +107,7 @@ type CustomEditorData = null | {
   message_climax_passive: string | null;
   active_climax_location: string | null;
   passive_climax_location: string | null;
+  sound_kind: string;
   created_text: string | null;
   modified_text: string | null;
 };
@@ -117,6 +118,7 @@ type CustomData = {
   scope_options: CustomOption[];
   part_options: CustomOption[];
   climax_options: CustomOption[];
+  sound_options: CustomOption[];
   editor: CustomEditorData;
 };
 
@@ -1157,6 +1159,12 @@ export const SexScene = () => {
               'target_part',
               editor.target_part,
               custom.part_options,
+            )}
+            {renderCustomDropdown(
+              'Sound',
+              'sound_kind',
+              editor.sound_kind,
+              custom.sound_options,
             )}
             <LabeledList.Item label="Interaction Filters">
               <Box color="label">{editor.filter_summary}</Box>

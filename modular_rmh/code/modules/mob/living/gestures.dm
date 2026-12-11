@@ -45,18 +45,23 @@
 	appearance_flags = RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM
 
 /// Gives the "Yield?" prompt to each hearer with a client who is fighting this speaker.
-/mob/living/proc/offer_yield_prompts(list/hearers, range)
+/mob/living/proc/offer_yield_prompts(list/hearers, range, whispered = FALSE)
 	for(var/mob/living/listener in hearers)
-		if(listener.client)
-			listener.prompt_yield_to(src, range)
+		if(listener.client || listener.is_compliance_locked())
+			listener.prompt_yield_to(src, range, whispered)
 
 /// Puts the "Yield?" prompt on this mob when it is awake, not yielding and fighting the speaker.
-/mob/living/proc/prompt_yield_to(mob/living/speaker, range)
+/mob/living/proc/prompt_yield_to(mob/living/speaker, range, whispered = FALSE)
 	if(src == speaker || stat != CONSCIOUS || surrendering || !can_hear())
 		return null
 	if(range && get_dist(src, speaker) > range)
 		return null
-	if(!is_fighting_with(speaker))
+	var/fighting = is_fighting_with(speaker)
+	// The Compliant vice yields at once to a foe's word or a whisper at close range.
+	if(is_compliance_locked() && (fighting || whispered))
+		surrender()
+		return null
+	if(!fighting)
 		return null
 	return apply_status_effect(/datum/status_effect/yield_prompt, null, speaker)
 

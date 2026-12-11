@@ -285,6 +285,9 @@ GLOBAL_LIST_INIT(sex_motion_pumps, list(1, 1, 2, 3))
 	motion_kind = SEX_MOTION_PULL
 	motion_struggle = TRUE
 
+/datum/sex_action/breastfeed
+	motion_kind = SEX_MOTION_PULL
+
 /datum/sex_action/chastity/force_cage
 	motion_kind = SEX_MOTION_PULL
 

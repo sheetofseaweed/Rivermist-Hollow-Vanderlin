@@ -356,6 +356,9 @@
 #define PHOBIA_EXAMINE_FLOOR (2 SECONDS)
 /// After a reaction that stuns or knocks out, no other phobia may do so for this long.
 #define PHOBIA_HARD_CC_LOCK (60 SECONDS)
+/// Weak knees: chance per running step to trip, once per scare, and how long the fall lasts.
+#define PHOBIA_TRIP_CHANCE 15
+#define PHOBIA_TRIP_KNOCKDOWN (1.5 SECONDS)
 #define PHOBIA_CUSTOM_EMOTE_MAX 120
 #define PHOBIA_MAX_EMOTES 4
 /// Seconds between scans of what the character sees.

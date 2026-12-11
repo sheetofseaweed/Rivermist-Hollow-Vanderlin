@@ -241,7 +241,7 @@
 	if(M.mind)
 		skill_diff -= (GET_MOB_SKILL_VALUE_OLD(M, /datum/attribute/skill/combat/wrestling))
 
-	if(M.surrendering)
+	if(M.surrendering || M.is_compliant())
 		combat_modifier *= 2
 
 	if(HAS_TRAIT(M, TRAIT_RESTRAINED))
@@ -368,7 +368,7 @@
 				user.adjust_stamina(rand(3,6) * spam_penalty)
 			else
 				user.adjust_stamina(rand(5,10) * spam_penalty)
-				if(prob(clamp((((4 + ((GET_MOB_ATTRIBUTE_VALUE(user, STAT_STRENGTH) - (GET_MOB_ATTRIBUTE_VALUE(M, STAT_CONSTITUTION)+2))/2) + skill_diff) * 10 + rand(-5, 5)) * combat_modifier), 5, 95)))
+				if(M.is_compliant() || prob(clamp((((4 + ((GET_MOB_ATTRIBUTE_VALUE(user, STAT_STRENGTH) - (GET_MOB_ATTRIBUTE_VALUE(M, STAT_CONSTITUTION)+2))/2) + skill_diff) * 10 + rand(-5, 5)) * combat_modifier), 5, 95)))
 					var/tackle_time = max(10 + (skill_diff * 2), 1)
 					M.Knockdown(tackle_time)
 					playsound(src,"genblunt",100,TRUE)

@@ -1,5 +1,6 @@
 #define TOGGLES_MENU_CHARACTER "Current character"
 #define TOGGLES_MENU_EYES_ID "character_eyes_glow"
+#define TOGGLES_MENU_COMPLIANCE_ID "character_compliance"
 #define GENITAL_SHOW_HIDDEN "Hidden"
 #define GENITAL_SHOW_UNDER "Show Under clothes"
 #define GENITAL_SHOW_ABOVE "Show Above clothes"
@@ -118,6 +119,8 @@ GLOBAL_LIST_INIT(toggles_menu_categories, list("Interface", "Display", "Audio", 
 		if("toggle")
 			if(id == TOGGLES_MENU_EYES_ID)
 				return toggle_eyes_glow(ui?.user)
+			if(id == TOGGLES_MENU_COMPLIANCE_ID)
+				return toggle_compliance_row(ui?.user)
 			var/datum/preference/toggle/pref = get_listed_pref(id)
 			if(!istype(pref))
 				return FALSE
@@ -169,6 +172,13 @@ GLOBAL_LIST_INIT(toggles_menu_categories, list("Interface", "Display", "Audio", 
 		return null
 	var/list/entries = list()
 	var/list/selects = list()
+	var/compliance_locked = body.is_compliance_locked()
+	entries += list(list(
+		"id" = TOGGLES_MENU_COMPLIANCE_ID,
+		"label" = compliance_locked ? "Compliance (Compliant vice)" : "Compliance",
+		"enabled" = !!body.is_compliant(),
+		"desc" = compliance_locked ? "Your Compliant vice keeps compliance on. It cannot be turned off." : "Stop resisting: others' grabs on you always tighten (you can still pull free), tying or stripping you takes half the time, and anyone you hold slips free at once.",
+	))
 	var/obj/item/organ/eyes/eyes = get_glowing_eyes(body)
 	if(eyes)
 		entries += list(list(
@@ -205,6 +215,13 @@ GLOBAL_LIST_INIT(toggles_menu_categories, list("Interface", "Display", "Audio", 
 	body.set_eyes_glowing()
 	return TRUE
 
+/datum/toggle_options_menu/proc/toggle_compliance_row(mob/user)
+	var/mob/living/carbon/body = get_round_body(user)
+	if(!body)
+		return FALSE
+	body.toggle_compliance()
+	return TRUE
+
 /datum/toggle_options_menu/proc/set_genital_visibility(mob/user, id, value)
 	var/mob/living/carbon/body = get_round_body(user)
 	if(!body || !(value in list(GENITAL_SHOW_HIDDEN, GENITAL_SHOW_UNDER, GENITAL_SHOW_ABOVE)))
@@ -238,6 +255,7 @@ GLOBAL_LIST_INIT(toggles_menu_categories, list("Interface", "Display", "Audio", 
 
 #undef TOGGLES_MENU_CHARACTER
 #undef TOGGLES_MENU_EYES_ID
+#undef TOGGLES_MENU_COMPLIANCE_ID
 #undef GENITAL_SHOW_HIDDEN
 #undef GENITAL_SHOW_UNDER
 #undef GENITAL_SHOW_ABOVE

@@ -452,6 +452,35 @@
 	occupant.current = null
 	body.mind = null
 
+/// A shapeshift form that is gibbed deletes the stored body; with no ghost to fill it the rune must not build an empty one.
+/datum/unit_test/rune_skips_remake_without_ghost
+
+/datum/unit_test/rune_skips_remake_without_ghost/Run()
+	var/obj/structure/resurrection_rune/test_rune = allocate(/obj/structure/resurrection_rune, get_step(run_loc_floor_bottom_left, EAST))
+	var/datum/resurrection_rune_controller/controller = test_rune.resrunecontroler
+	var/mob/living/carbon/human/body = allocate(/mob/living/carbon/human/species/human/northern)
+	var/datum/mind/occupant = allocate(/datum/mind, "rune-shapeshift-user")
+	occupant.transfer_to(body)
+	TEST_ASSERT(controller.add_user(body), "Setup should bind the body to its rune.")
+
+	var/datum/action/cooldown/spell/undirected/shapeshift/wolf/spell = allocate(/datum/action/cooldown/spell/undirected/shapeshift/wolf, body)
+	spell.Grant(body)
+	spell.shapeshift_type = /mob/living/simple_animal/hostile/retaliate/wolf
+	var/mob/living/shape = spell.do_shapeshift(body)
+	TEST_ASSERT_EQUAL(occupant.current, shape, "Setup: the mind should move into the shape.")
+	TEST_ASSERT_EQUAL(body.loc, shape, "Setup: the body should be stored inside the shape.")
+
+	shape.gib()
+	shape = null
+	body = null
+	sleep(6 SECONDS)
+
+	for(var/mob/living/carbon/human/remade in GLOB.human_list)
+		TEST_ASSERT(remade.mind != occupant, "The rune built a body ([remade.type]) for a mind with no ghost to fill it.")
+	TEST_ASSERT(!(occupant in controller.resurrecting), "The skipped remake must not stay queued.")
+	controller.remove_linked_mind(occupant)
+	occupant.current = null
+
 /datum/unit_test/defeat_knockout_traits_are_custom
 
 /datum/unit_test/defeat_knockout_traits_are_custom/Run()

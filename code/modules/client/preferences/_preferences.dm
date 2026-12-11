@@ -1368,6 +1368,7 @@ GLOBAL_LIST_INIT(name_adjustments, list())
 		"auto_fit_viewport" = /datum/preference/toggle/auto_fit_viewport,
 		"descriptor_color" = /datum/preference/toggle/descriptor_color,
 		"hear_speech_barks" = /datum/preference/toggle/hear_speech_barks,
+		"hear_talk_sounds" = /datum/preference/toggle/hear_talk_sounds,
 	)
 	var/toggle_link_type = toggle_link_types[action]
 	if(toggle_link_type)
@@ -1457,10 +1458,12 @@ GLOBAL_LIST_INIT(name_adjustments, list())
 			clear_gallery_images(user, TRUE)
 			show_gallery_ui(user, "nsfw")
 			return TRUE
-		if("speech_bark")
-			if(user.client?.prefs != src)
+		if("music_device_volume")
+			var/new_volume = text2num("[href_list["value"]]")
+			if(!isnum(new_volume))
 				return FALSE
-			user.client.set_speech_bark()
+			write_preference(/datum/preference/numeric/music_device_volume, clamp(round(new_volume), 0, 100))
+			save_preferences()
 			return TRUE
 		if("speech_moans")
 			if(user.client?.prefs != src)

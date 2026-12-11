@@ -434,7 +434,7 @@ All foods are distributed among various categories. Use common sense.
 
 	if(isanimal(interacting_with))
 		var/mob/living/simple_animal/animal = interacting_with
-		if(!animal.eat_food(src))
+		if(!animal.eat_food(src, user))
 			return ITEM_INTERACT_BLOCKING
 		return ITEM_INTERACT_SUCCESS
 

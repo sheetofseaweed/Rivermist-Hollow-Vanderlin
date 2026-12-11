@@ -3,20 +3,42 @@
 /// Reaction id = reaction, in display order.
 GLOBAL_LIST_INIT(phobia_reactions, init_phobia_reactions())
 
-/// Standard emotes a phobia may play, in display order.
+/// Emotes a phobia may play, in display order: key = name.
 GLOBAL_LIST_INIT(phobia_emote_keys, list(
-	"shiver",
-	"tremble",
-	"whimper",
-	"cry",
-	"scream",
-	"gasp",
-	"groan",
-	"grimace",
-	"pale",
-	"twitch",
-	"mumble",
-	"sway",
+	"tremble" = "Tremble",
+	"whimper" = "Whimper",
+	"cry" = "Cry",
+	"scream" = "Scream",
+	"gasp" = "Gasp",
+	"gulp" = "Gulp",
+	"pale" = "Go pale",
+	"blink_r" = "Blink rapidly",
+	"grimace" = "Grimace",
+	"mumble" = "Mumble",
+	"flinch" = "Flinch",
+	"cower" = "Cower",
+	"back_away" = "Back away",
+	"cover_face" = "Cover face",
+	"clutch_chest" = "Clutch chest",
+))
+
+/// Emotes with no standard emote behind them: key = line, where "their" becomes the owner's pronoun.
+GLOBAL_LIST_INIT(phobia_emote_lines, list(
+	"flinch" = "flinches.",
+	"cower" = "cowers, shrinking back.",
+	"back_away" = "backs away slowly.",
+	"cover_face" = "covers their face with their hands.",
+	"clutch_chest" = "clutches their chest.",
+))
+
+/// Old emote key = the emote it became. Old keys missing here are dropped.
+GLOBAL_LIST_INIT(phobia_emote_aliases, list(
+	"shiver" = "tremble",
+))
+
+/// Old reaction id = the reaction it became.
+GLOBAL_LIST_INIT(phobia_reaction_aliases, list(
+	"stumble" = "hesitation",
 ))
 
 /proc/init_phobia_reactions()
@@ -33,6 +55,14 @@ GLOBAL_LIST_INIT(phobia_emote_keys, list(
 /proc/phobia_emote(mob/living/carbon/human/owner, text)
 	var/datum/emote/living/custom/custom_emote = locate() in GLOB.emote_list["me"]
 	custom_emote?.run_emote(owner, trim(copytext_char(sanitize(text), 1, MAX_MESSAGE_LEN)), EMOTE_VISIBLE, TRUE)
+
+/// Plays the phobia emote [emote_key] for [owner].
+/proc/phobia_play_emote(mob/living/carbon/human/owner, emote_key)
+	var/line = GLOB.phobia_emote_lines[emote_key]
+	if(line)
+		phobia_emote(owner, replacetext(line, "their", owner.p_their()))
+	else
+		owner.emote(emote_key, forced = TRUE)
 
 /// Drops what [owner] holds in the active hand. Returns the item or null.
 /proc/phobia_drop_held(mob/living/carbon/human/owner)
@@ -66,8 +96,8 @@ GLOBAL_LIST_INIT(phobia_emote_keys, list(
 /datum/phobia_reaction/close_eyes
 	id = "close_eyes"
 	severity = PHOBIA_SEVERITY_MILD
-	name = "Close eyes"
-	desc = "Squeezes their eyes shut. You open them again yourself."
+	name = "Shut eyes"
+	desc = "Squeezes their eyes shut and keeps them closed until you open them."
 	min_cooldown = 20 SECONDS
 	free_on_examine = TRUE
 
@@ -80,7 +110,7 @@ GLOBAL_LIST_INIT(phobia_emote_keys, list(
 /datum/phobia_reaction/avert_gaze
 	id = "avert_gaze"
 	name = "Avert gaze"
-	desc = "On examine, looks away and turns their back to it."
+	desc = "When examining it, looks away and turns their back."
 	allowed_triggers = PHOBIA_TRIGGER_EXAMINE
 	default_triggers = PHOBIA_TRIGGER_EXAMINE
 	free_on_examine = TRUE
@@ -97,7 +127,7 @@ GLOBAL_LIST_INIT(phobia_emote_keys, list(
 /datum/phobia_reaction/shiver
 	id = "shiver"
 	name = "Shiver"
-	desc = "Shivers and trembles for a few seconds."
+	desc = "Shivers for a few seconds."
 	min_cooldown = 10 SECONDS
 	free_on_examine = TRUE
 
@@ -108,7 +138,7 @@ GLOBAL_LIST_INIT(phobia_emote_keys, list(
 /datum/phobia_reaction/stutter
 	id = "stutter"
 	name = "Stutter"
-	desc = "Stumbles over words for a while."
+	desc = "Stammers for a while."
 	default_triggers = PHOBIA_TRIGGER_SIGHT | PHOBIA_TRIGGER_HEARING
 	free_on_examine = TRUE
 
@@ -117,23 +147,10 @@ GLOBAL_LIST_INIT(phobia_emote_keys, list(
 		to_chat(owner, span_warning("My tongue trips over itself."))
 	owner.stuttering = max(owner.stuttering, 8)
 
-/datum/phobia_reaction/stumble
-	id = "stumble"
-	severity = PHOBIA_SEVERITY_MILD
-	name = "Stop running"
-	desc = "Stops running."
-	free_on_examine = TRUE
-
-/datum/phobia_reaction/stumble/react(mob/living/carbon/human/owner, atom/reason, datum/component/phobia_holder/holder)
-	if(owner.m_intent != MOVE_INTENT_RUN)
-		return
-	owner.toggle_rogmove_intent(MOVE_INTENT_WALK)
-	phobia_emote(owner, "stumbles and loses [owner.p_their()] stride.")
-
 /datum/phobia_reaction/nervous_thoughts
 	id = "nervous_thoughts"
-	name = "Nervous thoughts"
-	desc = "Anxious thoughts and a pounding heartbeat only you notice."
+	name = "Racing thoughts"
+	desc = "Anxious thoughts and a pounding heart that only you notice."
 	default_triggers = PHOBIA_TRIGGER_ALL
 	free_on_examine = TRUE
 
@@ -164,7 +181,7 @@ GLOBAL_LIST_INIT(phobia_emote_keys, list(
 	id = "hunger"
 	severity = PHOBIA_SEVERITY_MILD
 	name = "Hunger pangs"
-	desc = "Sudden hunger. At most once every 5 minutes."
+	desc = "Sudden hunger and a growling stomach. At most once every 5 minutes."
 	min_cooldown = 5 MINUTES
 
 /datum/phobia_reaction/hunger/react(mob/living/carbon/human/owner, atom/reason, datum/component/phobia_holder/holder)
@@ -176,7 +193,7 @@ GLOBAL_LIST_INIT(phobia_emote_keys, list(
 	id = "fatigue"
 	severity = PHOBIA_SEVERITY_MILD
 	name = "Sudden fatigue"
-	desc = "Spends energy, never below a third. At most once every 5 minutes."
+	desc = "Drains energy, but leaves at least a third. At most once every 5 minutes."
 	min_cooldown = 5 MINUTES
 
 /datum/phobia_reaction/fatigue/react(mob/living/carbon/human/owner, atom/reason, datum/component/phobia_holder/holder)
@@ -189,7 +206,7 @@ GLOBAL_LIST_INIT(phobia_emote_keys, list(
 	id = "breathless"
 	severity = PHOBIA_SEVERITY_MILD
 	name = "Breathlessness"
-	desc = "Gasps for breath and loses stamina, never to collapse. At most once every 90 seconds."
+	desc = "Gasps for air and loses stamina, but never enough to collapse. At most once every 90 seconds."
 	min_cooldown = 90 SECONDS
 
 /datum/phobia_reaction/breathless/react(mob/living/carbon/human/owner, atom/reason, datum/component/phobia_holder/holder)
@@ -203,7 +220,7 @@ GLOBAL_LIST_INIT(phobia_emote_keys, list(
 	id = "panic"
 	severity = PHOBIA_SEVERITY_STRONG
 	name = "Panic"
-	desc = "Leaves combat stance, may drop the held item, breaks a spell being prepared. At most once a minute."
+	desc = "Drops out of combat stance, may drop what is in hand, and loses a spell being readied. At most once a minute."
 	min_cooldown = 60 SECONDS
 
 /datum/phobia_reaction/panic/react(mob/living/carbon/human/owner, atom/reason, datum/component/phobia_holder/holder)
@@ -219,36 +236,92 @@ GLOBAL_LIST_INIT(phobia_emote_keys, list(
 		if(dropped)
 			phobia_emote(owner, "drops \the [dropped]!")
 
+// The id keeps its first name so saved phobias still load.
 /datum/phobia_reaction/legs_buckle
 	id = "legs_buckle"
-	severity = PHOBIA_SEVERITY_MILD
-	name = "Legs buckle"
-	desc = "Walks unsteadily for a few seconds. At most once a minute."
+	severity = PHOBIA_SEVERITY_STRONG
+	name = "Weak knees"
+	desc = "Walks unsteadily for 6 seconds and may trip and fall when running. A fall shares the lock of stunning reactions. At most once a minute."
 	min_cooldown = 60 SECONDS
 
 /datum/phobia_reaction/legs_buckle/react(mob/living/carbon/human/owner, atom/reason, datum/component/phobia_holder/holder)
-	phobia_emote(owner, "sways as [owner.p_their()] legs buckle.")
+	phobia_emote(owner, "sways, [owner.p_their()] knees going weak.")
 	owner.adjust_confusion_up_to(6 SECONDS, 12 SECONDS)
 	owner.apply_status_effect(/datum/status_effect/phobia_weak_knees)
 
-/// Only shows the alert while Legs buckle lasts; the confusion does the stumbling.
+/// Weak knees: the alert, and one chance per scare to trip while running. The confusion does the swaying.
 /datum/status_effect/phobia_weak_knees
 	id = "phobia_weak_knees"
 	duration = 6 SECONDS
 	status_type = STATUS_EFFECT_REFRESH
 	tick_interval = STATUS_EFFECT_NO_TICK
 	alert_type = /atom/movable/screen/alert/status_effect/phobia_weak_knees
+	/// Already fell during this scare.
+	var/tripped = FALSE
+
+/datum/status_effect/phobia_weak_knees/on_creation(mob/living/new_owner, duration_override, ...)
+	. = ..()
+	update_legs_icon()
+
+/datum/status_effect/phobia_weak_knees/on_apply()
+	. = ..()
+	RegisterSignal(owner, COMSIG_MOVABLE_MOVED, PROC_REF(on_moved))
+
+/datum/status_effect/phobia_weak_knees/on_remove()
+	UnregisterSignal(owner, COMSIG_MOVABLE_MOVED)
+	return ..()
+
+/datum/status_effect/phobia_weak_knees/refresh(mob/living/new_owner, duration_override, ...)
+	. = ..()
+	tripped = FALSE
+	update_legs_icon()
+
+/datum/status_effect/phobia_weak_knees/proc/on_moved(datum/source, atom/old_loc, movement_dir, forced)
+	SIGNAL_HANDLER
+	if(tripped || forced || owner.m_intent != MOVE_INTENT_RUN || !isturf(owner.loc) || !prob(PHOBIA_TRIP_CHANCE))
+		return
+	try_trip()
+
+/// Knocks the owner down unless a stunning reaction did so too recently. TRUE when they fell.
+/datum/status_effect/phobia_weak_knees/proc/try_trip()
+	var/mob/living/carbon/human/human_owner = owner
+	var/datum/component/phobia_holder/holder = human_owner.GetComponent(/datum/component/phobia_holder)
+	if(!holder || world.time < holder.next_hard_cc_at)
+		return FALSE
+	tripped = TRUE
+	holder.next_hard_cc_at = world.time + PHOBIA_HARD_CC_LOCK
+	INVOKE_ASYNC(GLOBAL_PROC, GLOBAL_PROC_REF(phobia_emote), human_owner, "trips over [human_owner.p_their()] own feet and falls!")
+	human_owner.Knockdown(PHOBIA_TRIP_KNOCKDOWN)
+	return TRUE
+
+/// Draws the legs the way the owner is dressed right now.
+/datum/status_effect/phobia_weak_knees/proc/update_legs_icon()
+	if(linked_alert && ishuman(owner))
+		linked_alert.icon_state = phobia_legs_icon_state(owner)
+
+/// Weak Knees alert state for [owner]: legs_armor under armour, legs_stockings under
+/// clothes or stockings, legs when bare.
+/proc/phobia_legs_icon_state(mob/living/carbon/human/owner)
+	var/clothed = istype(owner.legwear_socks, /obj/item/clothing/legwears)
+	for(var/obj/item/clothing/worn in owner.get_equipped_items())
+		if(!(worn.body_parts_covered & LEGS))
+			continue
+		if(worn.armor_class > ARMOR_CLASS_NONE)
+			return "legs_armor"
+		clothed = TRUE
+	return clothed ? "legs_stockings" : "legs"
 
 /atom/movable/screen/alert/status_effect/phobia_weak_knees
 	name = "Weak Knees"
 	desc = "Fear has turned my legs to jelly."
-	icon_state = "drunk"
+	icon = 'modular_rmh/icons/hud/phobia_alerts.dmi'
+	icon_state = "legs"
 
 /datum/phobia_reaction/sweaty_palms
 	id = "sweaty_palms"
 	severity = PHOBIA_SEVERITY_MILD
 	name = "Sweaty palms"
-	desc = "Actions take longer for 20 seconds, may drop the held item. At most once every 90 seconds."
+	desc = "Everything takes longer for 20 seconds, and may drop what is in hand. At most once every 90 seconds."
 	min_cooldown = 90 SECONDS
 
 /datum/phobia_reaction/sweaty_palms/react(mob/living/carbon/human/owner, atom/reason, datum/component/phobia_holder/holder)
@@ -263,22 +336,26 @@ GLOBAL_LIST_INIT(phobia_emote_keys, list(
 	id = "hesitation"
 	severity = PHOBIA_SEVERITY_MILD
 	name = "Hesitation"
-	desc = "Slows down for a few seconds and may interrupt the current action. At most once a minute."
+	desc = "Stops running and slows down for 6 seconds, and may break off what they are doing. At most once a minute."
 	min_cooldown = 60 SECONDS
 
 /datum/phobia_reaction/hesitation/react(mob/living/carbon/human/owner, atom/reason, datum/component/phobia_holder/holder)
-	to_chat(owner, span_warning("I hesitate, unsure of every step."))
+	if(owner.m_intent == MOVE_INTENT_RUN)
+		owner.toggle_rogmove_intent(MOVE_INTENT_WALK)
+		phobia_emote(owner, "falters and slows to a walk.")
+	else
+		to_chat(owner, span_warning("I hesitate, unsure of every step."))
 	holder.start_hesitating(6 SECONDS)
 	if(LAZYLEN(owner.do_afters) && prob(50))
 		// do_after() stops at its next check once its interaction key is gone.
 		owner.do_afters = null
-		phobia_emote(owner, "stops what [owner.p_theyre()] doing, hesitating.")
+		phobia_emote(owner, "falters and stops what [owner.p_theyre()] doing.")
 
 /datum/phobia_reaction/stupor
 	id = "stupor"
 	severity = PHOBIA_SEVERITY_STRONG
 	name = "Stupor"
-	desc = "Freezes in place for 3 seconds."
+	desc = "Freezes in place for 3 seconds. At most once a minute."
 	min_cooldown = 60 SECONDS
 	hard_cc = TRUE
 
@@ -302,7 +379,7 @@ GLOBAL_LIST_INIT(phobia_emote_keys, list(
 	id = "panic_yield"
 	severity = PHOBIA_SEVERITY_SEVERE
 	name = "Panic yield"
-	desc = "Drops the held item, raises their hands and falls for 4 seconds, cannot attack for 8 seconds. At most once every 3 minutes."
+	desc = "Drops what is in hand, throws up their hands and falls for 4 seconds, and cannot attack for 8 seconds. At most once every 3 minutes."
 	min_cooldown = 3 MINUTES
 	hard_cc = TRUE
 

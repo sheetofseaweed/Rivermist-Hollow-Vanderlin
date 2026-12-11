@@ -289,6 +289,8 @@ GLOBAL_LIST_INIT(ghost_verbs, list(
 
 /mob/dead/observer/Destroy()
 	mind?.current_ghost = null
+	// Only a reference, never the owner; a deleted ghost must not pin the mind until its hard delete.
+	mind = null
 
 	GLOB.ghost_images_default -= ghostimage_default
 	QDEL_NULL(ghostimage_default)
@@ -364,6 +366,12 @@ Works together with spawning an observer, noted above.
 		ghost.add_client_colour(/datum/client_colour/monochrome)
 	SEND_SIGNAL(src, COMSIG_MOB_GHOSTIZED)
 	return ghost
+
+/// A deleted ghost runs mob/Destroy()'s ghostize too; with nobody connected it would only leave another ghost carrying the key and mind.
+/mob/dead/observer/ghostize(can_reenter_corpse = 1, force_respawn = FALSE, drawskip)
+	if(!client)
+		return
+	return ..()
 
 /mob/living/carbon/human/ghostize(can_reenter_corpse = 1, force_respawn = FALSE, drawskip = FALSE)
 	if(mind)
