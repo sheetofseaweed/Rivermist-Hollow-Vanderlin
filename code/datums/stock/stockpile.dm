@@ -20,15 +20,16 @@
 
 /datum/stock/stockpile/New()
 	. = ..()
-	city_amount = max(0, held_items)
-	city_limit = max(city_amount, city_limit)
+	if(SStreasury.city_virtual_enabled)
+		initialize_city_stock()
 
 /datum/stock/stockpile/get_held_count()
 	return SStreasury.city_virtual_enabled ? city_amount : ..()
 
 /datum/stock/stockpile/get_payout_price(obj/item/I)
-	var/stock_count = SStreasury.city_virtual_enabled ? city_amount : held_items
-	return stock_count >= oversupply_amount ? oversupply_payout : payout_price
+	if(SStreasury.city_virtual_enabled)
+		return city_payout(I ? I.recipe_quality : 1)
+	return held_items >= oversupply_amount ? oversupply_payout : payout_price
 
 /datum/stock/stockpile/wood
 	auto_eligible = TRUE

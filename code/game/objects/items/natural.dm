@@ -16,14 +16,14 @@
 
 	if(istype(tool, /obj/item/natural/bundle))
 		var/obj/item/natural/bundle/B = tool
-		if(!istype(src, B.stacktype))
+		if(type != B.stacktype || !rmh_city_standard_goods(src))
 			return NONE
 
 		if(item_flags & IN_STORAGE)
 			user.balloon_alert(user, "can't reach!")
 			return ITEM_INTERACT_BLOCKING
-		if(has_city_trade_origin() != B.has_city_trade_origin())
-			user.balloon_alert(user, "bundle city goods separately")
+		if(recipe_quality != B.recipe_quality || city_origin_for_salvage() != B.city_origin_for_salvage())
+			user.balloon_alert(user, "bundle matching goods together")
 			return ITEM_INTERACT_BLOCKING
 
 		if(B.amount < B.maxamount)
@@ -39,17 +39,18 @@
 
 	if(istype(tool, /obj/item/natural))
 		var/obj/item/natural/natural = tool
-		if(!ispath(natural.bundletype, bundletype))
+		if(natural == src || natural.type != type || !bundletype || !rmh_city_standard_goods(src) || !rmh_city_standard_goods(natural))
 			return NONE
 
 		if(item_flags & IN_STORAGE)
 			user.balloon_alert(user, "can't reach!")
 			return ITEM_INTERACT_BLOCKING
-		if(has_city_trade_origin() != natural.has_city_trade_origin())
-			user.balloon_alert(user, "bundle city goods separately")
+		if(recipe_quality != natural.recipe_quality || city_origin_for_salvage() != natural.city_origin_for_salvage())
+			user.balloon_alert(user, "bundle matching goods together")
 			return ITEM_INTERACT_BLOCKING
 
 		var/obj/item/natural/bundle/N = new bundletype(loc)
+		N.set_quality(recipe_quality)
 		N.inherit_city_trade_origin(src)
 		user.balloon_alert(user, "[N.stackname] bundled.")
 		qdel(natural)
@@ -99,11 +100,11 @@
 	if(user.cmode)
 		return NONE
 
-	if(istype(tool, stacktype))
-		if(item_flags & IN_STORAGE)
+	if(tool.type == stacktype)
+		if(!rmh_city_standard_goods(tool) || item_flags & IN_STORAGE)
 			return NONE
-		if(has_city_trade_origin() != tool.has_city_trade_origin())
-			user.balloon_alert(user, "bundle city goods separately")
+		if(recipe_quality != tool.recipe_quality || city_origin_for_salvage() != tool.city_origin_for_salvage())
+			user.balloon_alert(user, "bundle matching goods together")
 			return ITEM_INTERACT_BLOCKING
 
 		if(amount >= maxamount)
@@ -120,21 +121,21 @@
 			return NONE
 
 		var/obj/item/natural/bundle/B = tool
-		if(!ispath(B.stacktype, stacktype))
+		if(B == src || B.stacktype != stacktype)
 			return NONE
-		if(has_city_trade_origin() != B.has_city_trade_origin())
-			user.balloon_alert(user, "bundle city goods separately")
+		if(recipe_quality != B.recipe_quality || city_origin_for_salvage() != B.city_origin_for_salvage())
+			user.balloon_alert(user, "bundle matching goods together")
 			return ITEM_INTERACT_BLOCKING
 
-		if((amount + B.amount) < maxamount)
+		if(amount + B.amount <= B.maxamount)
 			user.balloon_alert(user, "[tool.name] added.")
 			B.amount += amount
-			update_bundle()
+			B.update_bundle()
 			qdel(src)
 			return ITEM_INTERACT_SUCCESS
 
-		amount = (amount + B.amount) - maxamount
-		B.amount = maxamount
+		amount -= B.maxamount - B.amount
+		B.amount = B.maxamount
 		B.update_bundle()
 		user.balloon_alert(user, "not enough space!")
 
@@ -173,18 +174,18 @@
 		if(amount >= maxamount)
 			break
 
-		if(!istype(item, stacktype) && !istype(item, /obj/item/natural/bundle))
+		if(item == src || (item.type != stacktype && !istype(item, /obj/item/natural/bundle)))
 			continue
-		if(has_city_trade_origin() != item.has_city_trade_origin())
+		if(recipe_quality != item.recipe_quality || city_origin_for_salvage() != item.city_origin_for_salvage())
 			continue
 
 		if(!do_after(user, 5 DECISECONDS, src))
 			break
 
-		if(item.loc != turflocation || has_city_trade_origin() != item.has_city_trade_origin())
+		if(item.loc != turflocation || recipe_quality != item.recipe_quality || city_origin_for_salvage() != item.city_origin_for_salvage())
 			continue
 
-		if(istype(item, stacktype))
+		if(item.type == stacktype && rmh_city_standard_goods(item))
 			amount++
 			qdel(item)
 		else if(istype(item, /obj/item/natural/bundle))
@@ -248,6 +249,8 @@
 /obj/item/natural/bundle/proc/spawn_loose_unit(atom/destination)
 	var/obj/item/item = new stacktype(destination)
 	item.inherit_city_trade_origin(src)
+	if(item.recipe_quality != recipe_quality)
+		item.set_quality(recipe_quality)
 	return item
 
 /obj/item/natural/bundle/examine(mob/user)

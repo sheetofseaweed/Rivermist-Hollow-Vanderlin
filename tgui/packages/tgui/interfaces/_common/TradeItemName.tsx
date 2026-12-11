@@ -2,7 +2,9 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Floating, Icon } from 'tgui-core/components';
 import type { BooleanLike } from 'tgui-core/react';
 
+import type { ExamineItem } from '../ExaminePanelData';
 import { obscuredTradeText } from './tradeText';
+import { WeaponDamageAndIntents, WeaponProperties } from './WeaponTooltipDetails';
 
 type ArmorRating = {
   label: string;
@@ -11,21 +13,12 @@ type ArmorRating = {
   group: 'Absorption' | 'Block' | 'Resist';
 };
 
-export type TradeItemTooltip = {
+export type TradeItemTooltip = Partial<Omit<ExamineItem, 'name' | 'price'>> & {
   name: string;
-  desc?: string;
-  icon?: string;
   qty?: number;
-  quality?: number;
-  weight?: number;
-  armorClassLabel?: string;
+  isWeapon?: BooleanLike;
   armor?: ArmorRating[];
   coverage?: string[];
-  weaponDamage?: { force: number };
-  weaponCategory?: string;
-  intents?: { name: string; grip: 'normal' | 'gripped' | 'alt' }[];
-  specialAttack?: { name: string; desc: string };
-  tags?: string[];
 };
 
 export type TradeTooltipFields = {
@@ -77,12 +70,17 @@ function ArmorRatings({ armor }: { armor: ArmorRating[] }) {
   );
 }
 
-function ItemDetails({ item }: { item: TradeItemTooltip }) {
+function ItemDetails({ item, unitPrice }: { item: TradeItemTooltip; unitPrice?: number }) {
   const subtitle = qualityLabels[item.quality ?? -1];
+  const isWeapon = !!item.isWeapon;
+  const hasWeight = typeof item.weight === 'number' && item.weight > 0;
+  const hasPrice = unitPrice != null && unitPrice > 0;
+  const sprite = item.icon && <img className="TradeTooltip__icon" alt="" src={item.icon} />;
   const properties = [item.armorClassLabel, item.weaponCategory, ...(item.tags ?? [])].filter(Boolean);
 
   return (
-    <div className="TradeTooltip__item">
+    <div className={isWeapon ? 'TradeTooltip__item TradeTooltip__item--weapon' : 'TradeTooltip__item'}>
+      {isWeapon && sprite}
       <div className="TradeTooltip__heading">
         <div>
           <div className="TradeTooltip__name">
@@ -91,19 +89,25 @@ function ItemDetails({ item }: { item: TradeItemTooltip }) {
           </div>
           {!!subtitle && <div className="TradeTooltip__subtitle">{subtitle}</div>}
         </div>
-        {!!item.icon && <img className="TradeTooltip__icon" alt="" src={item.icon} />}
+        {!isWeapon && sprite}
       </div>
+      {isWeapon && <WeaponDamageAndIntents weaponDamage={item.weaponDamage} intents={item.intents} />}
       {!!item.desc && (
         <div className="TradeTooltip__description"><Icon name="scroll" mr={0.5} />{item.desc}</div>
       )}
-      {!!item.weaponDamage && <div className="TradeTooltip__damage">{item.weaponDamage.force} Damage</div>}
-      {!!item.intents?.length && (
+      {!isWeapon && !!item.weaponDamage && <div className="TradeTooltip__damage">{item.weaponDamage.force} Damage</div>}
+      {!isWeapon && !!item.intents?.length && (
         <div className="TradeTooltip__meta">
           <Icon name="award" mr={0.5} />
           {item.intents.map((intent) => intent.name.toUpperCase()).join(' · ')}
         </div>
       )}
-      {!!properties.length && (
+      {isWeapon && (!!item.weaponCategory || !!item.tags?.length) && (
+        <div className="TradeTooltip__properties">
+          <WeaponProperties weaponCategory={item.weaponCategory} tags={item.tags} />
+        </div>
+      )}
+      {!isWeapon && !!properties.length && (
         <div className="TradeTooltip__meta"><Icon name="shield-halved" mr={0.5} />{properties.join(' · ')}</div>
       )}
       {!!item.armor?.length && <ArmorRatings armor={item.armor} />}
@@ -119,16 +123,39 @@ function ItemDetails({ item }: { item: TradeItemTooltip }) {
           {item.specialAttack.name} · {item.specialAttack.desc}
         </div>
       )}
-      {typeof item.weight === 'number' && item.weight > 0 && (
+      {isWeapon ? (
+        (hasWeight || hasPrice) && (
+          <div className="TradeTooltip__footer TradeTooltip__footer--weapon">
+            {hasWeight && (
+              <span role="img" aria-label={`Weight ${item.weight}`}>
+                <Icon name="weight-hanging" mr={0.5} />
+                {item.weight}
+              </span>
+            )}
+            {hasPrice && (
+              <span>
+                <Icon name="coins" mr={0.5} />
+                {unitPrice} amna
+              </span>
+            )}
+          </div>
+        )
+      ) : hasWeight && (
         <div className="TradeTooltip__footer"><Icon name="weight-hanging" mr={0.5} />Weight {item.weight}</div>
       )}
     </div>
   );
 }
 
-function ItemDetailsTrigger({ name, details, random }: { name: string; details: TradeItemTooltip[]; random: boolean }) {
+function ItemDetailsTrigger({ name, details, random, unitPrice }: {
+  name: string;
+  details: TradeItemTooltip[];
+  random: boolean;
+  unitPrice?: number;
+}) {
   const id = useId();
   const [open, setOpen] = useState(false);
+  const hasWeapons = details.some((item) => item.isWeapon);
   const focused = useRef(false);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -178,13 +205,19 @@ function ItemDetailsTrigger({ name, details, random }: { name: string; details: 
       placement="right-start"
       contentClasses="TradeTooltip__floating"
       content={open && (
-        <div id={id} role="tooltip" className="TradeTooltip" onPointerEnter={show} onPointerLeave={leave}>
+        <div
+          id={id}
+          role="tooltip"
+          className={hasWeapons ? 'TradeTooltip TradeTooltip--weapons' : 'TradeTooltip'}
+          onPointerEnter={show}
+          onPointerLeave={leave}
+        >
           {details.length > 1 && (
             <div className="TradeTooltip__pack">
               {random ? 'One of the following items' : 'Pack contents'}
             </div>
           )}
-          {details.map((item, index) => <ItemDetails key={`${item.name}:${index}`} item={item} />)}
+          {details.map((item, index) => <ItemDetails key={`${item.name}:${index}`} item={item} unitPrice={unitPrice} />)}
         </div>
       )}
     >
@@ -214,15 +247,25 @@ function ItemDetailsTrigger({ name, details, random }: { name: string; details: 
   );
 }
 
-export function TradeItemName({ name, canRead, tooltip, tooltip_items, tooltip_random }: TradeTooltipFields & {
+export function TradeItemName({ name, canRead, tooltip, tooltip_items, tooltip_random, unitPrice }: TradeTooltipFields & {
   name: string;
   canRead: boolean;
+  unitPrice?: number;
 }) {
   if (!canRead) {
     return <strong>{obscuredTradeText(name)}</strong>;
   }
   const details = tooltip_items?.length ? tooltip_items : tooltip && [tooltip];
-  return details?.length
-    ? <ItemDetailsTrigger name={name} details={details} random={!!tooltip_random} />
-    : <strong>{name}</strong>;
+  if (!details?.length) {
+    return <strong>{name}</strong>;
+  }
+  const singleItem = details.length === 1 && (details[0].qty ?? 1) === 1 && !tooltip_random;
+  return (
+    <ItemDetailsTrigger
+      name={name}
+      details={details}
+      random={!!tooltip_random}
+      unitPrice={singleItem ? unitPrice : undefined}
+    />
+  );
 }

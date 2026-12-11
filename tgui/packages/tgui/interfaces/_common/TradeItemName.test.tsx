@@ -52,3 +52,22 @@ test('hover identifies random items and carries no purchase action', async () =>
   expect(tooltip.textContent).toContain('Lute');
   expect(within(tooltip).queryByRole('button')).toBeNull();
 });
+
+test('a weapon tooltip shows damage, proficiency and description in examine order', async () => {
+  const view = render(<TradeItemName name="Steel Dadao" canRead unitPrice={30} tooltip={{
+    name: 'Steel Dadao',
+    isWeapon: true,
+    desc: 'A heavy eastern blade.',
+    weaponDamage: { force: 21 },
+    weaponCategory: 'Sabre',
+    intents: [{ name: 'cut', grip: 'normal' }, { name: 'chop', grip: 'gripped' }],
+    tags: ['Versatile'],
+    weight: 1.2,
+  }} />);
+  fireEvent.focus(view.getByRole('button', { name: 'Steel Dadao' }));
+  const tooltip = await view.findByRole('tooltip');
+  expect(tooltip.textContent).toMatch(/21 Damage.*Proficiency.*CUT.*CHOP.*A heavy eastern blade.*Sabre.*Versatile.*30 amna/);
+  const blade = within(tooltip);
+  expect(blade.getByText('CUT').style.color).not.toBe(blade.getByText('CHOP').style.color);
+  expect(blade.getByLabelText('Weight 1.2')).toBeTruthy();
+});

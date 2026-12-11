@@ -76,7 +76,7 @@
 					continue
 				if(!isturf(I.loc))
 					continue
-				if(!(I.type in accepted_items))
+				if(!(I.type in accepted_items) || rmh_trade_has_city_cargo(I))
 					continue
 				var/prize = I.get_real_price() * 1 // 500% was a bit ridiculous, they've been rebalanced anyhow.
 				if(prize >= 1)

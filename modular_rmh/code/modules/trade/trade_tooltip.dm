@@ -2,16 +2,29 @@
 /proc/rmh_trade_tooltip(atom/movable/item_type, obj/item/item)
 	if(!QDELETED(item))
 		var/list/tooltip = examine_item_tooltip(item)
+		if(rmh_trade_tooltip_is_weapon(item.type))
+			tooltip["isWeapon"] = TRUE
 		if(istype(item, /obj/item/clothing))
 			rmh_trade_tooltip_protection(tooltip, item.get_armor(), item.body_parts_covered)
 		return tooltip
 	if(!ispath(item_type, /atom/movable))
 		return null
 
-	// Cache type defaults without spawning merchandise or running its Initialize().
 	var/static/list/catalogue_tooltips = list()
 	if(catalogue_tooltips[item_type])
 		return catalogue_tooltips[item_type]
+
+	if(rmh_trade_tooltip_is_weapon(item_type))
+		// Grips and attack intents depend on instance lists and components.
+		// Cache the serialized preview once per type without putting it on the map.
+		var/obj/item/sample = new item_type(null)
+		if(!QDELETED(sample))
+			var/list/weapon_tooltip = examine_item_tooltip(sample)
+			qdel(sample)
+			weapon_tooltip["isWeapon"] = TRUE
+			weapon_tooltip.Remove("quality")
+			catalogue_tooltips[item_type] = weapon_tooltip
+			return weapon_tooltip
 
 	var/list/tooltip = list(
 		"name" = sanitize_examine_text(initial(item_type.name)),
@@ -29,6 +42,11 @@
 		rmh_trade_tooltip_protection(tooltip, get_armor_by_type(get_initial_armor_type(item_type)), initial(clothing_type.body_parts_covered))
 	catalogue_tooltips[item_type] = tooltip
 	return tooltip
+
+/proc/rmh_trade_tooltip_is_weapon(item_type)
+	if(ispath(item_type, /obj/item/weapon))
+		return !!rmh_trade_equipment_group(item_type)
+	return ispath(item_type, /obj/item/gun) || ispath(item_type, /obj/item/staff) || ispath(item_type, /obj/item/throwing_star)
 
 /proc/rmh_trade_tooltip_protection(list/tooltip, datum/armor/protection, covered_parts)
 	if(covered_parts)

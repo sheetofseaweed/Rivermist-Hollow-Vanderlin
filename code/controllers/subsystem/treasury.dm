@@ -143,7 +143,7 @@ SUBSYSTEM_DEF(treasury)
 	for(var/datum/stock/stockpile/stock_path as anything in subtypesof(/datum/stock/stockpile))
 		if(!initial(stock_path.item_type) || ispath(stock_path, /datum/stock/stockpile/custom))
 			continue
-		if(!city_virtual_enabled && initial(stock_path.virtual_only))
+		if(city_virtual_enabled != initial(stock_path.virtual_only))
 			continue
 		stockpile_datums += new stock_path
 	for(var/path in subtypesof(/datum/stock/import))
@@ -216,7 +216,7 @@ SUBSYSTEM_DEF(treasury)
 		objects_to_search |= storage.contents()
 	var/total_value = 0
 	for(var/atom/movable/movable_atom in objects_to_search)
-		if(is_type_in_typecache(movable_atom, GLOB.ITEM_DOES_NOT_GENERATE_VAULT_RENT))
+		if(is_type_in_typecache(movable_atom, GLOB.ITEM_DOES_NOT_GENERATE_VAULT_RENT) || rmh_trade_has_city_cargo(movable_atom))
 			continue
 		if(movable_atom.get_real_price() <= 0)
 			continue

@@ -88,7 +88,7 @@
 				say("Could not dispense the balance.")
 			return TRUE
 		if("withdraw")
-			if(withdraw_tab.buy_city_stock(params["ref"], params["price"], usr) && !QDELETED(src))
+			if(withdraw_tab.buy_city_stock(params["ref"], params["price"], usr, params["quality_key"], params["revision"]) && !QDELETED(src))
 				play_stockpile_delivery()
 			return TRUE
 		if("buy_local")
@@ -238,21 +238,28 @@
 /datum/withdraw_tab/proc/get_ui_items(can_read)
 	var/list/items = list()
 	for(var/datum/stock/stockpile/A in SStreasury.stockpile_datums)
-		items += list(list(
+		var/virtual = SStreasury.city_virtual_enabled
+		var/price = virtual ? A.city_buy_price() : A.withdraw_price
+		var/list/row = list(
 			"ref" = A.city_trade_id,
 			"name" = can_read ? A.name : stars(A.name),
 			"desc" = can_read ? A.desc : stars(A.desc),
 			"tooltip" = can_read ? rmh_trade_tooltip(A.item_type) : null,
 			"category" = A.city_category,
-			"held" = A.get_held_count(),
-			"limit" = SStreasury.city_virtual_enabled ? A.city_limit : null,
-			"price" = A.withdraw_price,
+			"held" = virtual ? A.get_city_amount() : A.get_held_count(),
+			"limit" = virtual ? A.get_quality_limit(1) : null,
+			"price" = price,
 			"payout" = A.get_payout_price(),
 			"accept_enabled" = A.accept_enabled,
-			"oversupply" = A.oversupply_amount,
+			"oversupply" = virtual ? null : A.oversupply_amount,
 			"disabled" = A.withdraw_disabled ? TRUE : FALSE,
-			"affordable" = (budget >= A.withdraw_price) ? TRUE : FALSE,
-		))
+			"affordable" = budget >= price ? TRUE : FALSE,
+		)
+		if(virtual)
+			row["quality_key"] = "q1"
+			row["revision"] = A.city_revision
+			row["variants"] = A.city_variant_rows(can_read)
+		items += list(row)
 	return items
 //RMH EDITED END
 

@@ -138,12 +138,42 @@
 	TEST_ASSERT("left hand" in live_coverage, "The warehouse tooltip distinguishes a hand from the arm.")
 	TEST_ASSERT_EQUAL(live_block["value"], 0, "The warehouse tooltip uses the actual item's altered armor.")
 
+/datum/unit_test/trade_weapon_tooltip/Run()
+	var/datum/supply_pack/pack = allocate(/datum/supply_pack/weapons/steel/dadao)
+	var/list/pack_tooltips = rmh_trade_pack_tooltips(pack.contains)
+	TEST_ASSERT_EQUAL(length(pack_tooltips), 1, "The steel dadao import exposes one item card.")
+	var/list/catalogue_tooltip = pack_tooltips[1]
+	TEST_ASSERT(catalogue_tooltip["isWeapon"], "The imported dadao uses the weapon card.")
+	TEST_ASSERT_EQUAL(catalogue_tooltip["weaponCategory"], "Sabre", "Trade and Examine Closer use the same weapon class.")
+	var/list/damage = catalogue_tooltip["weaponDamage"]
+	TEST_ASSERT_EQUAL(damage["force"], DAMAGE_SWORD + 1, "The catalogue card shows the weapon's default damage.")
+	var/list/tags = catalogue_tooltip["tags"]
+	TEST_ASSERT("Versatile" in tags, "Default component properties appear on the imported item.")
+	var/list/intents = catalogue_tooltip["intents"]
+	var/chop_grip
+	for(var/list/intent as anything in intents)
+		if(intent["name"] == "chop")
+			chop_grip = intent["grip"]
+	TEST_ASSERT_EQUAL(chop_grip, "gripped", "The catalogue knows which attacks require wielding.")
+	TEST_ASSERT_EQUAL(rmh_trade_tooltip(/obj/item/weapon/sword/sabre/dadao), catalogue_tooltip, "The catalogue reuses its serialized preview.")
+
+	var/obj/item/weapon/sword/sabre/dadao/original = allocate(/obj/item/weapon/sword/sabre/dadao)
+	original.force += 5
+	original.name = "renamed dadao"
+	var/list/physical_tooltip = rmh_trade_tooltip(item = original)
+	var/list/physical_damage = physical_tooltip["weaponDamage"]
+	TEST_ASSERT(physical_tooltip["isWeapon"], "A warehouse dadao also uses the weapon card.")
+	TEST_ASSERT_EQUAL(physical_tooltip["name"], original.name, "The warehouse describes the original item.")
+	TEST_ASSERT_EQUAL(physical_damage["force"], original.force, "The warehouse reports the original weapon's modified damage.")
+	TEST_ASSERT_EQUAL(damage["force"], DAMAGE_SWORD + 1, "Physical changes do not affect the catalogue defaults.")
+
 /obj/structure/fake_machine/steward/unit_test_trade
 	var/trade_access_checks = 0
+	var/allow_trade = FALSE
 
 /obj/structure/fake_machine/steward/unit_test_trade/can_use_steward_trade(mob/user)
 	trade_access_checks++
-	return FALSE
+	return allow_trade
 
 /datum/unit_test/steward_trade_ui/Run()
 	var/obj/structure/fake_machine/steward/unit_test_trade/terminal = allocate(/obj/structure/fake_machine/steward/unit_test_trade)
@@ -155,3 +185,48 @@
 	var/datum/tgui/warehouse_ui = allocate(/datum/tgui, viewer, terminal, "TradeWarehouse")
 	terminal.ui_interact(viewer, warehouse_ui)
 	TEST_ASSERT_EQUAL(terminal.trade_access_checks, 2, "Refreshing an existing trade window should still check access.")
+
+	TEST_ASSERT(!terminal.can_manage_city_trade(viewer), "City trade must respect the terminal access check.")
+	terminal.allow_trade = TRUE
+	TEST_ASSERT(terminal.can_manage_city_trade(viewer), "City trade remains accessible through the unlocked terminal without the Banker role.")
+	var/list/trade_data = terminal.ui_data(viewer)
+	TEST_ASSERT_EQUAL(trade_data["can_manage_city"], SStreasury.city_virtual_enabled, "An authorized terminal user gets the City tabs when virtual stock is enabled.")
+	TEST_ASSERT_NULL(trade_data["warehouse"], "An authorized terminal user still needs the Banker role for the physical warehouse editor.")
+
+/datum/unit_test/physical_trade_warehouse/groups/Run()
+	var/turf/warehouse_floor = run_loc_floor_bottom_left
+	var/turf/delivery_floor = run_loc_floor_top_right
+	var/obj/structure/stockpile_storage/waterdeep_banker/unit_test_trade/marker = allocate(/obj/structure/stockpile_storage/waterdeep_banker/unit_test_trade, warehouse_floor)
+	banker = marker.warehouse
+	var/list/originals = list()
+	for(var/index in 1 to 5)
+		var/obj/item/log = allocate(/obj/item/grown/log/tree/small, warehouse_floor)
+		log.flags_1 |= ADMIN_SPAWNED_1
+		originals += log
+	TEST_ASSERT_NULL(banker.change_category("warehouse_category_create", list("name" = "Logs")), "Create the public goods category.")
+	var/list/data = banker.owner_data()
+	var/list/unlisted = data["unlisted"]
+	TEST_ASSERT_EQUAL(length(unlisted), 1, "Five equivalent admin-created originals are grouped in the editor.")
+	var/list/choice = unlisted[1]
+	TEST_ASSERT_EQUAL(choice["available_count"], 5, "The editor reports all five originals.")
+	TEST_ASSERT_NULL(banker.create_listing(list("item_id" = choice["id"], "category_id" = banker.categories[1], "quantity" = 3, "price" = 8), null), "The owner can list a subset at a unit price.")
+	var/listing_id = banker.listings[1]
+	var/datum/rmh_trade_listing/listing = banker.listings[listing_id]
+	TEST_ASSERT_EQUAL(length(banker.public_rows()), 0, "The group stays private until published.")
+	TEST_ASSERT_NULL(banker.change_listing("warehouse_listing_publish", list("listing_id" = listing_id, "revision" = listing.revision)), "The owner publishes the group.")
+	var/stale_revision = listing.revision
+	var/datum/weakref/removing = listing.item_refs[1]
+	var/obj/item/removed = removing.resolve()
+	removed.forceMove(delivery_floor)
+	removed.forceMove(warehouse_floor)
+	TEST_ASSERT_EQUAL(length(listing.item_refs), 2, "A removed original does not automatically rejoin.")
+	TEST_ASSERT_NULL(banker.take_listing(listing_id, stale_revision, 8, delivery_floor), "The original quote is stale after a member leaves.")
+	for(var/remaining in 2 to 1 step -1)
+		var/list/public_rows = banker.public_rows()
+		var/list/public_row = public_rows[1]
+		TEST_ASSERT_EQUAL(public_row["available_count"], remaining, "The public count tracks the unsold originals.")
+		var/obj/item/sold = banker.take_listing(listing_id, listing.revision, 8, delivery_floor)
+		TEST_ASSERT(sold in originals, "The original is delivered instead of a copy.")
+		TEST_ASSERT(sold != removed && sold.flags_1 & ADMIN_SPAWNED_1, "The sold original retains its flag and the removed unit stays shelved.")
+		originals -= sold
+	TEST_ASSERT_EQUAL(length(banker.public_rows()), 0, "An empty group disappears from the public catalogue.")

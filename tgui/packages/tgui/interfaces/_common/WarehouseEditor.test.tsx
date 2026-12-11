@@ -1,5 +1,5 @@
-import { afterEach, expect, test } from 'bun:test';
-import { cleanup, render } from '@testing-library/react';
+import { afterEach, expect, mock, test } from 'bun:test';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { WarehouseEditor } from './WarehouseEditor';
 import type { WarehouseData } from './WarehouseEditor';
 
@@ -30,4 +30,23 @@ test('owner rows show the saved asking price through each listing state', () => 
   expect(view.getByText('25 a')).toBeTruthy();
   expect(view.getByText('50 a')).toBeTruthy();
   expect(view.getByText('75 a')).toBeTruthy();
+});
+
+test('a grouped draft submits the selected quantity and unit price', () => {
+  const warehouse: WarehouseData = {
+    id: 'warehouse',
+    connected: true,
+    categories: [{ id: 'goods', name: 'Local goods' }],
+    unlisted: [{ id: 'log', name: 'Small log', available_count: 5 }],
+    listings: [],
+    profit: 0,
+  };
+  const act = mock(() => {});
+  const view = render(<WarehouseEditor warehouse={warehouse} act={act} canRead />);
+  expect(view.getByText('5 available')).toBeTruthy();
+  fireEvent.change(view.getByRole('spinbutton', { name: 'Quantity for Small log' }), { target: { value: '3' } });
+  fireEvent.change(view.getByRole('spinbutton', { name: 'Unit price in amna' }), { target: { value: '8' } });
+  fireEvent.change(view.getByLabelText('Listing name'), { target: { value: 'Logs' } });
+  fireEvent.submit(view.getByRole('button', { name: 'Add item as draft' }).closest('form')!);
+  expect(act).toHaveBeenCalledWith('warehouse_listing_create', { item_id: 'log', category_id: 'goods', quantity: 3, name: 'Logs', price: 8 });
 });

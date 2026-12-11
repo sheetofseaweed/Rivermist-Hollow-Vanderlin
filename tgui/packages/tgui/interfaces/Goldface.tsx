@@ -13,6 +13,7 @@ import type { TradeAction, WarehouseData } from './_common/WarehouseEditor';
 type VendingRow = TradeCatalogRow & {
   source_kind: 'merchant_import' | 'merchant_physical';
   qty?: number;
+  available_count?: number;
   price: number;
   price_tariff?: number;
   price_resale?: number;
@@ -49,10 +50,14 @@ function MerchantCatalog({ catalog, canRead, act }: { catalog: VendingCatalog; c
     <TradeCatalog categories={catalog.categories ?? []} rows={catalog.rows ?? []} canRead={canRead} renderRow={(row, category) => (
       <div style={tradeRowStyle}>
         <div style={{ flex: 1, overflowWrap: 'anywhere' }}>
-          <TradeItemName {...row} canRead={canRead} />
+          <TradeItemName
+            {...row}
+            canRead={canRead}
+            unitPrice={row.source_kind === 'merchant_physical' || row.qty === 1 ? row.price : undefined}
+          />
           <div style={{ color: 'var(--p-ink-soft)' }}>
             {!!category && `${category} · `}
-            {row.source_kind === 'merchant_physical' ? 'Local warehouse · 1 available' : `Import · ${row.qty ?? 1} items per pack`}
+            {row.source_kind === 'merchant_physical' ? `Local warehouse · ${row.available_count ?? 1} available` : `Import · ${row.qty ?? 1} items per pack`}
           </div>
         </div>
         <div style={{ textAlign: 'right' }}>

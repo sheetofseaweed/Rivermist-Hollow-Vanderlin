@@ -10,6 +10,7 @@ import type { TradeTooltipFields } from './TradeItemName';
 export type TradeAction = (action: string, params?: Record<string, unknown>) => void;
 
 type WarehouseItem = TradeTooltipFields & {
+  available_count?: number;
   id: string;
   name: string;
 };
@@ -100,7 +101,7 @@ function ListingEditor({ listing, category, categories, act, canRead }: {
           {!!listing.original_name && <div>Original: {listing.original_name}</div>}
           {!!category && <div>{category}</div>}
           {typeof listing.price === 'number' && (
-            <div>Asking price <strong>{listing.price} a</strong></div>
+            <div>Asking price <strong>{listing.price} a</strong>{(listing.available_count ?? 0) > 1 && ' per unit'}</div>
           )}
         </div>
         {listing.state === 'draft' && (
@@ -157,11 +158,29 @@ export function WarehouseEditor({ warehouse, act, controls, canRead }: {
           return <ListingEditor listing={row} category={category} categories={categories} act={act} canRead={canRead} />;
         }
         return (
-          <form style={tradeRowStyle} onSubmit={(event) => {
+          <form style={{ ...tradeRowStyle, flexWrap: 'wrap' }} onSubmit={(event) => {
             event.preventDefault();
-            act('warehouse_listing_create', { item_id: row.id, category_id: new FormData(event.currentTarget).get('category') });
+            const fields = new FormData(event.currentTarget);
+            const price = fields.get('price');
+            act('warehouse_listing_create', {
+              item_id: row.id,
+              category_id: fields.get('category'),
+              quantity: Number(fields.get('quantity') ?? 1),
+              name: fields.get('name') || undefined,
+              price: price ? Number(price) : undefined,
+            });
           }}>
-            <div style={{ flex: 1 }}><TradeItemName {...row} canRead={canRead} /></div>
+            <div style={{ flex: 1 }}>
+              <TradeItemName {...row} canRead={canRead} />
+              {!!row.available_count && row.available_count > 1 && <div>{row.available_count} available</div>}
+            </div>
+            {!!row.available_count && row.available_count > 1 && (
+              <input name="quantity" type="number" step="1" min="1" max={row.available_count}
+                aria-label={`Quantity for ${row.name}`} defaultValue={1} required style={{ ...tradeButtonStyle, width: 52 }} />
+            )}
+            <input name="name" aria-label="Listing name" maxLength={64} placeholder="Listing name" style={tradeButtonStyle} />
+            <input name="price" type="number" step="1" min="1" max="100000" aria-label="Unit price in amna"
+              placeholder="Unit price" style={{ ...tradeButtonStyle, width: 80 }} />
             <select name="category" aria-label={`Category for ${row.name}`} required style={tradeButtonStyle}>{categoryOptions(categories)}</select>
             <button type="submit" style={tradeButtonStyle} disabled={!categories.length}>Add item as draft</button>
           </form>

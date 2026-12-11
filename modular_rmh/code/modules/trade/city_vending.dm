@@ -9,9 +9,14 @@
 	teardown_refund_turf = null
 	return ..()
 
-/datum/withdraw_tab/proc/buy_city_stock(stock_id, expected_price, mob/user)
+/datum/withdraw_tab/proc/buy_city_stock(stock_id, expected_price, mob/user, key, revision)
 	var/datum/stock/stockpile/stock = SStreasury.find_city_trade_stock(stock_id)
-	if(transaction_active || !istype(stock) || stock.withdraw_price != expected_price || !rmh_city_integer(expected_price, 0, budget))
+	if(transaction_active || !istype(stock))
+		return FALSE
+	var/virtual = SStreasury.city_virtual_enabled
+	var/list/bucket = istext(key) ? stock.city_buckets?[key] : null
+	var/price = virtual ? (bucket ? stock.city_buy_price(bucket["quality"]) : null) : stock.withdraw_price
+	if((virtual && (!bucket || revision != stock.city_revision)) || price != expected_price || !rmh_city_integer(expected_price, 0, budget))
 		parent_structure.say("The quote changed or the balance is insufficient.")
 		return FALSE
 	transaction_active = TRUE
@@ -19,7 +24,7 @@
 	var/turf/destination = get_turf(user)
 	var/obj/item/item
 	if(SStreasury.city_virtual_enabled)
-		item = stock.withdraw_city_unit(destination)
+		item = stock.withdraw_city_unit(destination, key)
 	else if(rmh_city_valid_turf(destination) && !stock.withdraw_disabled)
 		item = stock.withdraw_item()
 		if(!QDELETED(item))

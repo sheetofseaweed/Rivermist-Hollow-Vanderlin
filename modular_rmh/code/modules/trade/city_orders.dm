@@ -4,8 +4,8 @@
 /datum/controller/subsystem/treasury
 	var/list/city_special_orders
 	var/city_auto_import_enabled = FALSE
-	var/city_auto_import_reserve = 1000
-	var/city_auto_import_cap = 100
+	var/city_auto_import_reserve = 200
+	var/city_auto_import_cap = 150
 	var/city_auto_import_spent = 0
 	var/city_auto_import_day = -1
 	var/list/city_auto_import_history
@@ -139,8 +139,10 @@
 			"limit" = stock.city_limit,
 			"payout" = stock.payout_price,
 			"price" = stock.withdraw_price,
-			"oversupply" = stock.oversupply_amount,
-			"oversupply_payout" = stock.oversupply_payout,
+			"quality_caps" = stock.city_quality_settings(),
+			"can_import" = stock.accepts_units(stock.importexport_amt),
+			"can_export" = !stock.city_stock_busy && stock.get_quality_amount(1) >= stock.importexport_amt,
+			"revision" = stock.city_revision,
 			"accept_enabled" = stock.accept_enabled,
 			"withdraw_disabled" = stock.withdraw_disabled,
 			"import_units" = stock.importexport_amt,
@@ -153,7 +155,6 @@
 			"auto_batch" = stock.auto_batch,
 			"auto_quantity" = next_auto_quantity,
 			"auto_price" = stock.quote_city_import(next_auto_quantity, automatic = TRUE) || 0,
-			"auto_premium_pct" = stock.auto_import_premium_percent,
 		))
 	for(var/datum/stock/import/stock in SStreasury.stockpile_datums)
 		import_rows += list(list(
@@ -191,7 +192,7 @@
 	return data
 
 /obj/structure/fake_machine/steward/proc/can_manage_city_trade(mob/user)
-	return !QDELETED(src) && !obj_broken && !locked() && isliving(user) && user.can_perform_action(src, NEED_DEXTERITY|FORBID_TELEKINESIS_REACH)
+	return can_use_steward_trade(user)
 
 /obj/structure/fake_machine/steward/proc/handle_city_trade_action(action, list/params, mob/user)
 	switch(action)
@@ -210,19 +211,19 @@
 	switch(action)
 		if("set_stock_config")
 			if(istype(city_stock))
-				succeeded = city_stock.update_city_settings(params["field"], params["value"])
+				succeeded = city_stock.update_city_settings(params["field"], params["value"], params["quality_key"])
 		if("set_auto_import")
 			if(istype(city_stock))
 				succeeded = city_stock.update_auto_order_settings(params["field"], params["value"])
 			else if(isnull(params["id"]))
 				succeeded = SStreasury.update_auto_order_settings(params["field"], params["value"])
 		if("import_batch")
-			if(istype(city_stock))
+			if(istype(city_stock) && params["revision"] == city_stock.city_revision)
 				succeeded = city_stock.import_city_units(quantity, price)
 			else if(istype(special_order))
 				succeeded = SStreasury.queue_city_special_order(special_order, quantity, price)
 		if("export_batch")
-			if(istype(city_stock))
+			if(istype(city_stock) && params["revision"] == city_stock.city_revision)
 				succeeded = city_stock.export_city_batch(quantity, price)
 		if("cancel_special_import")
 			if(istype(special_order))
@@ -237,28 +238,27 @@
 		say("No change made. Check the current quote, stock, Treasury, or settings.")
 	return TRUE
 
-/datum/stock/stockpile/proc/update_city_settings(field, value)
+/datum/stock/stockpile/proc/update_city_settings(field, value, quality_key)
 	if(city_stock_busy)
 		return FALSE
 	if(field == "limit")
 		return set_city_limit(value)
-	if(!rmh_city_integer(value, 0, field == "oversupply" ? 10000 : 999))
+	if(field == "quality_limit")
+		return set_quality_limit(quality_key, value)
+	if(!rmh_city_integer(value, 0, 999))
 		return FALSE
 	switch(field)
 		if("payout")
 			payout_price = value
 		if("price")
 			withdraw_price = value
-		if("oversupply")
-			oversupply_amount = value
-		if("oversupply_payout")
-			oversupply_payout = value
 		if("accept_enabled")
 			accept_enabled = !!value
 		if("withdraw_disabled")
 			withdraw_disabled = !!value
 		else
 			return FALSE
+	city_revision++
 	return TRUE
 
 /datum/stock/stockpile/proc/update_auto_order_settings(field, value)

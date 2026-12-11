@@ -186,6 +186,12 @@
 // END_INCLUDE
 
 #ifdef FOCUS_RMH_TRADE_TESTS
+TEST_FOCUS(/datum/unit_test/city_trade_stock/catalog_and_factories)
+TEST_FOCUS(/datum/unit_test/city_trade_stock/quality_buckets)
+TEST_FOCUS(/datum/unit_test/city_trade_stock/refined_origin)
+TEST_FOCUS(/datum/unit_test/city_trade_stock/special_goods)
+TEST_FOCUS(/datum/unit_test/city_trade_stock/harvested_quality)
+TEST_FOCUS(/datum/unit_test/physical_trade_warehouse/groups)
 TEST_FOCUS(/datum/unit_test/city_trade_stock/amounts_and_limits)
 TEST_FOCUS(/datum/unit_test/city_trade_stock/stock_conservation)
 TEST_FOCUS(/datum/unit_test/city_trade_stock/failed_delivery)
@@ -208,6 +214,7 @@ TEST_FOCUS(/datum/unit_test/purity_trade_catalog)
 TEST_FOCUS(/datum/unit_test/purity_trade_purchase)
 TEST_FOCUS(/datum/unit_test/purity_trade_refund)
 TEST_FOCUS(/datum/unit_test/trade_armor_tooltip)
+TEST_FOCUS(/datum/unit_test/trade_weapon_tooltip)
 #endif
 
 #ifdef REFERENCE_TRACKING_DEBUG //Don't try and parse this file if ref tracking isn't turned on. IE: don't parse ref tracking please mr linter

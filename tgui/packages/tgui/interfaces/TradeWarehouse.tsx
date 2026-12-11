@@ -20,8 +20,10 @@ type CityStock = TradeTooltipFields & {
   limit: number;
   payout: number;
   price: number;
-  oversupply: number;
-  oversupply_payout: number;
+  quality_caps: { key: string; grade: number; amount: number; limit: number; configured: number }[];
+  can_import: BooleanLike;
+  can_export: BooleanLike;
+  revision: number;
   accept_enabled: BooleanLike;
   withdraw_disabled: BooleanLike;
   import_units: number;
@@ -34,7 +36,6 @@ type CityStock = TradeTooltipFields & {
   auto_batch: number;
   auto_quantity: number;
   auto_price: number;
-  auto_premium_pct: number;
 };
 
 type SpecialImport = TradeTooltipFields & {
@@ -99,7 +100,8 @@ function IntegerSetting({ label, value, min = 0, max, onSave }: {
 function CityAdmin({ stock, act, canRead, treasury }: { stock: CityStock; act: TradeAction; canRead: boolean; treasury: number }) {
   const [opened, setOpened] = useState(false);
   const setConfig = (field: string, value: number) => act('set_stock_config', { id: stock.id, field, value });
-  const batch = { id: stock.id, quantity: stock.import_units };
+  const batch = { id: stock.id, quantity: stock.import_units, revision: stock.revision };
+  const grades = ['Awful', 'Regular', 'Silver', 'Gold', 'Diamond'];
   return (
     <details style={{ borderBottom: '1px dashed var(--p-bg-shadow)', padding: '0.45rem 0' }} onToggle={(event) => {
       if (event.currentTarget.open) {
@@ -114,8 +116,10 @@ function CityAdmin({ stock, act, canRead, treasury }: { stock: CityStock; act: T
             <IntegerSetting label="Limit" value={stock.limit} min={stock.amount} onSave={(value) => setConfig('limit', value)} />
             <IntegerSetting label="Sell payout" value={stock.payout} onSave={(value) => setConfig('payout', value)} />
             <IntegerSetting label="Buy price" value={stock.price} onSave={(value) => setConfig('price', value)} />
-            <IntegerSetting label="Oversupply at" value={stock.oversupply} onSave={(value) => setConfig('oversupply', value)} />
-            <IntegerSetting label="Oversupply payout" value={stock.oversupply_payout} onSave={(value) => setConfig('oversupply_payout', value)} />
+            {stock.quality_caps?.map(({ key, grade, amount, limit, configured }) => (
+              <IntegerSetting key={key} label={`${grades[grade]} cap (${amount} / ${limit})`} value={configured}
+                onSave={(value) => act('set_stock_config', { id: stock.id, field: 'quality_limit', quality_key: key, value })} />
+            ))}
           </div>
           <div style={tradeRowStyle}>
             <button type="button" style={tradeButtonStyle} onClick={() => setConfig('accept_enabled', stock.accept_enabled ? 0 : 1)}>
@@ -128,8 +132,8 @@ function CityAdmin({ stock, act, canRead, treasury }: { stock: CityStock; act: T
           {stock.import_units > 0 && (
             <div style={tradeRowStyle}>
               <span>Trade batch: {stock.import_units} · Demand: {stock.demand}</span>
-              <button type="button" disabled={stock.amount + stock.import_units > stock.limit || stock.import_price <= 0 || stock.import_price > treasury} style={tradeButtonStyle} onClick={() => act('import_batch', { ...batch, price: stock.import_price })}>Import ({stock.import_price} a)</button>
-              <button type="button" disabled={stock.amount < stock.import_units} style={tradeButtonStyle} onClick={() => act('export_batch', { ...batch, price: stock.export_price })}>Export ({stock.export_price} a)</button>
+              <button type="button" disabled={!stock.can_import || stock.import_price <= 0 || stock.import_price > treasury} style={tradeButtonStyle} onClick={() => act('import_batch', { ...batch, price: stock.import_price })}>Import ({stock.import_price} a)</button>
+              <button type="button" disabled={!stock.can_export} style={tradeButtonStyle} onClick={() => act('export_batch', { ...batch, price: stock.export_price })}>Export ({stock.export_price} a)</button>
             </div>
           )}
         </>
@@ -186,7 +190,6 @@ function AutoImportRow({ stock, canRead, setPolicy }: {
           <button type="button" style={tradeButtonStyle} onClick={() => setPolicy('enabled', stock.auto_enabled ? 0 : 1, stock.id)}>{stock.auto_enabled ? 'Disable' : 'Enable'}</button>
           <IntegerSetting label="Target" value={stock.auto_floor} max={stock.limit} onSave={(value) => setPolicy('floor', value, stock.id)} />
           <IntegerSetting label="Batch" value={stock.auto_batch} min={1} max={Math.min(stock.limit, stock.import_units)} onSave={(value) => setPolicy('batch', value, stock.id)} />
-          {stock.auto_premium_pct > 0 && <span>Auto-import premium: {stock.auto_premium_pct}%</span>}
         </div>
       )}
     </details>
