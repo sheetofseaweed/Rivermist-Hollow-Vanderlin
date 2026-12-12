@@ -154,17 +154,7 @@
 			to_chat(user, "<span class='warning'>This book is completely blank.</span>")
 		if(curpage > pages.len)
 			curpage = 1
-//		var/curdat = pages[curpage]
-		var/dat = {"<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">
-					<html><meta charset='UTF-8'><head><style type=\"text/css\">
-					body { background-image:url('book.png');background-repeat: repeat; }</style></head><body scroll=yes>"}
-		for(var/A in pages)
-			dat += A
-			dat += "<br>"
-		dat += "<a href='byond://?src=[REF(src)];close=1' style='position:absolute;right:50px'>Close</a>"
-		dat += "</body></html>"
-		user << browse(dat, "window=reading;size=1000x700;can_close=1;can_minimize=0;can_maximize=0;can_resize=1;titlebar=0;border=0")
-		onclose(user, "reading", src)
+		rmh_open_reader(user) //RMH EDITED - spreads of fixed pages with contents (modular_rmh/modular/books)
 		SEND_SIGNAL(user, COMSIG_BOOK_READ)
 	else
 		return "<span class='warning'>You're too far away to read it.</span>"
@@ -459,6 +449,7 @@
 	player_book_author = inc_manuscript.author
 	player_book_icon = inc_manuscript.select_icon
 	player_book_text = inc_manuscript.compiled_pages
+	player_book_pages = inc_manuscript.rmh_page_html() //RMH EDITED - every sheet stays a page of its own
 	category = inc_manuscript.category
 	message_admins("[player_book_author_ckey]([in_round_player_mob.real_name]) has generated the player book: [player_book_title], in category: [category]")
 	update_book_data()
@@ -500,6 +491,7 @@
 			player_book_author_ckey = player_book_content["author_ckey"]
 			player_book_icon = player_book_content["icon"]
 			player_book_text = player_book_content["text"]
+			player_book_pages = rmh_archive_pages(player_book_content["pages"]) //RMH EDITED - archived pages, if the book has them
 			update_book_data()
 
 /obj/item/manuscript
@@ -576,7 +568,11 @@
 		qdel(src)
 		return ITEM_INTERACT_SUCCESS
 
-	if((tool.type == /obj/item/paper) || (tool.type == /obj/item/paper/scroll))
+	//RMH EDITED - a scroll is one tall page of its own and does not fit a book spread
+	if(tool.type == /obj/item/paper/scroll)
+		to_chat(user, span_warning("[tool] is too long to be a page of [src]."))
+		return ITEM_INTERACT_BLOCKING
+	if(tool.type == /obj/item/paper)
 		var/obj/item/paper/inserted_paper = tool
 		if(length(pages) == 16)
 			to_chat(user, span_warning("I can not find a place to put [inserted_paper] into [src]..."))
@@ -603,7 +599,7 @@
 	// Prompt user to populate manuscript fields
 	var/newtitle = dd_limittext(SANITIZE_HEAR_MESSAGE(input(user, "Enter the title of the manuscript:") as text|null), MAX_CHARTER_LEN)
 	var/newauthor = dd_limittext(SANITIZE_HEAR_MESSAGE(input(user, "Enter the author's name:") as text|null), MAX_CHARTER_LEN)
-	var/newcategory = input(user, "Select the category of the manuscript:") in list("Apocrypha & Grimoires", "Myths & Tales", "Legends & Accounts", "Thesis", "Romance & Scandal")
+	var/newcategory = input(user, "Select the category of the manuscript:") in GLOB.rmh_book_categories //RMH EDITED - one list for signing and searching
 	var/newicon = book_icons[input(user, "Choose a book style", "Book Style") in book_icons]
 
 	if(newtitle && newauthor && newcategory)
@@ -662,27 +658,7 @@
 	if(!in_range(user, src) && !isobserver(user))
 		to_chat(user, span_warning("I am too far away to read [src]."))
 		return
-
-	var/dat = {"
-	<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
-	<meta charset='UTF-8'>
-	<html>
-		<head>
-			<style type="text/css">
-				body {
-					background-image:url('book.png');
-					background-repeat: repeat;
-				}
-			</style>
-		</head>
-		<body scroll=yes>
-			[compiled_pages]
-		</body>
-	</html>
-	"}
-	dat += "<a href='byond://?src=[REF(src)];close=1' style='position:absolute;right:50px'>Close</a>"
-	user << browse(dat, "window=reading;size=1000x700;can_close=1;can_minimize=0;can_maximize=0;can_resize=0;")
-	onclose(user, "reading", src)
+	rmh_open_reader(user) //RMH EDITED - read as a book in the page reader (modular_rmh/modular/books)
 
 /obj/item/manuscript/update_icon_state()
 	. = ..()

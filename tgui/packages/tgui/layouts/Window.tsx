@@ -40,6 +40,8 @@ type Props = Partial<{
   height: number;
   /** Reopen at the size the user last gave this window. */
   rememberSize: boolean;
+  /** RMH: always open at the centre of the screen. */
+  centered: boolean;
   theme: string;
   title: string;
   width: number;
@@ -69,6 +71,7 @@ export function Window(props: Props) {
     width,
     height,
     rememberSize = false,
+    centered = false,
   } = props;
 
   const theme = resolveWindowTheme(requestedTheme, config.window?.theme);
@@ -93,6 +96,7 @@ export function Window(props: Props) {
           ...config.window,
           size: DEFAULT_SIZE,
           rememberSize,
+          centered,
         };
 
         if (width && height) {
@@ -117,7 +121,7 @@ export function Window(props: Props) {
     return () => {
       logger.log('unmounting');
     };
-  }, [isReadyToRender, width, height, scale, rememberSize]);
+  }, [isReadyToRender, width, height, scale, rememberSize, centered]);
 
   // Determine when to show dimmer
   const showDimmer =

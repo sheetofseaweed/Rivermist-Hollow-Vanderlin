@@ -40,32 +40,8 @@
 		upload_painting(user, M)
 		return
 
-	if(istype(O, /obj/item/manuscript))
-		var/obj/item/manuscript/M = O
-		if(!M.written)
-			to_chat(user, span_notice("This manuscript has yet to be authored and titled. You'll need to do so before uploading it."))
-			return
-		// Prompt the user to upload the manuscript
-		var/choice = input(user, "Do you want to add the manuscript to the archive?") in list("Yes", "No")
-		if(choice == "Yes")
-			upload_manuscript(user, M)
-			// // Optionally delete the manuscript after uploading
-			// qdel(M)
-			to_chat(user, span_notice("The manuscript has been uploaded."))
-		else
-			to_chat(user, span_notice("You decide not to upload the manuscript."))
-		return
-	if(istype(O, /obj/item/book/playerbook)) //yeah it's a little silly, but whatever, we're magic
-		var/obj/item/book/playerbook/B = O
-		// Prompt the user to upload the book
-		var/choice = input(user, "Do you want to add the book to the archive?") in list("Yes", "No")
-		if(choice == "Yes")
-			upload_book(user, B)
-			// // Optionally delete the book after uploading
-			// qdel(B)
-			to_chat(user, span_notice("The book has been uploaded."))
-		else
-			to_chat(user, span_notice("You decide not to upload the book."))
+	//RMH EDITED - manuscripts, player books and titled scrolls go to the public archive or a private entry (modular_rmh/modular/books/archive.dm)
+	if(rmh_offer_upload(user, O))
 		return
 	// THIS IS FOR LOADING BLANK PAPER AS MATERIAL
 	if((O.type == /obj/item/paper) && !has_paper)
@@ -122,7 +98,7 @@
 	if(!has_paper)
 		to_chat(user, span_warning("[src] requires a blank piece of paper to print."))
 		return
-	var/choice = input(user, "Choose an option for \the [src]") as null|anything in list("Print The Book", "Print a Tome of Justice", "Print from the Archive", "Profession Manuel")
+	var/choice = input(user, "Choose an option for \the [src]") as null|anything in list("Print The Book", "Print a Tome of Justice", "Print from the Archive", "My private entries", "Profession Manuel") //RMH EDITED - private entries
 	switch(choice)
 		if ("Print The Book")
 			start_printing(user, "bibble")
@@ -130,6 +106,8 @@
 			start_printing(user, "justice")
 		if ("Print from the Archive")
 			choose_search_parameters(user)
+		if("My private entries") //RMH EDITED
+			rmh_show_private(user)
 		if("Profession Manuel")
 			if(!length(manuel_name_to_path))
 				for(var/obj/item/recipe_book/book as anything in subtypesof(/obj/item/recipe_book))
@@ -161,6 +139,8 @@
 		print_justice(user)
 	else if(print_type == "archive")
 		print_manuscript(user, id)
+	else if(print_type == "rmh_private") //RMH EDITED - private entries
+		rmh_print_private(user, id)
 	else if (ispath(print_type))
 		var/obj/item/recipe_book/path = print_type
 		var/obj/item/recipe_book/book = new path()
@@ -280,17 +260,24 @@
 	visible_message("<span class='notice'>[src] hums as it produces [B.name].</span>")
 
 /obj/machinery/printingpress/proc/print_manuscript(mob/user, id)
-	output_item = new /obj/item/book/playerbook(src, null, null, null, id)
+	rmh_print_public(user, id) //RMH EDITED - a book, or a scroll for a scroll entry
 
 /obj/machinery/printingpress/proc/choose_search_parameters(mob/user)
 	var/search_title = input(user, "Enter the title (optional):") as text|null
 	var/search_author = input(user, "Enter the author (optional):") as text|null
-	var/search_category = input(user, "Select a category (optional):") in list("Any", "Myths & Tales", "Legends & Accounts", "Thesis", "Erotica") // Removed "Apocrypha & Grimoires"
+	//RMH EDITED START - the categories manuscripts are signed with, and books or scrolls
+	var/list/search_categories = list("Any") + GLOB.rmh_book_categories - "Apocrypha & Grimoires"
+	var/search_category = input(user, "Select a category (optional):") in search_categories
+	var/search_kind = input(user, "Books or scrolls?") in list("Books", "Scrolls")
 	// Pass the selected parameters to search_manuscripts
-	search_manuscripts(user, search_title, search_author, search_category)
+	search_manuscripts(user, search_title, search_author, search_category, search_kind == "Scrolls" ? "scroll" : "book")
+	//RMH EDITED END
 
-/obj/machinery/printingpress/proc/search_manuscripts(mob/user, search_title, search_author, search_category)
+/obj/machinery/printingpress/proc/search_manuscripts(mob/user, search_title, search_author, search_category, search_kind = "book") //RMH EDITED - search_kind
 	var/list/matching_books = SSlibrarian.get_books(search_title, search_author, search_category)
+	for(var/list/book as anything in matching_books.Copy()) //RMH EDITED - books or scrolls
+		if(rmh_entry_kind(book) != search_kind)
+			matching_books -= list(book)
 	var/list/available_books = SSlibrarian.pull_player_book_titles()
 
 	var/list/book_data_to_filename = list()
