@@ -216,6 +216,10 @@ GLOBAL_LIST_EMPTY(bandit_player_insertions)
 					TRAIT_SHOCKIMMUNE,
 	)
 	allowed_patrons = list(/datum/patron/faerun/evil_gods/Mask)
+	caster_archetype = CASTER_HALF
+	caster_rank_skill = /datum/attribute/skill/magic/holy
+	caster_stat = STAT_CHARISMA
+	class_level = 3
 	spells = list(
 		/datum/action/cooldown/spell/undirected/touch/orison,
 		/datum/action/cooldown/spell/pointed/silence,
