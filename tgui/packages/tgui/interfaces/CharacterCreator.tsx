@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Box, ByondUi, DmIcon, Icon } from 'tgui-core/components';
+import { Box, ByondUi, DmIcon, Icon, Slider } from 'tgui-core/components';
 
 import { resolveAsset } from '../assets';
 import { useBackend } from '../backend';
@@ -18,6 +18,11 @@ import {
   characterCreatorStrings,
 } from './CharacterCreator.i18n';
 import { LoadoutPanel } from './CharacterCreatorLoadout';
+import {
+  type PhobiaCatalog,
+  type PhobiaData,
+  PhobiasPanel,
+} from './CharacterCreatorPhobias';
 import {
   type ProstheticData,
   ProstheticsPanel,
@@ -210,9 +215,17 @@ type OriginEntry = {
   group: string | null;
   map_x: number | null;
   map_y: number | null;
-  accent: string | null;
 };
 type OriginGroup = { id: string; name: string };
+type SpeechBarkOption = {
+  name: string;
+  min_speed: number;
+  max_speed: number;
+  min_pitch: number;
+  max_pitch: number;
+  min_variance: number;
+  max_variance: number;
+};
 type SubclassEntry = {
   id: string;
   title: string;
@@ -323,10 +336,13 @@ type CreatorData = {
   voice_color: string;
   voice_pack: string;
   speech_bark: string;
+  speech_bark_speed: number;
+  speech_bark_pitch: number;
+  speech_bark_variance: number;
+  speech_bark_options?: SpeechBarkOption[];
   speech_moans: Booleanish;
   strength_voice_pitch: Booleanish;
   moan_selection: string;
-  selected_accent: string;
   loadout_catalog: LoadoutCatalogEntry[];
   loadout_slots: LoadoutSlotData[];
   loadout_points: { total: number; spent: number; remaining: number };
@@ -394,6 +410,8 @@ type CreatorData = {
   cc_tattoo_count?: number;
   cc_tattoos?: TattooData;
   cc_prosthetics?: ProstheticData;
+  cc_phobia_catalog?: PhobiaCatalog;
+  cc_phobias?: PhobiaData;
 };
 
 // ---------------------------------------------------------------------------
@@ -418,7 +436,8 @@ type FateCat =
   | 'subrole'
   | 'deity'
   | 'background'
-  | 'ability';
+  | 'ability'
+  | 'phobias';
 type MirrorCat =
   | 'head'
   | 'markings'
@@ -445,6 +464,7 @@ const FATE_ORDER: FateCat[] = [
   'deity',
   'background',
   'ability',
+  'phobias',
 ];
 const MIRROR_ORDER: MirrorCat[] = [
   'head',
@@ -1094,6 +1114,39 @@ export const Swatch = (props: { color?: string | null; width?: number }) => (
     }}
   />
 );
+
+/** The speech bark choice for no bark, as the server names it. */
+const SPEECH_BARK_NONE = 'None';
+
+/** One bark setting as a label and slider in a key-value grid. */
+const BarkSlider = (props: {
+  label: string;
+  title: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  decimals: number;
+  onChange: (value: number) => void;
+}) => {
+  const { min, max, step } = props;
+  return (
+    <>
+      <div className="cc-kv-label" title={props.title}>
+        {props.label}
+      </div>
+      <Slider
+        minValue={min}
+        maxValue={max}
+        step={step}
+        stepPixelSize={Math.max(1, Math.round(160 / ((max - min) / step)))}
+        value={Math.min(Math.max(props.value, min), max)}
+        format={(value) => value.toFixed(props.decimals)}
+        onChange={(_event, value) => props.onChange(value)}
+      />
+    </>
+  );
+};
 
 const swapAll = (source: string, from: string, to: string) =>
   source.split(from).join(to);
@@ -1997,6 +2050,9 @@ export const CharacterCreator = () => {
     if (cat === 'subrole') {
       return highSubclasses.length > 0;
     }
+    if (cat === 'phobias') {
+      return !!data.cc_phobia_catalog;
+    }
     return true;
   });
   const mirrorVisible: MirrorCat[] = MIRROR_ORDER.filter(
@@ -2061,17 +2117,6 @@ export const CharacterCreator = () => {
         <div className="cc-desc">
           {text(origin.description, L.noDescription)}
         </div>
-        <Bonus title={L.bonuses}>
-          <div className="cc-chips">
-            {origin.accent ? (
-              <span className="cc-chip good">
-                <Term label={L.accent} body={L.accentHint} />
-              </span>
-            ) : (
-              <span className="cc-chip">{L.noBonuses}</span>
-            )}
-          </div>
-        </Bonus>
         {!originAvailable(origin.id) ? (
           <div className="cc-hint" style={{ color: 'var(--cc-bad)' }}>
             {L.originLocked}
@@ -3241,6 +3286,18 @@ export const CharacterCreator = () => {
         return renderBackground();
       case 'ability':
         return renderAbility();
+      case 'phobias':
+        return windowShell(
+          L.rail.phobias,
+          data.cc_phobia_catalog ? (
+            <PhobiasPanel
+              catalog={data.cc_phobia_catalog}
+              data={data.cc_phobias}
+              labels={L}
+              onAct={(params) => act('cc_phobia', params)}
+            />
+          ) : null,
+        );
       default:
         return renderOrigin();
     }
@@ -4309,6 +4366,10 @@ export const CharacterCreator = () => {
     const descriptors = data.cc_descriptors || { entries: [], custom: [] };
     const texts = data.cc_texts || {};
     const rivals = data.cc_rivals ?? 0;
+    const barkOptions = data.speech_bark_options || [];
+    const currentBark = barkOptions.find(
+      (bark) => bark.name === data.speech_bark,
+    );
     return windowShell(
       L.tabs.info,
       <>
@@ -4449,12 +4510,19 @@ export const CharacterCreator = () => {
             L.voice,
             <>
               <div className="cc-kv">
-                {kvButton(L.voiceType, text(data.voice_type), () =>
-                  doPref('voicetype', 'input'),
-                )}
-                {kvButton(L.voiceAccent, text(data.selected_accent), () =>
-                  doPref('selected_accent', 'input'),
-                )}
+                <div className="cc-kv-label">{L.voiceType}</div>
+                <div className="cc-row">
+                  <Btn
+                    className="fluid"
+                    style={{ justifyContent: 'flex-start' }}
+                    onClick={() => doPref('voicetype', 'input')}
+                  >
+                    {text(data.voice_type)}
+                  </Btn>
+                  {playButton(L.voiceTypePreview, () =>
+                    act('voice_type_preview'),
+                  )}
+                </div>
                 {kvButton(
                   L.voiceColor,
                   <>
@@ -4462,9 +4530,68 @@ export const CharacterCreator = () => {
                   </>,
                   () => doPref('voice', 'input'),
                 )}
-                {kvButton(L.speechBark, text(data.speech_bark), () =>
-                  doPref('speech_bark', 'input'),
-                )}
+                <div className="cc-kv-label">{L.speechBark}</div>
+                <div className="cc-row">
+                  <Select
+                    style={{ flex: 1 }}
+                    value={data.speech_bark}
+                    options={[
+                      { value: SPEECH_BARK_NONE, label: L.none },
+                      ...barkOptions.map((bark) => ({
+                        value: bark.name,
+                        label: bark.name,
+                      })),
+                    ]}
+                    onChange={(value) =>
+                      act('speech_bark_set', { bark: value })
+                    }
+                  />
+                  {currentBark
+                    ? playButton(L.barkPreview, () =>
+                        act('speech_bark_preview'),
+                      )
+                    : null}
+                </div>
+                {currentBark ? (
+                  <>
+                    <BarkSlider
+                      label={L.barkSpeed}
+                      title={L.barkSpeedHint}
+                      value={data.speech_bark_speed}
+                      min={currentBark.min_speed}
+                      max={currentBark.max_speed}
+                      step={1}
+                      decimals={0}
+                      onChange={(value) =>
+                        act('speech_bark_tune', { setting: 'speed', value })
+                      }
+                    />
+                    <BarkSlider
+                      label={L.barkPitch}
+                      title={L.barkPitchHint}
+                      value={data.speech_bark_pitch}
+                      min={currentBark.min_pitch}
+                      max={currentBark.max_pitch}
+                      step={0.01}
+                      decimals={2}
+                      onChange={(value) =>
+                        act('speech_bark_tune', { setting: 'pitch', value })
+                      }
+                    />
+                    <BarkSlider
+                      label={L.barkVariance}
+                      title={L.barkVarianceHint}
+                      value={data.speech_bark_variance}
+                      min={currentBark.min_variance}
+                      max={currentBark.max_variance}
+                      step={0.01}
+                      decimals={2}
+                      onChange={(value) =>
+                        act('speech_bark_tune', { setting: 'variance', value })
+                      }
+                    />
+                  </>
+                ) : null}
                 <div className="cc-kv-label">{L.voicePack}</div>
                 <div className="cc-row">
                   <Btn
@@ -4890,6 +5017,11 @@ export const CharacterCreator = () => {
       action: 'hear_speech_barks',
       label: 'hear_speech_barks',
     },
+    {
+      key: 'hear_talk_sounds',
+      action: 'hear_talk_sounds',
+      label: 'hear_talk_sounds',
+    },
     { key: 'ambience', action: 'ambience', label: 'ambience' },
     {
       key: 'background_music',
@@ -4935,6 +5067,7 @@ export const CharacterCreator = () => {
         'lobby_music',
         'hear_midis',
         'hear_speech_barks',
+        'hear_talk_sounds',
         'ambience',
         'background_music',
       ],
@@ -5009,6 +5142,27 @@ export const CharacterCreator = () => {
                     {kvButton(L.scalingMethod, text(game.scaling_method), () =>
                       doPref('scaling_method'),
                     )}
+                  </>
+                ) : null}
+                {settingsGroup.title === 'audio' ? (
+                  <>
+                    <div
+                      className="cc-kv-label"
+                      title={L.musicDeviceVolumeHint}
+                    >
+                      {L.settingsLabels.music_device_volume}
+                    </div>
+                    <Slider
+                      minValue={0}
+                      maxValue={100}
+                      step={1}
+                      stepPixelSize={2}
+                      unit="%"
+                      value={Number(game.music_device_volume ?? 100)}
+                      onChange={(_event, value) =>
+                        doPref('music_device_volume', undefined, { value })
+                      }
+                    />
                   </>
                 ) : null}
               </div>,
@@ -5469,6 +5623,9 @@ export const CharacterCreator = () => {
     deity: text(data.patron_name, L.none),
     background: L.soon,
     ability: `${L.statPointsLeft}: ${data.cc_stat_points?.left ?? 0}`,
+    phobias: data.cc_phobias?.entries.length
+      ? `${data.cc_phobias.entries.length} / ${data.cc_phobia_catalog?.max ?? 0}`
+      : L.none,
   };
   const FATE_ICONS: Record<FateCat, string> = {
     identity: 'id-card',
@@ -5481,6 +5638,7 @@ export const CharacterCreator = () => {
     deity: 'sun',
     background: 'scroll',
     ability: 'dice-d20',
+    phobias: 'ghost',
   };
   const MIRROR_ICONS: Record<MirrorCat, string> = {
     head: 'smile',
@@ -5802,8 +5960,8 @@ export const CharacterCreator = () => {
       L.dominantHand,
       L.voice,
       L.voiceType,
-      L.voiceAccent,
       L.voiceColor,
+      L.speechBark,
       L.voicePack,
       L.moans,
       L.rumours,

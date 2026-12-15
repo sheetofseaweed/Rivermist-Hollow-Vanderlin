@@ -830,6 +830,27 @@
 	additional_items = list(/obj/item/ingot/steel, /obj/item/natural/hide/cured, /obj/item/natural/cloth)
 	craftdiff = 3
 
+/datum/anvil_recipe/armor/ported/steel_coatplates_decorated
+	name = "Coat Of Plates, Decorated (+2 Steel, +1 Gold, +1 Cloth)"
+	req_bar = /obj/item/ingot/steel
+	created_item = /obj/item/clothing/armor/brigandine/heavy/decorated
+	additional_items = list(/obj/item/ingot/steel, /obj/item/ingot/steel, /obj/item/ingot/gold, /obj/item/natural/cloth)
+	craftdiff = 4
+
+/datum/anvil_recipe/armor/ported/steel_brigandine_plate
+	name = "Brigandine With Plate, Steel (+2 Steel, +1 Cloth)"
+	req_bar = /obj/item/ingot/steel
+	created_item = /obj/item/clothing/armor/brigandine/heavy/triumph
+	additional_items = list(/obj/item/ingot/steel, /obj/item/ingot/steel, /obj/item/natural/cloth)
+	craftdiff = 3
+
+/datum/anvil_recipe/armor/ported/steel_hansimhae
+	name = "Hansimhae Cuirass, Steel (+2 Steel, +1 Cloth)"
+	req_bar = /obj/item/ingot/steel
+	created_item = /obj/item/clothing/armor/brigandine/haraate
+	additional_items = list(/obj/item/ingot/steel, /obj/item/ingot/steel, /obj/item/natural/cloth)
+	craftdiff = 3
+
 /datum/anvil_recipe/armor/ported/steel_cuirass_legacy
 	name = "Luskanian Cuirass, Steel (+1 Steel)"
 	req_bar = /obj/item/ingot/steel
@@ -1680,6 +1701,14 @@
 	category = "Armor"
 	craftdiff = 4
 
+/datum/repeatable_crafting_recipe/leather/ported/reinforcement_darksooted_brigandine
+	name = "darksooted brigandine coat"
+	output = /obj/item/clothing/armor/brigandine/pyro
+	requirements = list(/obj/item/clothing/armor/brigandine = 1, /obj/item/natural/hide/cured = 2, /obj/item/fertilizer/ash = 3, /obj/item/reagent_containers/food/snacks/tallow = 1)
+	attacked_atom = /obj/item/clothing/armor/brigandine
+	category = "Armor"
+	craftdiff = 4
+
 /datum/repeatable_crafting_recipe/leather/ported/reinforcement_studded_hood
 	name = "studded leather hood"
 	output = /obj/item/clothing/head/roguehood/studded
@@ -1992,8 +2021,7 @@
 
 /datum/repeatable_crafting_recipe/sewing/ported/grenzelhelm_off
 	name = "take hat off steel sallet"
-	output = /obj/item/clothing/head/grenzelhofthat
-	output_amount = 2
+	output = list(/obj/item/clothing/head/grenzelhofthat, /obj/item/clothing/head/helmet/sallet)
 	requirements = list(/obj/item/clothing/head/helmet/sallet/grenzelhoft = 1)
 	attacked_atom = /obj/item/clothing/head/helmet/sallet/grenzelhoft
 	category = "Hat"
@@ -2009,8 +2037,7 @@
 
 /datum/repeatable_crafting_recipe/sewing/ported/grenzelklapper_off
 	name = "take hat off Sembian bascinet"
-	output = /obj/item/clothing/head/grenzelhofthat
-	output_amount = 2
+	output = list(/obj/item/clothing/head/grenzelhofthat, /obj/item/clothing/head/helmet/bascinet/etruscan)
 	requirements = list(/obj/item/clothing/head/helmet/bascinet/etruscan/grenzelhoft = 1)
 	attacked_atom = /obj/item/clothing/head/helmet/bascinet/etruscan/grenzelhoft
 	category = "Hat"
@@ -2026,8 +2053,7 @@
 
 /datum/repeatable_crafting_recipe/sewing/ported/grenzelsalletvis_off
 	name = "take hat off visored sallet"
-	output = /obj/item/clothing/head/grenzelhofthat
-	output_amount = 2
+	output = list(/obj/item/clothing/head/grenzelhofthat, /obj/item/clothing/head/helmet/visored/sallet)
 	requirements = list(/obj/item/clothing/head/helmet/sallet/visored/grenzelhoft = 1)
 	attacked_atom = /obj/item/clothing/head/helmet/sallet/visored/grenzelhoft
 	category = "Hat"

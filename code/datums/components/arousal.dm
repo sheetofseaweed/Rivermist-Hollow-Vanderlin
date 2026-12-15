@@ -797,7 +797,8 @@
 		recipient.apply_status_effect(/datum/status_effect/facial/internal)
 
 /datum/component/arousal/proc/add_orgasm_strain(mob/living/user)
-	if(!user)
+	// RMH EDIT - lust-fed beings never strain from climaxing
+	if(!user || HAS_TRAIT(user, TRAIT_LUSTFUL_STAMINA))
 		return
 	var/strain_to_add = 0
 	if(last_ejaculation_time)
@@ -876,7 +877,9 @@
 
 	user.try_ear_flick()
 
-	charge = max(0, charge - CHARGE_FOR_CLIMAX)
+	// RMH EDIT - lust-fed beings never run dry, so they are never spent
+	if(!HAS_TRAIT(user, TRAIT_LUSTFUL_STAMINA))
+		charge = max(0, charge - CHARGE_FOR_CLIMAX)
 
 	is_edged = FALSE
 
@@ -1259,23 +1262,28 @@
 		if(orgasm_strain >= OVER_THE_TOP_ORGASM_STRAIN_GAIN + nymph_mod)
 			user.apply_status_effect(/datum/status_effect/debuff/nympho_addiction)
 
-	if(user.has_real_penis())
-		if(user.has_status_effect(/datum/status_effect/blue_balls))
-			if(edging_charge <= 20)
-				user.remove_status_effect(/datum/status_effect/blue_balls)
-		else
-			if(edging_charge >= 35)
-				user.apply_status_effect(/datum/status_effect/blue_balls)
-	if(user.has_vagina())
-		if(user.has_status_effect(/datum/status_effect/blue_bean))
-			if(edging_charge <= 20)
-				user.remove_status_effect(/datum/status_effect/blue_bean)
-		else
-			if(edging_charge >= 35)
-				user.apply_status_effect(/datum/status_effect/blue_bean)
-	if(edging_charge > 75 && MOBTIMER_FINISHED(user, "edging_overstimulation", 5 MINUTES)) //this isn't how mob timers work
-		MOBTIMER_SET(user, "edging_overstimulation")
-		user.apply_status_effect(/datum/status_effect/edging_overstimulation)
+	// RMH EDIT - lust-fed beings suffer no edging aches
+	if(HAS_TRAIT(user, TRAIT_LUSTFUL_STAMINA))
+		user.remove_status_effect(/datum/status_effect/blue_balls)
+		user.remove_status_effect(/datum/status_effect/blue_bean)
+	else
+		if(user.has_real_penis())
+			if(user.has_status_effect(/datum/status_effect/blue_balls))
+				if(edging_charge <= 20)
+					user.remove_status_effect(/datum/status_effect/blue_balls)
+			else
+				if(edging_charge >= 35)
+					user.apply_status_effect(/datum/status_effect/blue_balls)
+		if(user.has_vagina())
+			if(user.has_status_effect(/datum/status_effect/blue_bean))
+				if(edging_charge <= 20)
+					user.remove_status_effect(/datum/status_effect/blue_bean)
+			else
+				if(edging_charge >= 35)
+					user.apply_status_effect(/datum/status_effect/blue_bean)
+		if(edging_charge > 75 && MOBTIMER_FINISHED(user, "edging_overstimulation", 5 MINUTES)) //this isn't how mob timers work
+			MOBTIMER_SET(user, "edging_overstimulation")
+			user.apply_status_effect(/datum/status_effect/edging_overstimulation)
 
 	if(orgasm_progress > 85)
 		if(!user.has_status_effect(/datum/status_effect/close_to_orgasm))

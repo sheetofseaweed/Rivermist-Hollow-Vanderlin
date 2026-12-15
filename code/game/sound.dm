@@ -301,6 +301,19 @@
 				SEND_SOUND(src, S)
 				S.status &= ~SOUND_UPDATE
 
+/// Settings of this mob's player, found by ckey while no client is attached; null if none.
+/mob/proc/get_player_prefs()
+	if(client?.prefs)
+		return client.prefs
+	return ckey ? GLOB.preferences_datums[ckey] : null
+
+/// Multiplier this mob's player applies to music devices: master volume times the music devices slider.
+/mob/proc/music_device_volume_scale()
+	var/datum/preferences/prefs = get_player_prefs()
+	if(!prefs)
+		return 0
+	return prefs.read_preference(/datum/preference/numeric/mastervol) * prefs.read_preference(/datum/preference/numeric/music_device_volume) / 10000
+
 /client/proc/playtitlemusic()
 	set waitfor = FALSE
 	UNTIL(SSticker.login_music) //wait for SSticker init to set the login music

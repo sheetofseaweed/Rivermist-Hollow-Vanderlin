@@ -570,6 +570,68 @@
 /datum/pocket_dimension/proc/can_exit_mob(mob/user, obj/structure/pocket_dimension_exit/exit_object, show_feedback = TRUE)
 	return TRUE
 
+/// Enters user with whoever they pull, grab or carry; can_follow(companion) may leave some behind.
+/datum/pocket_dimension/proc/enter_mob_with_company(mob/user, turf/new_return_turf, atom/new_return_anchor = null, datum/callback/can_follow = null, list/atom/movable/company = null)
+	if(!isliving(user))
+		return enter_mob(user, new_return_turf, new_return_anchor)
+	// Loading sleeps, so load before anyone is flagged as mid-passage.
+	if(!reservation && !activate())
+		return FALSE
+	if(QDELETED(user))
+		return FALSE
+	var/mob/living/leader = user
+	return leader.pass_with_company(
+		CALLBACK(src, PROC_REF(enter_mob), user, new_return_turf, new_return_anchor),
+		can_follow || CALLBACK(src, PROC_REF(can_companion_enter)),
+		CALLBACK(src, PROC_REF(enter_companion)),
+		company,
+	)
+
+/// Whether a companion may be brought into this pocket.
+/datum/pocket_dimension/proc/can_companion_enter(atom/movable/companion)
+	if(companion == get_pocket_holder())
+		return FALSE
+	return !companion.GetComponent(/datum/component/pocket_access)
+
+/// Brings a companion in through enter_mob() so pocket hooks run, then beside the leader.
+/datum/pocket_dimension/proc/enter_companion(atom/movable/companion, turf/destination)
+	if(ismob(companion) && !enter_mob(companion))
+		return FALSE
+	if(QDELETED(companion))
+		return FALSE
+	if(companion.loc != destination)
+		companion.forceMove(destination)
+	return TRUE
+
+/// Exits user with whoever they pull, grab or carry; each companion uses this pocket's own exit rules.
+/datum/pocket_dimension/proc/exit_mob_with_company(mob/user, obj/structure/pocket_dimension_exit/exit_object = null)
+	if(!isliving(user))
+		return exit_mob(user)
+	var/mob/living/leader = user
+	return leader.pass_with_company(
+		CALLBACK(src, PROC_REF(exit_mob), user),
+		CALLBACK(src, PROC_REF(can_companion_exit), exit_object),
+		CALLBACK(src, PROC_REF(exit_companion)),
+	)
+
+/// Whether a companion may be brought out; mobs must pass can_exit_mob() themselves.
+/datum/pocket_dimension/proc/can_companion_exit(obj/structure/pocket_dimension_exit/exit_object, atom/movable/companion)
+	if(is_native_snapshot_movable(companion) || !contains_turf(get_turf(companion)))
+		return FALSE
+	if(ismob(companion))
+		return can_exit_mob(companion, exit_object, FALSE)
+	return TRUE
+
+/// Takes a companion out through exit_mob() so release hooks run, then beside the leader.
+/datum/pocket_dimension/proc/exit_companion(atom/movable/companion, turf/destination)
+	if(ismob(companion) && !exit_mob(companion))
+		return FALSE
+	if(QDELETED(companion))
+		return FALSE
+	if(companion.loc != destination)
+		companion.forceMove(destination)
+	return TRUE
+
 /datum/pocket_dimension/proc/eject_occupants(message = null, atom/override_destination = null)
 	var/atom/target = get_exit_destination(override_destination)
 	if(!target)
@@ -578,9 +640,42 @@
 	for(var/mob/occupant as anything in get_occupants())
 		if(!ismob(occupant) || QDELETED(occupant))
 			continue
+		if(istype(occupant, /mob/living/brain))
+			eject_brain_mob(occupant, target, message)
+			continue
 		if(message)
 			to_chat(occupant, span_warning(message))
 		occupant.forceMove(target)
+
+/// Moves the head or brain holding a minded brain mob, so the brain stays inside its head.
+/datum/pocket_dimension/proc/eject_brain_mob(mob/living/brain/brain_mob, atom/target, message = null)
+	if(!brain_mob.mind && !brain_mob.key)
+		return FALSE
+	var/atom/movable/carrier = get_brain_carrier(brain_mob)
+	if(!carrier)
+		return FALSE
+	if(message)
+		to_chat(brain_mob, span_warning(message))
+	return transfer_foreign_movable(carrier, target)
+
+/// Outermost body part or organ holding brain_mob; null when a mob carries it.
+/datum/pocket_dimension/proc/get_brain_carrier(mob/living/brain/brain_mob)
+	var/atom/movable/carrier = brain_mob.loc
+	if(!isitem(carrier))
+		return null
+	while(istype(carrier.loc, /obj/item/bodypart) || istype(carrier.loc, /obj/item/organ))
+		carrier = carrier.loc
+	for(var/atom/holder = carrier.loc; holder && !isturf(holder); holder = holder.loc)
+		if(ismob(holder))
+			return null
+	return carrier
+
+/// TRUE when movable holds a brain mob that belongs to a player.
+/datum/pocket_dimension/proc/holds_minded_brain(atom/movable/movable)
+	for(var/mob/living/brain/brain_mob in movable.get_all_contents())
+		if(brain_mob.mind || brain_mob.key)
+			return TRUE
+	return FALSE
 
 /datum/pocket_dimension/proc/eject_all(message = null, atom/override_destination = null)
 	return eject_occupants(message, override_destination)

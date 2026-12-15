@@ -28,8 +28,7 @@
 /datum/quirk/negative/bad_sight/resolve_customization(datum/preferences/prefs, value)
 	if(!prefs)
 		return value
-	for(var/slot in 1 to 10)
-		var/datum/loadout_item/item = prefs.vars["loadout[slot]"]
+	for(var/datum/loadout_item/item as anything in prefs.loadout_picks)
 		if(item && is_corrective_eyewear_type(item.item_path))
 			return QUIRK_EYEWEAR_OWN
 	return value
@@ -231,57 +230,6 @@
 
 /datum/quirk/negative/nightmares/on_remove()
 	STOP_PROCESSING(SSobj, src)
-
-/datum/stress_event/darkness
-	stress_change = 2
-	desc = span_red("I can't see! The darkness is terrifying!")
-	timer = 1 MINUTES
-
-/datum/quirk/negative/fear_darkness
-	name = "Fear of Darkness"
-	desc = "The dark terrifies you. Without light, you panic and lose control."
-	point_value = 3
-	var/in_darkness = FALSE
-	var/next_panic = 0
-
-/datum/quirk/negative/fear_darkness/on_examined(mob/user, list/P, list/examine_contents)
-	if(HAS_TRAIT(user, TRAIT_RECOGNIZE_ADDICTS))
-		LAZYADDASSOCLIST(examine_contents, EXAMINE_SECT_PREGEAR, span_info("Scared of the Dark..."))
-
-/datum/quirk/negative/fear_darkness/on_life(mob/living/user)
-	if(!owner)
-		return
-
-	var/turf/T = get_turf(owner)
-	var/light_amount = T?.get_lumcount() || 0
-
-	var/outside = T.can_see_sky()
-
-	var/dark = FALSE
-	if(outside)
-		if(light_amount < 0.15 && GLOB.tod == "night")
-			dark = TRUE
-	else if(light_amount < 0.15)
-		dark = TRUE
-
-	if(dark)
-		if(!in_darkness)
-			in_darkness = TRUE
-			to_chat(owner, span_userdanger("THE DARKNESS! I CAN'T SEE!"))
-			owner.add_stress(/datum/stress_event/darkness)
-
-		if(world.time >= next_panic)
-			next_panic = world.time + 8 SECONDS
-			owner.emote("scream")
-			var/move_dir = pick(GLOB.cardinals)
-			step(owner, move_dir)
-
-			owner.add_stress(/datum/stress_event/darkness)
-	else
-		if(in_darkness)
-			in_darkness = FALSE
-			to_chat(owner, span_notice("Finally, light! I can breathe again..."))
-
 
 /datum/quirk/negative/endowed
 	name = "Naturally Endowed"

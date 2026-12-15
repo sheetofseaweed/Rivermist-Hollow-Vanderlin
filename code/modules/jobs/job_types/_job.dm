@@ -607,7 +607,7 @@
 	if(!sheet_to_apply)
 		return FALSE
 
-	// Creator-made characters keep the stats they chose; the job gives its skills only.
+	// Creator-made characters keep the stats they chose; the job gives its skills and Fortune only.
 	spawned_human.attributes?.add_sheet(sheet_to_apply, spawned_human.uses_creator_stats())
 	return TRUE
 

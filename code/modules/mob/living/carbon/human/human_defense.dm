@@ -852,6 +852,10 @@
 		if(genital_examination)
 			examination += genital_examination
 
+		var/self_arousal_line = get_self_arousal_line()
+		if(self_arousal_line)
+			examination += span_love(self_arousal_line)
+
 	examination += "ø ------------ ø</span>"
 
 	if(!silent)

@@ -188,13 +188,13 @@ Sunlight System
 	/* if border or indoor, initialize. Set sunlight state if valid */
 	if(outdoor_effect || TempState != SKY_BLOCKED || !turf_weatherproof)
 		outdoor_effect = SSoutdoor_effects.get_outdoor_state(TempState, turf_weatherproof)
-		if(turf_weatherproof) // we're weatherproof so make sure we're not being weathered
-			if(turf_flags & TURF_BEING_WEATHERED) // only remove it from the list if we're sure it's already in it
-				SSParticleWeather.weathered_turfs -= src
-				turf_flags &= ~TURF_BEING_WEATHERED
-		else if(SSoutdoor_effects.turf_weather_affectable_z_levels[z]) // not weatherproof, enable weathering if allowed
+		//RMH EDITED START
+		// A listed turf that becomes weatherproof stays listed: removal from a map-sized list is linear,
+		// and users of the list skip turfs that are not weather exposed.
+		if(!turf_weatherproof && !(turf_flags & TURF_BEING_WEATHERED) && SSoutdoor_effects.turf_weather_affectable_z_levels[z])
 			turf_flags |= TURF_BEING_WEATHERED
 			SSParticleWeather.weathered_turfs += src
+		//RMH EDITED END
 
 /// Do this turf and all the turfs above it in the z-stack allow sunlight through?
 /turf/proc/is_sky_visible()

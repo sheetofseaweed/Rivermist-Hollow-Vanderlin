@@ -40,6 +40,7 @@ GLOBAL_LIST_INIT(admin_menu_extra_verbs, list(
 	"[R_FUN]" = list(
 		/client/proc/give_spell,
 		/client/proc/remove_spell,
+		/client/proc/status_effect_panel,
 		/client/proc/open_scene_editor,
 		/client/proc/cmd_give_control_to_player,
 		/client/proc/force_say,

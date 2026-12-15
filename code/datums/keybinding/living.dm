@@ -147,11 +147,26 @@
 
 /datum/keybinding/living/submit/down(client/user, turf/target, mousepos_x, mousepos_y)
 	. = ..()
-	if(!isliving(user))
-		return
 	var/mob/living/L = user.mob
+	if(!istype(L))
+		return
 	L.stop_all_doing()
-	L.toggle_submit()
+	// The yield dialog waits for an answer; keep it out of the key handler.
+	INVOKE_ASYNC(L, TYPE_VERB_REF(/mob/living, toggle_submit))
+	return TRUE
+
+/datum/keybinding/living/toggle_compliance
+	hotkey_keys = list()
+	name = "toggle_compliance"
+	full_name = "Toggle Compliance"
+	description = "Stop or start resisting grabs, ties and strips."
+
+/datum/keybinding/living/toggle_compliance/down(client/user, turf/target, mousepos_x, mousepos_y)
+	. = ..()
+	var/mob/living/L = user.mob
+	if(!istype(L))
+		return
+	L.toggle_compliance()
 	return TRUE
 
 

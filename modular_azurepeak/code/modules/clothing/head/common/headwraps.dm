@@ -15,6 +15,7 @@
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/head.dmi'
 	sleeved = null
 	icon_state = "surghood"
+	art_raised_first = TRUE
 	item_state = "surghood"
 	body_parts_covered = HEAD|EARS|NOSE
 	color = null
@@ -30,6 +31,7 @@
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/head.dmi'
 	sleeved = null
 	icon_state = "feldhood"
+	art_raised_first = TRUE
 	item_state = "feldhood"
 	body_parts_covered = HEAD|EARS|NOSE
 	color = null
@@ -45,6 +47,7 @@
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/head.dmi'
 	sleeved = null
 	icon_state = "whitehood"
+	art_raised_first = TRUE
 	item_state = "whitehood"
 	body_parts_covered = HEAD|EARS|NOSE
 	color = null

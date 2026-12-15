@@ -20,6 +20,7 @@ type ChessSquare = {
   selected: boolean;
   lastmove: boolean;
   target: boolean;
+  pending_capture?: boolean;
   pose?: string | null;
   offset_x?: number;
   offset_y?: number;
@@ -32,8 +33,10 @@ type ChessHistoryRow = {
   black: string | null;
 };
 
+type GameModeKey = 'chess' | 'checkers' | 'russian' | 'nards';
+
 type ModeOption = {
-  key: 'chess' | 'checkers' | 'nards';
+  key: GameModeKey;
   label: string;
 };
 
@@ -104,12 +107,12 @@ type ChessBoardData = {
   board: ChessSquare[];
   history: ChessHistoryRow[];
   promotion_choices: string[];
-  game_mode: 'none' | 'chess' | 'checkers' | 'nards';
+  game_mode: 'none' | GameModeKey;
   game_mode_label: string;
   current_rules_text: string | null;
   checkers_flying_kings: boolean;
   nards_long_rules: boolean;
-  switch_mode_target_key: 'chess' | 'checkers' | 'nards';
+  switch_mode_target_key: GameModeKey;
   switch_mode_target_label: string;
   mode_switch_pending: boolean;
   mode_switch_pending_text: string | null;
@@ -126,7 +129,7 @@ type ChessBoardData = {
 export type ChessBoardLocale = {
   windowTitle: string;
   emptySeat: string;
-  modeOptions: Record<'chess' | 'checkers' | 'nards', string>;
+  modeOptions: Record<GameModeKey, string>;
   promotionLabels: Record<string, string>;
   sections: {
     board: string;
@@ -453,6 +456,7 @@ export const ChessBoardView = ({ locale }: ChessBoardViewProps) => {
     : [
         { key: 'chess', label: locale.modeOptions.chess },
         { key: 'checkers', label: locale.modeOptions.checkers },
+        { key: 'russian', label: locale.modeOptions.russian },
         { key: 'nards', label: locale.modeOptions.nards },
       ];
   const nards = data.nards;
@@ -476,10 +480,10 @@ export const ChessBoardView = ({ locale }: ChessBoardViewProps) => {
 
   const nardsInteractive = interactive && data.game_mode === 'nards';
 
-  const imageMap =
-    data.game_mode === 'checkers' ? CHECKERS_IMAGES : CHESS_IMAGES;
-  const labelMap =
-    data.game_mode === 'checkers' ? CHECKERS_LABELS : CHESS_LABELS;
+  const isDraughts =
+    data.game_mode === 'checkers' || data.game_mode === 'russian';
+  const imageMap = isDraughts ? CHECKERS_IMAGES : CHESS_IMAGES;
+  const labelMap = isDraughts ? CHECKERS_LABELS : CHESS_LABELS;
 
   const isBlackPerspective = data.my_side_key === 'b';
   const displayedBoard = isBlackPerspective ? [...board].reverse() : board;
@@ -678,7 +682,7 @@ export const ChessBoardView = ({ locale }: ChessBoardViewProps) => {
   };
 
   const requestModeSwitch = (
-    mode: 'chess' | 'checkers' | 'nards',
+    mode: GameModeKey,
     overrides?: {
       checkersFlyingKings?: boolean;
       nardsLongRules?: boolean;
@@ -710,7 +714,7 @@ export const ChessBoardView = ({ locale }: ChessBoardViewProps) => {
     setModePickerStep('root');
   };
 
-  const isSameModeSelection = (mode: 'chess' | 'checkers' | 'nards') => {
+  const isSameModeSelection = (mode: GameModeKey) => {
     if (mode !== data.game_mode) {
       return false;
     }
@@ -734,6 +738,9 @@ export const ChessBoardView = ({ locale }: ChessBoardViewProps) => {
     const checkersLabel =
       modeOptions.find((option) => option.key === 'checkers')?.label ||
       locale.modeOptions.checkers;
+    const russianLabel =
+      modeOptions.find((option) => option.key === 'russian')?.label ||
+      locale.modeOptions.russian;
     const nardsLabel =
       modeOptions.find((option) => option.key === 'nards')?.label ||
       locale.modeOptions.nards;
@@ -786,6 +793,12 @@ export const ChessBoardView = ({ locale }: ChessBoardViewProps) => {
               </Button>
               <Button onClick={() => setModePickerStep('checkers_rules')}>
                 {checkersLabel}
+              </Button>
+              <Button
+                disabled={isSameModeSelection('russian')}
+                onClick={() => requestModeSwitch('russian')}
+              >
+                {russianLabel}
               </Button>
               <Button onClick={() => setModePickerStep('nards_rules')}>
                 {nardsLabel}
@@ -897,7 +910,7 @@ export const ChessBoardView = ({ locale }: ChessBoardViewProps) => {
             const pieceLabel = piece ? labelMap[piece] || '' : '';
             const pieceRenderStyle = getPieceImageStyle(
               piece,
-              data.game_mode as 'chess' | 'checkers',
+              isDraughts ? 'checkers' : 'chess',
               square.pose,
               square.offset_x || 0,
               square.offset_y || 0,
@@ -943,6 +956,7 @@ export const ChessBoardView = ({ locale }: ChessBoardViewProps) => {
                     style={{
                       ...pieceRenderStyle,
                       backgroundImage: `url(${pieceImage})`,
+                      opacity: square.pending_capture ? 0.4 : undefined,
                       zIndex: 2,
                     }}
                   />

@@ -190,11 +190,16 @@
 		state = SDQL2_STATE_ERROR;\
 		CRASH("SDQL2 fatal error");};
 
-/client/proc/SDQL2_query(query_text as message)
+/// Takes no argument on purpose: any page in the client can run `byond://winset?command=SDQL2-query ...`.
+/// A page can open this native input box but can't type into it.
+/client/proc/SDQL2_query()
 	set category = "Debug.Core"
 	if(!check_rights(R_DEBUG))  //Shouldn't happen... but just to be safe.
 		message_admins("<span class='danger'>ERROR: Non-admin [key_name(usr)] attempted to execute a SDQL query!</span>")
 		log_admin("Non-admin [key_name(usr)] attempted to execute a SDQL query!")
+		return FALSE
+	var/query_text = input(usr, "Enter the SDQL2 query to run.", "SDQL2") as message|null
+	if(!length(query_text) || !check_rights(R_DEBUG))
 		return FALSE
 	var/list/results = world.SDQL2_query(query_text, key_name_admin(usr), "[key_name(usr)]")
 	if(length(results) == 3)

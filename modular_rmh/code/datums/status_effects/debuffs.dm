@@ -134,6 +134,9 @@
 /datum/status_effect/debuff/orgasmbroken/on_apply()
 	. = ..()
 	owner.add_stress(/datum/stress_event/orgasmbroken)
+	// A bravery roll for each fear in sight that may change over time.
+	var/datum/component/phobia_holder/phobias = owner.GetComponent(/datum/component/phobia_holder)
+	phobias?.on_orgasm_broken()
 
 /datum/status_effect/debuff/orgasmbroken/on_remove()
 	owner.remove_stress(/datum/stress_event/orgasmbroken)
@@ -623,10 +626,11 @@
 	alert_type = /atom/movable/screen/alert/status_effect/darkling_glare
 	effectedstats = list(STATKEY_PER = -1)
 	duration = 10 SECONDS
+	status_type = STATUS_EFFECT_REFRESH
 
 /atom/movable/screen/alert/status_effect/darkling_glare
 	name = "Sunlight Sensitivity"
-	desc = "It's too bright for my kind!"
+	desc = "The sun is too bright for my kind!"
 	icon = 'modular_rmh/icons/mob/screen_alert.dmi'
 	icon_state = "blackeye"
 

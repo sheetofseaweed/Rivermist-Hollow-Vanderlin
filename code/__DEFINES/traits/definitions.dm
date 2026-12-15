@@ -421,7 +421,7 @@ Remember to update _globalvars/traits.dm if you're adding/removing/renaming trai
 #define TRAIT_EVENT_HUNTER "Falling Star Hunter"
 /// Species changes are disguise shifts, not growth — suppresses species_stat_pick() on gain
 #define TRAIT_IDENTITY_SHIFTING "Identity Shifting"
-/// Multiplies horny-knockout thresholds by SUCCUBUS_HORNY_KO_MULT (heroic to tire out, not immune)
+/// Multiplies horny-knockout thresholds by SUCCUBUS_HORNY_KO_MULT, and blocks orgasm strain, running dry, edging aches and the lust effects of emberwine and aphrodisiac
 #define TRAIT_LUSTFUL_STAMINA "Lustful Stamina"
 /// Doesn't consume stamina
 #define TRAIT_NOSTAMINA	"Indefatigable"

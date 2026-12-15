@@ -577,6 +577,7 @@
 	density = FALSE
 	layer = 2.8
 	brightness = 5
+	light_outer_range = 5
 	on = FALSE
 	fueluse = 15 MINUTES
 	bulb_colour = "#da5e21"
@@ -584,7 +585,6 @@
 	max_integrity = 30
 	soundloop = /datum/looping_sound/fireloop
 	rain_douse_chance = 1.5
-
 	temperature_change = 25
 	/// Only fires deliberately made by a player may provide Defeat recovery.
 	var/player_built = FALSE
@@ -680,6 +680,17 @@
 
 /obj/machinery/light/fueled/campfire/process()
 	..()
+	if(on)
+		var/obj/item/flashlight/flare/torch/t = locate() in src
+		if(!t)
+			t = new(src)
+			t.on = TRUE
+			t.update_brightness()
+			t.invisibility = INVISIBILITY_ABSTRACT
+	else
+		var/obj/item/flashlight/flare/torch/t = locate() in src
+		if(t)
+			qdel(t)
 	if(isopenturf(loc))
 		var/turf/open/O = loc
 		if(IS_WET_OPEN_TURF(O))
@@ -718,6 +729,7 @@
 	density = TRUE
 	layer = 2.8
 	brightness = 5
+	light_outer_range = 5
 	climbable = TRUE
 	on = FALSE
 	fueluse = 30 MINUTES

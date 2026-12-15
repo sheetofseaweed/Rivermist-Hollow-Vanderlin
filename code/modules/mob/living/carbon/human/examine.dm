@@ -9,7 +9,7 @@
 	if(!used_title)
 		return
 	if(!IsAdminGhost(user))
-		if(!get_face_name("")) // face covered?
+		if(!get_face_name("") && !shows_examine_when_masked()) // face covered?
 			return
 		var/is_family_member = FALSE
 		if(ishuman(user))
@@ -127,13 +127,32 @@
 
 /mob/living/carbon/human/get_examine_noface(mob/user, list/P, list/examine_list)
 	. = ..()
+	if(shows_examine_when_masked())
+		var/language_line = get_player_language_line()
+		if(language_line)
+			. += language_line
+		if(headshot_link)
+			LAZYADDASSOCLIST(examine_list, EXAMINE_SECT_HEADSHOT, chat_headshot(html_encode(headshot_link)))
 	add_examine_closer_link(user, examine_list)
+
+/// TRUE when the player chose to show their job and examine page while masked.
+/mob/living/carbon/human/proc/wants_masked_examine()
+	return client?.prefs?.read_preference(/datum/preference/toggle/masked_examine)
+
+/// TRUE when a covered face still shows the job, language line and examine page; a ruined or missing head does not.
+/mob/living/carbon/human/proc/shows_examine_when_masked()
+	if(!wants_masked_examine() || HAS_TRAIT(src, TRAIT_FACELESS) || HAS_TRAIT(src, TRAIT_DISFIGURED))
+		return FALSE
+	var/obj/item/bodypart/head = get_bodypart(BODY_ZONE_HEAD)
+	return head ? !head.skeletonized : FALSE
 
 /// TRUE when the examine panel hides flavor text, headshots and the song from this viewer. OOC notes stay visible.
 /mob/living/carbon/human/proc/conceals_examine_panel_from(mob/user)
 	if(isobserver(user))
 		return FALSE
-	return HAS_TRAIT(src, TRAIT_FACELESS) || !is_human_part_visible(src, HIDEFACE)
+	if(HAS_TRAIT(src, TRAIT_FACELESS))
+		return TRUE
+	return !is_human_part_visible(src, HIDEFACE) && !shows_examine_when_masked()
 
 /// Adds the link that opens the examine panel. A concealed character still gets it when they have OOC notes.
 /mob/living/carbon/human/proc/add_examine_closer_link(mob/user, list/examine_list)
@@ -268,3 +287,9 @@
 
 	if(length(organ_desc))
 		. += span_love("[organ_desc.Join("\n")]")
+
+	// Only the mob itself reads its own arousal.
+	if(user == src)
+		var/self_arousal_line = get_self_arousal_line()
+		if(self_arousal_line)
+			. += span_love(self_arousal_line)

@@ -762,6 +762,7 @@
 	record_featured_object_stat(FEATURED_STATS_SPELLS, name)
 	if(owner)
 		SEND_SIGNAL(owner, COMSIG_MOB_CAST_SPELL, src, cast_on)
+		phobia_broadcast_event(PHOBIA_EVENT_MAGIC, owner, PHOBIA_SIGHT_RANGE, owner, TRUE) // RMH EDIT - phobias of magic
 		if(owner.ckey)
 			owner.log_message("cast the spell [name][cast_on != owner ? " on / at [key_name_admin(cast_on)]":""].", LOG_ATTACK)
 			if(cast_on != owner)

@@ -270,6 +270,7 @@
 	for(var/datum/quirk/quirk as anything in quirks)
 		balance += initial(quirk.point_value) + quirk_extra_pick_points(quirk)
 	balance += prosthetic_point_value() // RMH EDIT - Prosthetics window choices share the quirk balance
+	balance += phobia_point_value() // RMH EDIT - so do Phobias window choices
 	return balance
 
 /datum/preferences/proc/count_boons_in_list()

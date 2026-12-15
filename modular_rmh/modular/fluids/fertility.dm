@@ -215,11 +215,15 @@
 	icon_state = "cold_seed"
 
 /obj/item/reagent_containers/glass/bottle/vial/moon_tea
-	desc = "A vial of cloudy green tea. The label shows a crescent moon."
+	name = "Moon Tea"
+	desc = "A vial of cloudy green tea. The label shows a crescent moon and reads: for the one who would carry a child. One sip, and for about an hour seed will hardly take root."
+	fancy = TRUE
 	list_reagents = list(/datum/reagent/fluid_potion/contraceptive/moon_tea = 25)
 
 /obj/item/reagent_containers/glass/bottle/vial/cold_seed
-	desc = "A vial of pale, chilly liquid. The label shows a frosted acorn."
+	name = "Cold Seed Draught"
+	desc = "A vial of pale, chilly liquid. The label shows a frosted acorn and reads: one sip leaves a man's seed weak for about an hour, so it will hardly quicken a child."
+	fancy = TRUE
 	list_reagents = list(/datum/reagent/fluid_potion/contraceptive/cold_seed = 25)
 
 /datum/alch_cauldron_recipe/moon_tea

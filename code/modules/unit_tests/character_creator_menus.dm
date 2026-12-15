@@ -183,9 +183,9 @@
 
 	var/datum/preferences/prefs = allocate(/datum/preferences)
 	QF_ASSERT_EQUAL(singleton.resolve_customization(prefs, /obj/item/clothing/face/spectacles/golden), /obj/item/clothing/face/spectacles/golden, "Without loadout eyewear the choice stays")
-	prefs.loadout1 = new /datum/loadout_item/ragmask
+	prefs.loadout_picks[1] = new /datum/loadout_item/ragmask
 	QF_ASSERT_EQUAL(singleton.resolve_customization(prefs, /obj/item/clothing/face/spectacles/golden), /obj/item/clothing/face/spectacles/golden, "A loadout mask is not eyewear")
-	prefs.loadout2 = new /datum/loadout_item/fancy_spectacles
+	prefs.loadout_picks[2] = new /datum/loadout_item/fancy_spectacles
 	QF_ASSERT_EQUAL(singleton.resolve_customization(prefs, /obj/item/clothing/face/spectacles/golden), QUIRK_EYEWEAR_OWN, "Loadout spectacles replace the quirk's eyewear")
 	prefs.quirks = list(/datum/quirk/negative/bad_sight)
 	prefs.quirk_customizations = list(/datum/quirk/negative/bad_sight = /obj/item/clothing/face/spectacles/golden)
@@ -194,58 +194,7 @@
 	QF_ASSERT(loadout_reader.has_quirk(/datum/quirk/negative/bad_sight), "The quirk should still apply")
 	QF_ASSERT(!loadout_reader.wear_mask, "No eyewear is handed out when the loadout brings some")
 
-/// Traumatized takes three fears, each extra fear gives a point, and all of them scare.
-/datum/unit_test/traumatized_three_fears/Run()
-	var/datum/preferences/prefs = allocate(/datum/preferences)
-	prefs.quirks = list()
-	prefs.quirk_customizations = list()
-	var/base_balance = prefs.calculate_quirk_balance()
-	QF_ASSERT(prefs.add_quirk(/datum/quirk/negative/traumatized, /datum/species/goblin), "Traumatized should be addable")
-	QF_ASSERT_EQUAL(prefs.calculate_quirk_balance(), base_balance + 3, "One fear gives the base points")
-	QF_ASSERT(prefs.add_quirk_pick(/datum/quirk/negative/traumatized), "A second fear should be addable")
-	QF_ASSERT(prefs.add_quirk_pick(/datum/quirk/negative/traumatized), "A third fear should be addable")
-	QF_ASSERT(!prefs.add_quirk_pick(/datum/quirk/negative/traumatized), "A fourth fear must be refused")
-	QF_ASSERT_EQUAL(prefs.calculate_quirk_balance(), base_balance + 3 + 2 * QUIRK_EXTRA_PICK_POINTS, "Each extra fear gives one more point")
-	QF_ASSERT(prefs.set_quirk_customization(/datum/quirk/negative/traumatized, /datum/species/elf, 2), "A pick should be changeable")
-	QF_ASSERT(!prefs.set_quirk_customization(/datum/quirk/negative/traumatized, /datum/species/goblin, 3), "A fear may only be picked once")
-	QF_ASSERT(prefs.set_quirk_customization(/datum/quirk/negative/traumatized, "Nobles", 3), "Nobles should be pickable")
-	var/list/picks = prefs.quirk_customizations[/datum/quirk/negative/traumatized]
-	QF_ASSERT(islist(picks) && length(picks) == 3, "Three fears should be stored as a list")
-
-	// Save and load keep all three; an old single value loads as one pick.
-	var/savefile/save = new
-	prefs.save_quirks(save)
-	var/datum/preferences/loaded = allocate(/datum/preferences)
-	loaded.load_quirks(save)
-	var/list/loaded_picks = loaded.quirk_customizations[/datum/quirk/negative/traumatized]
-	QF_ASSERT(islist(loaded_picks) && length(loaded_picks) == 3, "Three fears should survive a save")
-	QF_ASSERT(loaded_picks[1] == /datum/species/goblin && loaded_picks[2] == /datum/species/elf && loaded_picks[3] == "Nobles", "The fears should load in order")
-	var/savefile/old_save = new
-	WRITE_FILE(old_save["quirks"], list(list("type" = /datum/quirk/negative/traumatized, "value" = /datum/species/dwarf)))
-	var/datum/preferences/old_prefs = allocate(/datum/preferences)
-	old_prefs.load_quirks(old_save)
-	var/list/old_picks = old_prefs.quirk_customizations[/datum/quirk/negative/traumatized]
-	QF_ASSERT(islist(old_picks) && length(old_picks) == 1 && old_picks[1] == /datum/species/dwarf, "An old single fear loads as one pick")
-
-	QF_ASSERT(prefs.remove_quirk_pick(/datum/quirk/negative/traumatized, 3), "An extra fear should be removable")
-	QF_ASSERT(!prefs.remove_quirk_pick(/datum/quirk/negative/traumatized, 1), "The first fear must stay")
-	QF_ASSERT_EQUAL(prefs.calculate_quirk_balance(), base_balance + 3 + QUIRK_EXTRA_PICK_POINTS, "Removing a fear takes its point back")
-
-	var/mob/living/carbon/human/veteran = allocate(/mob/living/carbon/human)
-	veteran.add_quirk(/datum/quirk/negative/traumatized, list(/datum/species/goblin, /datum/species/elf, "Nobles"))
-	var/datum/quirk/negative/traumatized/trauma = locate() in veteran.quirks
-	QF_ASSERT(trauma, "The quirk should be on the mob")
-	QF_ASSERT_EQUAL(length(trauma.fear_types), 3, "All three fears should be active")
-	var/mob/living/carbon/human/elf = allocate(/mob/living/carbon/human)
-	elf.set_species(/datum/species/elf)
-	QF_ASSERT(trauma.is_feared(elf), "The second fear should scare")
-	var/mob/living/carbon/human/goblin = allocate(/mob/living/carbon/human)
-	goblin.set_species(/datum/species/goblin)
-	QF_ASSERT(trauma.is_feared(goblin), "The first fear should scare")
-	var/mob/living/carbon/human/stranger = allocate(/mob/living/carbon/human)
-	QF_ASSERT(!trauma.is_feared(stranger), "Someone matching no fear should not scare")
-
-/// Export and import keep the new food groups and the multi-pick quirk; older files still load.
+/// Export and import keep the new food groups, quirks and phobias; older files still load.
 /datum/unit_test/character_creator_menus_round_trip/Run()
 	var/datum/preferences/source = allocate(/datum/preferences)
 	source.write_preference(/datum/preference/text/real_name, "Laniel Thornwood")
@@ -256,10 +205,7 @@
 	source.set_culinary_group(CULINARY_HATED_DRINK, DRINKTYPE_MILK)
 	source.quirks = list()
 	source.quirk_customizations = list()
-	QF_ASSERT(source.add_quirk(/datum/quirk/negative/traumatized, /datum/species/goblin), "Traumatized should be addable")
-	source.set_quirk_customization(/datum/quirk/negative/traumatized, /datum/species/goblin, 1)
-	source.add_quirk_pick(/datum/quirk/negative/traumatized)
-	source.set_quirk_customization(/datum/quirk/negative/traumatized, "Nobles", 2)
+	source.phobias = list("spiders" = default_phobia_config(), "nobles" = phobia_preset_freeze())
 	QF_ASSERT(source.add_quirk(/datum/quirk/negative/bad_sight, /obj/item/clothing/face/spectacles/monocle), "Poor Vision should be addable")
 
 	var/list/payload = json_decode(json_encode(source.character_creator_export_payload()))
@@ -270,8 +216,10 @@
 	QF_ASSERT_EQUAL(culinary[CULINARY_FAVOURITE_DRINK], DRINKTYPE_WINE, "The favourite drink type survives")
 	QF_ASSERT_EQUAL(culinary[CULINARY_HATED_FOOD], DISH_DAIRY, "The hated food group survives")
 	QF_ASSERT_EQUAL(culinary[CULINARY_HATED_DRINK], DRINKTYPE_MILK, "The hated drink type survives")
-	var/list/fears = target.quirk_customizations[/datum/quirk/negative/traumatized]
-	QF_ASSERT(islist(fears) && length(fears) == 2 && fears[1] == /datum/species/goblin && fears[2] == "Nobles", "Both fears survive")
+	QF_ASSERT(length(target.phobias) == 2 && target.phobias["spiders"] && target.phobias["nobles"], "Both phobias survive")
+	var/list/noble_fear = target.phobias["nobles"]
+	var/list/noble_reactions = noble_fear["reactions"]
+	QF_ASSERT_EQUAL(noble_reactions["stupor"], PHOBIA_TRIGGER_SIGHT, "The phobia's reactions survive")
 	QF_ASSERT_EQUAL(target.quirk_customizations[/datum/quirk/negative/bad_sight], /obj/item/clothing/face/spectacles/monocle, "The eyewear choice survives")
 
 	// A version 2 file: single dish and drink typepaths, one fear as plain text.
@@ -283,9 +231,10 @@
 		CULINARY_HATED_FOOD = "/obj/item/reagent_containers/food/snacks/rotten/meat",
 		CULINARY_HATED_DRINK = "/datum/reagent/consumable/tea/compot",
 	)
-	for(var/list/quirk_entry in payload["quirks"])
-		if(quirk_entry["type"] == "[/datum/quirk/negative/traumatized]")
-			quirk_entry["value"] = "/datum/species/orc"
+	// Files from before the Phobias window list the old fear quirk instead.
+	payload -= "phobias"
+	var/list/old_quirks = payload["quirks"]
+	old_quirks += list(list("type" = "/datum/quirk/negative/traumatized", "value" = "/datum/species/orc"))
 	var/datum/preferences/old_target = allocate(/datum/preferences)
 	old_target.character_creator_apply_import(null, payload)
 	culinary = old_target.read_preference(/datum/preference/list_type/culinary_preferences)
@@ -293,8 +242,8 @@
 	QF_ASSERT_EQUAL(culinary[CULINARY_FAVOURITE_DRINK], DRINKTYPE_MEAD, "An old favourite drink maps to its type")
 	QF_ASSERT_EQUAL(culinary[CULINARY_HATED_FOOD], NONE, "An untagged old dish becomes None")
 	QF_ASSERT_EQUAL(culinary[CULINARY_HATED_DRINK], DRINKTYPE_TEA, "An old hated drink maps to its type")
-	fears = old_target.quirk_customizations[/datum/quirk/negative/traumatized]
-	QF_ASSERT(islist(fears) && length(fears) == 1 && fears[1] == /datum/species/orc, "An old single fear imports as one pick")
+	QF_ASSERT(length(old_target.phobias) == 1 && old_target.phobias["orcs"], "An old Traumatized fear imports as a phobia")
+	QF_ASSERT_EQUAL(old_target.quirk_customizations[/datum/quirk/negative/bad_sight], /obj/item/clothing/face/spectacles/monocle, "The other quirks still import")
 
 #undef QF_ASSERT
 #undef QF_ASSERT_EQUAL

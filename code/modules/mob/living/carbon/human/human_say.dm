@@ -91,13 +91,29 @@
 	send_voice(message, message_mods, bark_listeners)
 	queue_speech_barks(message, message_range, bark_listeners)
 
-/// Plays the speech sound to everyone in range except bark_listeners, who hear the barks instead.
+/// Plays the speech sound in range, except to bark listeners and players with talk sounds off.
 /mob/living/carbon/human/proc/send_voice(message, list/message_mods, list/bark_listeners)
 	if(!length(message))
 		return
-	dna?.species?.send_voice(src, message, message_mods, bark_listeners)
+	var/list/silent_listeners = get_talk_sound_muted_listeners(src)
+	if(length(bark_listeners))
+		silent_listeners |= bark_listeners
+	dna?.species?.send_voice(src, message, message_mods, silent_listeners)
 
-/datum/species/proc/send_voice(mob/living/carbon/human/H, message, list/message_mods, list/bark_listeners)
+/// Whether this mob's player hears other characters' talk sounds; on when no settings are found.
+/mob/proc/hears_talk_sounds()
+	var/datum/preferences/prefs = get_player_prefs()
+	return !prefs || prefs.read_preference(/datum/preference/toggle/hear_talk_sounds)
+
+/// Player mobs whose players turned off other characters' talk sounds, except the speaker.
+/proc/get_talk_sound_muted_listeners(mob/speaker)
+	. = list()
+	for(var/mob/listener as anything in GLOB.player_list)
+		if(listener != speaker && !listener.hears_talk_sounds())
+			. += listener
+
+/// silent_listeners do not hear the talk sound: bark listeners and players with talk sounds off.
+/datum/species/proc/send_voice(mob/living/carbon/human/H, message, list/message_mods, list/silent_listeners)
 	if(!H)
 		return
 
@@ -110,7 +126,7 @@
 
 	// Whisper
 	if(message_mods[WHISPER_MODE])
-		playsound(H, 'sound/vo/psst.ogg', 20, FALSE, -1, ignore_walls = FALSE)
+		playsound(H, 'sound/vo/psst.ogg', 20, FALSE, -1, ignore_walls = FALSE, excluded_listeners = silent_listeners)
 		return
 	// Singing
 	if(message_mods[MODE_SING])
@@ -129,4 +145,4 @@
 		if("2") // !
 			if(prob(30))
 				speech_sound = masc ? 'modular_rmh/sound/vo/speech/mexclaim.ogg' : 'modular_rmh/sound/vo/speech/fexclaim.ogg'
-	playsound(H, speech_sound, 100, FALSE, -1, ignore_walls = FALSE, excluded_listeners = bark_listeners)
+	playsound(H, speech_sound, 100, FALSE, -1, ignore_walls = FALSE, excluded_listeners = silent_listeners)

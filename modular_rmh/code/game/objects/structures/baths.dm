@@ -79,7 +79,26 @@
 		wash_occupant(user)
 	return TRUE
 
+/obj/structure/bath/proc/catch_splash(obj/item/reagent_containers/container, mob/living/user)
+	if(!container.reagents?.total_volume)
+		to_chat(user, span_warning("[container] is empty!"))
+		return ITEM_INTERACT_BLOCKING
+	if(!reagents || reagents.holder_full())
+		to_chat(user, span_warning("[src] is full."))
+		return ITEM_INTERACT_BLOCKING
+
+	user.changeNext_move(CLICK_CD_MELEE)
+	container.reagents.trans_to(src, container.reagents.total_volume, transfered_by = user)
+	user.visible_message(span_notice("[user] splashes the contents of [container] into [src]."))
+	playsound(src, pick('sound/foley/water_land1.ogg', 'sound/foley/water_land2.ogg', 'sound/foley/water_land3.ogg'), 25, TRUE)
+	return ITEM_INTERACT_SUCCESS
+
 /obj/structure/bath/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
+	if(user.used_intent?.type == INTENT_SPLASH && isreagentcontainer(tool))
+		var/obj/item/reagent_containers/container = tool
+		if(container.spillable && container.is_open_container())
+			return catch_splash(container, user)
+
 	if(user.cmode || !istype(tool, /obj/item/clothing) || is_type_in_list(user.used_intent, list(INTENT_SOAK, INTENT_WRING)))
 		return ..()
 
@@ -181,6 +200,11 @@
 				return null
 		return T
 
+	if(target.loc == T)
+		for(var/obj/structure/hotspring/spring in T)
+			if(!spring.edge)
+				return T
+
 	if(!istype(T, /turf/open/water))
 		if(istype(T, /turf/open/lava) && user == target)
 			to_chat(user, span_warning("Why am I doing this..."))
@@ -223,36 +247,6 @@
 			entrant.Move(destination, get_dir(start, destination))
 	LAZYREMOVE(entry_attempts, entrant)
 
-/obj/structure/bath/MouseDrop_T(atom/movable/dropping, mob/living/user)
-	if(!isliving(dropping) || dropping == user || !isliving(user))
-		return ..()
-	var/mob/living/target = dropping
-	if(user.pulling != target)
-		to_chat(user, span_warning("I need to hold on to [target] to drag [target.p_them()] in."))
-		return TRUE
-	drag_into_bath(target, user)
-	return TRUE
-
-/obj/structure/bath/proc/drag_into_bath(mob/living/target, mob/living/user)
-	if(!can_drag_into_bath(target, user))
-		return
-	user.visible_message(span_warning("[user] starts to drag [target] into [src]."), span_warning("I start to drag [target] into [src]."))
-	if(!do_after(user, drag_in_delay, target) || !can_drag_into_bath(target, user))
-		return
-	user.visible_message(span_notice("[user] drags [target] into [src]."), span_notice("I drag [target] into [src]."))
-	target.forceMove(loc)
-
-/obj/structure/bath/proc/can_drag_into_bath(mob/living/target, mob/living/user)
-	if(QDELETED(src) || QDELETED(target) || QDELETED(user) || user.pulling != target)
-		return FALSE
-	if(user.incapacitated() || user.body_position == LYING_DOWN)
-		return FALSE
-	if(!isturf(loc) || !isturf(target.loc) || target.loc == loc || !Adjacent(user) || !target.Adjacent(src))
-		return FALSE
-	if(target.buckled || target.has_buckled_mobs())
-		return FALSE
-	return TRUE
-
 /obj/structure/bath/proc/has_occupants()
 	return isturf(loc) && (locate(/mob/living) in loc)
 
@@ -261,7 +255,7 @@
 
 /obj/structure/bath/Move(atom/newloc, direct, glide_size_override = 0, update_dir = TRUE)
 	if(newloc != loc)
-		if(has_occupants() || (isturf(newloc) && (locate(/mob/living/carbon/human) in newloc)))
+		if(has_occupants() || (isturf(newloc) && (locate(/mob/living) in newloc)))
 			return FALSE
 	return ..()
 
@@ -313,17 +307,35 @@
 // gets the new bath's appearance before the old bath removes its own.
 /obj/structure/bath/proc/add_occupant_appearance(mob/living/occupant)
 	RegisterSignal(occupant, COMSIG_MOVABLE_MOVED, PROC_REF(on_occupant_moved), override = TRUE)
+	if(iscarbon(occupant))
+		var/mob/living/carbon/bather = occupant
+		RegisterSignal(bather, COMSIG_LIVING_POST_UPDATE_TRANSFORM, PROC_REF(on_bather_transform))
+		RegisterSignal(bather, COMSIG_LIVING_SET_BODY_POSITION, PROC_REF(update_occupant_offset))
+		rotate_bather(bather, -bather.lying_prev)
 	update_occupant_offset(occupant)
 	update_immersion_mask(occupant)
 	if(!reagent_touch_timer)
 		reagent_touch_timer = addtimer(CALLBACK(src, PROC_REF(apply_reagent_touch_to_occupants)), reagent_touch_interval, TIMER_STOPPABLE | TIMER_LOOP)
 
 /obj/structure/bath/proc/remove_occupant_appearance(mob/living/occupant)
-	UnregisterSignal(occupant, COMSIG_MOVABLE_MOVED)
+	UnregisterSignal(occupant, list(COMSIG_MOVABLE_MOVED, COMSIG_LIVING_POST_UPDATE_TRANSFORM, COMSIG_LIVING_SET_BODY_POSITION))
 	if(QDELETED(occupant))
 		return
+	if(iscarbon(occupant))
+		var/mob/living/carbon/bather = occupant
+		rotate_bather(bather, bather.lying_prev)
 	occupant.reset_offsets(REF(src))
 	occupant.remove_filter("[BATH_IMMERSION_MASK]-[REF(src)]")
+
+/// The mob has applied the new rotation but has yet to update lying_prev.
+/obj/structure/bath/proc/on_bather_transform(mob/living/carbon/bather, resize, lying_angle)
+	SIGNAL_HANDLER
+	if(bather.loc == occupant_turf)
+		rotate_bather(bather, bather.lying_prev - lying_angle)
+
+/obj/structure/bath/proc/rotate_bather(mob/living/carbon/bather, angle)
+	if(angle && bather.rotate_on_lying)
+		bather.transform = bather.transform.Turn(angle)
 
 // Reagent contact
 
@@ -387,6 +399,10 @@
 		update_appearance(UPDATE_OVERLAYS)
 
 /obj/structure/bath/proc/update_occupant_offset(mob/living/occupant)
+	SIGNAL_HANDLER
+	if(occupant.loc != occupant_turf)
+		return
+
 	var/x_offset = 0
 	var/y_offset = 0
 	switch(dir)
@@ -396,6 +412,8 @@
 			x_offset = west_occupant_x_offset
 		if(EAST)
 			x_offset = east_occupant_x_offset
+	if(iscarbon(occupant) && occupant.body_position == LYING_DOWN)
+		y_offset -= PIXEL_Y_OFFSET_LYING
 	occupant.set_mob_offsets(REF(src), _x = x_offset, _y = y_offset)
 
 /obj/structure/bath/setDir(newdir)
@@ -485,6 +503,8 @@
 /obj/structure/bath/barrel
 	name = "barrel bath"
 	icon_state = "bath_barrel"
+	west_occupant_x_offset = 0
+	east_occupant_x_offset = 0
 	north_empty_mask_y_offset = -2
 	south_empty_mask_y_offset = -2
 	east_west_empty_mask_y_offset = -2

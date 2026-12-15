@@ -592,8 +592,8 @@
 	icon = 'modular_rmh/icons/turf/areas.dmi'
 	icon_state = "tavern"
 	droning_index = DRONING_INDOORS
-	ambient_index = DRONING_INDOORS
-	ambient_index_night = DRONING_INDOORS
+	ambient_index = null
+	ambient_index_night = null
 	background_track = 'modular_rmh/sound/music/area/genericcalm.ogg'
 	background_track_dawn = 'modular_rmh/sound/music/area/genericchill.ogg'
 	background_track_dusk = 'modular_rmh/sound/music/area/genericflutey.ogg'
@@ -643,7 +643,8 @@
 	background_track = 'modular_rmh/sound/music/area/townindoor_day.ogg'
 	background_track_dawn = 'modular_rmh/sound/music/area/townindoor_dawn.ogg'
 	droning_index = DRONING_INDOORS
-	ambient_index = DRONING_INDOORS
+	ambient_index = null
+	ambient_index_night = null
 
 /area/indoors/town/rmh/craft/artificer
 	name = "artificer's indoors"
@@ -705,7 +706,8 @@
 	background_track = 'modular_rmh/sound/music/area/townindoor_day.ogg'
 	background_track_dawn = 'modular_rmh/sound/music/area/townindoor_dawn.ogg'
 	droning_index = DRONING_INDOORS
-	ambient_index = DRONING_INDOORS
+	ambient_index = null
+	ambient_index_night = null
 
 /area/indoors/town/rmh/farm
 	name = "farm's zones"
@@ -773,7 +775,8 @@
 	background_track_dawn = 'modular_rmh/sound/music/area/townindoor_dawn.ogg'
 	background_track_night = 'modular_rmh/sound/music/area/ruintown.ogg'
 	droning_index = DRONING_INDOORS
-	ambient_index = DRONING_INDOORS
+	ambient_index = null
+	ambient_index_night = null
 
 /area/outdoors/exposed/town/rmh
 	name = "Rivermist Hollow"

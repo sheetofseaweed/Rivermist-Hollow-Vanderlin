@@ -10,6 +10,18 @@
 /proc/is_highly_aroused(arousal)
 	return arousal > AROUSAL_DISPLAY_MAX
 
+/// Words for an arousal level: thirds of the display scale, desperate above it.
+/proc/arousal_state_words(arousal)
+	if(is_highly_aroused(arousal))
+		return "desperately aroused"
+	if(arousal <= 0)
+		return "calm"
+	if(arousal < AROUSAL_DISPLAY_MAX / 3)
+		return "a little worked up"
+	if(arousal < AROUSAL_DISPLAY_MAX * 2 / 3)
+		return "lightly aroused"
+	return "hot and needy"
+
 /// Near-climax edge strength from 0 to 1; zero below the start, full at the climax threshold.
 /proc/near_climax_edge_strength(orgasm_progress)
 	var/start = PASSIVE_EJAC_THRESHOLD * NEAR_CLIMAX_EDGE_START

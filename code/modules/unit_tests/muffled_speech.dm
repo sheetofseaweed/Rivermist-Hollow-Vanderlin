@@ -61,6 +61,17 @@
 	TEST_ASSERT_EQUAL(last_spoken, "Mmmph mmmph mmmmph", "Speech through a mouth gag carried other words")
 	speaker.dropItemToGround(gag, force = TRUE)
 
+	// Ring and harness gags fit the mouth slot as well.
+	for(var/gag_type in list(/obj/item/clothing/face/bdsm_gag/ring/black, /obj/item/clothing/face/bdsm_gag/harness/black))
+		var/obj/item/clothing/face/bdsm_gag/mouth_gag = allocate(gag_type)
+		mouth_gag.drool_chance = 0
+		TEST_ASSERT(speaker.equip_to_slot_if_possible(mouth_gag, ITEM_SLOT_MOUTH), "[gag_type] did not go into the mouth")
+		TEST_ASSERT(speaker.is_speech_muffled(), "[gag_type] in the mouth does not muffle speech")
+		last_spoken = null
+		speaker.say("Hello there friend", forced = "unit test")
+		TEST_ASSERT_EQUAL(last_spoken, "Mmmph mmmph mmmmph", "Speech through [gag_type] in the mouth carried other words")
+		speaker.dropItemToGround(mouth_gag, force = TRUE)
+
 	ADD_TRAIT(speaker, TRAIT_MUTE, TRAIT_SOURCE_UNIT_TESTS)
 	TEST_ASSERT(!speaker.can_voice_words(), "A mute speaker can voice words")
 	last_spoken = null

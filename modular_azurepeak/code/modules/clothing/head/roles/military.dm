@@ -57,6 +57,7 @@
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/special/onmob/warden.dmi'
 	sleeved = null
 	icon_state = "wardenhood"
+	art_raised_first = TRUE
 	item_state = "wardenhood"
 	color = null
 	body_parts_covered = NECK

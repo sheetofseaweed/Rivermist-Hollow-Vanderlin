@@ -80,6 +80,8 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	var/atom/movable/outdoor_look/old_outdoor_look = outdoor_look
 	var/list/old_sunlight_corners = sunlight_corners
 	var/old_corners = corners
+	var/old_weathered = turf_flags & TURF_BEING_WEATHERED //RMH EDITED
+	var/list/old_tile_state = save_tile_state() //RMH EDITED
 
 	var/old_exl = explosion_level
 	var/old_exi = explosion_id
@@ -99,6 +101,8 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	var/list/old_comp_lookup = comp_lookup?.Copy()
 	var/list/old_signal_procs = signal_procs?.Copy()
 	var/turf/W = new path(src)
+	W.turf_flags |= old_weathered //RMH EDITED - the list still holds this turf
+	W.restore_tile_state(old_tile_state) //RMH EDITED
 
 	// WARNING WARNING
 	// Turfs DO NOT lose their signals when they get replaced, REMEMBER THIS

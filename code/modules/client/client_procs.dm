@@ -133,6 +133,12 @@ GLOBAL_LIST_EMPTY(respawncounts)
 	if(href_list["reload_statbrowser"])
 		stat_panel.reinitialize()
 
+	//RMH EDITED START
+	if(href_list["statbrowser_calendar"])
+		open_calendar_ui()
+		return
+	//RMH EDITED END
+
 	//Logs all hrefs, except chat pings
 	if(!(href_list["_src_"] == "chat" && href_list["proc"] == "ping" && LAZYLEN(href_list) == 2))
 		log_href("[src] (usr:[usr]\[[COORD(usr)]\]) : [hsrc ? "[hsrc] " : ""][href]")
@@ -252,6 +258,13 @@ GLOBAL_LIST_EMPTY(respawncounts)
 		if(!title)
 			return
 		show_book_content(title)
+
+	//RMH EDITED - private archive entries (modular_rmh/modular/books/archive.dm)
+	if(href_list["rmh_private_admin"])
+		if(!holder)
+			return
+		rmh_admin_private_topic(href_list)
+		return
 
 	// Admin PM
 	if(href_list["priv_msg"])

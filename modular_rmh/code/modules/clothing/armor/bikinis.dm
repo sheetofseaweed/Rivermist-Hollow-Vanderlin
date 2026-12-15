@@ -9,7 +9,6 @@
 	icon_state = "leatherkini"
 	item_state = "leatherkini"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDECROTCH|HIDEBOOB
 
@@ -30,7 +29,6 @@
 	icon_state = "studmailkini"
 	item_state = "studmailkini"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDECROTCH|HIDEBOOB
 
@@ -51,7 +49,6 @@
 	icon_state = "studleatherkini"
 	item_state = "studleatherkini"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDECROTCH|HIDEBOOB
 
@@ -72,7 +69,6 @@
 	icon_state = "hidearmorkini"
 	item_state = "hidearmorkini"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDECROTCH|HIDEBOOB
 
@@ -93,9 +89,7 @@
 	icon_state = "advkini"
 	item_state = "advkini"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDECROTCH|HIDEBOOB
 
@@ -117,7 +111,6 @@
 	icon_state = "mastkini"
 	item_state = "mastkini"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDECROTCH|HIDEBOOB
 
@@ -138,7 +131,6 @@
 	icon_state = "halfplatekini"
 	item_state = "halfplatekini"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDECROTCH|HIDEBOOB
 
@@ -160,7 +152,6 @@
 	item_state = "halfplatekini"
 	color = "#9EA48E"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDECROTCH|HIDEBOOB
 
@@ -181,7 +172,6 @@
 	sleeved = 'modular_rmh/icons/clothing/armor/onmob/helpers/sleeves_armor.dmi'
 	icon_state = "platekini"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDECROTCH|HIDEBOOB
 
@@ -202,7 +192,6 @@
 	icon_state = "hauberkkini"
 	item_state = "hauberkkini"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDEBOOB|HIDECROTCH
 
@@ -223,7 +212,6 @@
 	icon_state = "chainkini"
 	item_state = "chainkini"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDEBOOB|HIDECROTCH
 
@@ -244,7 +232,6 @@
 	icon_state = "chainkini"
 	item_state = "chainkini"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDEBOOB|HIDECROTCH
 
@@ -257,7 +244,6 @@
 	icon_state = "chainbra"
 	item_state = "chainbra"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDEBOOB
 
@@ -271,7 +257,6 @@
 	item_state = "chainkini"
 	color = "#9EA48E"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDEBOOB|HIDECROTCH
 
@@ -293,7 +278,6 @@
 	icon_state = "scalekini"
 	item_state = "scalekini"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDECROTCH|HIDEBOOB
 
@@ -314,7 +298,6 @@
 	icon_state = "halfplatekini"
 	item_state = "halfplatekini"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDECROTCH|HIDEBOOB
 
@@ -335,7 +318,6 @@
 	icon_state = "gambesonkini"
 	item_state = "gambesonkini"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDECROTCH|HIDEBOOB
 
@@ -348,7 +330,6 @@
 	icon_state = "gambesonbra"
 	item_state = "gambesonbra"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDECROTCH|HIDEBOOB
 
@@ -361,7 +342,6 @@
 	icon_state = "gambesonlkini"
 	item_state = "gambesonlkini"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDECROTCH|HIDEBOOB
 
@@ -382,7 +362,6 @@
 	icon_state = "gambesonpkini"
 	item_state = "gambesonpkini"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDECROTCH|HIDEBOOB
 
@@ -395,7 +374,6 @@
 	icon_state = "gambesonpbra"
 	item_state = "gambesonpbra"
 	allowed_sex = list(FEMALE)
-	misc_flags = CRAFTING_TEST_EXCLUDE
 	allow_erp_equipped = TRUE
 	flags_inv = HIDECROTCH|HIDEBOOB
 
@@ -825,14 +803,40 @@
 	requirements = list(/obj/item/clothing/armor/plate/bikini = 1)
 	attacked_atom = /obj/item/clothing/armor/plate/bikini
 
-/datum/repeatable_crafting_recipe/conversion/halfplateconvone
+/datum/repeatable_crafting_recipe/conversion/fullplateconvone
 	name = "fullplate armor bikini"
 	output = /obj/item/clothing/armor/plate/full/bikini
 	requirements = list(/obj/item/clothing/armor/plate/full = 1)
 	attacked_atom = /obj/item/clothing/armor/plate/full
 
-/datum/repeatable_crafting_recipe/conversion/halfplateconvtwo
+/datum/repeatable_crafting_recipe/conversion/fullplateconvtwo
 	name = "fullplate bra"
 	output = /obj/item/clothing/armor/plate/full/bikini/bra
 	requirements = list(/obj/item/clothing/armor/plate/full/bikini = 1)
 	attacked_atom = /obj/item/clothing/armor/plate/full/bikini
+
+/datum/anvil_recipe/armor/iron/ironplatebikini
+	name = "Iron Half-Plate Bikini (+1 Iron, +1 Cured Leather)"
+	recipe_name = "an iron half-plate bikini"
+	additional_items = list(/obj/item/ingot/iron, /obj/item/natural/hide/cured)
+	created_item = /obj/item/clothing/armor/plate/iron/bikini
+	craftdiff = 2
+
+/datum/anvil_recipe/armor/iron/ironplatebra
+	name = "Iron Half-Plate Bra (+1 Iron, +1 Cured Leather)"
+	recipe_name = "an iron half-plate bra"
+	additional_items = list(/obj/item/ingot/iron, /obj/item/natural/hide/cured)
+	created_item = /obj/item/clothing/armor/plate/iron/bikini/bra
+	craftdiff = 2
+
+/datum/repeatable_crafting_recipe/conversion/ironhalfplateconvone
+	name = "iron halfplate armor bikini"
+	output = /obj/item/clothing/armor/plate/iron/bikini
+	requirements = list(/obj/item/clothing/armor/plate/iron = 1)
+	attacked_atom = /obj/item/clothing/armor/plate/iron
+
+/datum/repeatable_crafting_recipe/conversion/ironhalfplateconvtwo
+	name = "iron halfplate bra"
+	output = /obj/item/clothing/armor/plate/iron/bikini/bra
+	requirements = list(/obj/item/clothing/armor/plate/iron/bikini = 1)
+	attacked_atom = /obj/item/clothing/armor/plate/iron/bikini

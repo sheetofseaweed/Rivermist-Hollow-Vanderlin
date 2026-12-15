@@ -5,11 +5,10 @@
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/donor_clothes.dmi'
 	sleeved = null
 	icon_state = "shadedhat"
+	art_raised_first = TRUE
 	item_state = "shadedhat"
 	color = null
-	body_parts_covered = HEAD|HAIR
 	block2add = null
-	flags_inv = HIDEHAIR
 	ported_clothing = TRUE
 	hint_decorate = TRUE
 	misc_flags = CRAFTING_TEST_EXCLUDE
@@ -63,6 +62,7 @@
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/head.dmi'
 	sleeved = null
 	icon_state = "abyssorhood"
+	art_raised_first = TRUE
 	item_state = "abyssorhood"
 	color = null
 	body_parts_covered = NECK
@@ -83,6 +83,7 @@
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/head.dmi'
 	sleeved = null
 	icon_state = "hijab"
+	art_raised_first = TRUE
 	item_state = "hijab"
 	max_integrity = ARMOR_INT_HELMET_LEATHER
 	armor_type = /datum/armor/ported/leather
@@ -99,6 +100,7 @@
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/head.dmi'
 	sleeved = null
 	icon_state = "monkhood"
+	art_raised_first = TRUE
 	item_state = "monkhood"
 	max_integrity = ARMOR_INT_HELMET_LEATHER
 	armor_type = /datum/armor/ported/leather
@@ -115,13 +117,13 @@
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/head.dmi'
 	sleeved = null
 	icon_state = "psydonhood"
+	art_raised_first = TRUE
 	item_state = "psydonhood"
 	color = null
 	blocksound = SOFTHIT
 	break_sound = 'sound/foley/cloth_rip.ogg'
 	drop_sound = 'sound/foley/dropsound/cloth_drop.ogg'
-	body_parts_covered = NECK | HEAD | HAIR
-	flags_inv = HIDEEARS|HIDEFACE|HIDEHAIR|HIDEFACIALHAIR
+	body_parts_covered = NECK
 	slot_flags = ITEM_SLOT_HEAD|ITEM_SLOT_MASK
 	armor_type = /datum/armor/ported/leather
 	dynamic_hair_suffix = ""
@@ -141,11 +143,11 @@
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/head.dmi'
 	sleeved = null
 	icon_state = "ravoxhood"
+	art_raised_first = TRUE
 	item_state = "ravoxhood"
 	color = null
 	body_parts_covered = NECK
 	slot_flags = ITEM_SLOT_HEAD|ITEM_SLOT_MASK
-	flags_inv = HIDEEARS|HIDEHAIR|HIDEFACIALHAIR
 	block2add = null
 	dynamic_hair_suffix = ""
 	edelay_type = 1
@@ -182,11 +184,11 @@
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/head.dmi'
 	sleeved = null
 	icon_state = "monkhood"
+	art_raised_first = TRUE
 	item_state = "monkhood"
 	color = "#999999"
 	body_parts_covered = NECK
 	slot_flags = ITEM_SLOT_HEAD|ITEM_SLOT_MASK
-	flags_inv = HIDEEARS|HIDEHAIR|HIDEFACIALHAIR
 	block2add = null
 	dynamic_hair_suffix = ""
 	edelay_type = 1
@@ -280,6 +282,7 @@
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/special/onmob/abyssor.dmi'
 	sleeved = null
 	icon_state = "silverhood"
+	art_raised_first = TRUE
 	item_state = "silverhood"
 	color = null
 	body_parts_covered = NECK

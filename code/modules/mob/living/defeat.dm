@@ -1018,7 +1018,19 @@ GLOBAL_LIST_EMPTY(kidnap_escape_markers)
 	else
 		ADD_TRAIT(owner, TRAIT_DEFEAT_REFUSE_ADVANCES, KIDNAP_TRAIT)
 		to_chat(owner, span_notice("You steel yourself and rebuff the lair - its denizens will leave you be."))
+		var/mob/living/living_owner = owner
+		living_owner.end_npc_horny_scenes()
 	update_state()
+
+/// Stops every act a clientless partner runs on src, so a rebuff takes hold at once.
+/mob/living/proc/end_npc_horny_scenes()
+	if(!sex_scene)
+		return
+	for(var/datum/sex_action/action as anything in sex_scene.get_actions_involving(src))
+		var/mob/living/partner = action.action_user == src ? action.action_target : action.action_user
+		if(!istype(partner) || partner.client || !partner.ai_controller)
+			continue
+		sex_scene.stop_action(action)
 
 /// The button reads as the current state, so a captive can see whether the lair ignores them.
 /datum/action/innate/defeat_refuse_advances/proc/update_state()
@@ -1044,6 +1056,68 @@ GLOBAL_LIST_EMPTY(kidnap_escape_markers)
 	var/mob/living/victim = owner
 	var/datum/component/kidnap_captivity/captivity = victim.GetComponent(/datum/component/kidnap_captivity)
 	captivity?.offer_release_choice()
+
+// --- Giving in to horny mobs before a defeat ---
+
+/// TRUE while this mob has given in to its hunters on the spot: no horny defeat, no kidnap.
+/mob/living/proc/is_given_in_to_horny()
+	var/datum/status_effect/horny_hunted/hunted = has_status_effect(/datum/status_effect/horny_hunted)
+	return hunted?.given_in
+
+/// TRUE when this mob gave in on the spot and the hunter already had its turn.
+/mob/living/proc/horny_give_in_refuses(mob/living/hunter)
+	var/datum/status_effect/horny_hunted/hunted = has_status_effect(/datum/status_effect/horny_hunted)
+	return hunted?.given_in && hunted.had_turn(hunter)
+
+/// A horny mob started or moved on its hunt for this mob; a null phase ends that hunt.
+/mob/living/proc/note_horny_hunt(mob/living/hunter, new_phase)
+	var/datum/status_effect/horny_hunted/hunted = has_status_effect(/datum/status_effect/horny_hunted)
+	if(isnull(new_phase))
+		hunted?.hunt_ended(hunter)
+		return
+	if(!hunted)
+		hunted = apply_status_effect(/datum/status_effect/horny_hunted)
+	hunted?.add_hunter(hunter)
+
+/// TRUE when this hunter carries a spent victim off: it has a lair or builds frames, and the kidnap subtree.
+/mob/living/proc/can_take_given_in_victim()
+	if(!ai_controller || stat != CONSCIOUS)
+		return FALSE
+	if(!kidnap_has_lair() && !kidnap_can_build_frames())
+		return FALSE
+	return !!(locate(/datum/ai_planning_subtree/kidnap_defeated_prey) in ai_controller.planning_subtrees)
+
+/// The captivity profile whose surrender line fits this hunter: its lair, a roadside frame, or the default.
+/mob/living/proc/get_surrender_profile_type()
+	if(kidnap_has_lair())
+		return get_kidnap_profile_type()
+	if(kidnap_builds_frames)
+		return /datum/defeat_captivity_profile/roadside
+	return /datum/defeat_captivity_profile
+
+/// The surrender line kept on a captivity profile type.
+/proc/get_defeat_surrender_line(profile_type)
+	if(!ispath(profile_type, /datum/defeat_captivity_profile))
+		profile_type = /datum/defeat_captivity_profile
+	var/datum/defeat_captivity_profile/profile = profile_type
+	return initial(profile.surrender_line)
+
+/// Shows a surrender line to this mob and to everyone who can see it.
+/mob/living/proc/show_surrender_line(line)
+	if(!line)
+		return FALSE
+	visible_message(span_warning(line), span_warning(line))
+	return TRUE
+
+/// Falls as if spent, so the hunter's pack carries this mob off to its lair or a frame.
+/mob/living/proc/give_in_to_be_taken(mob/living/hunter)
+	if(QDELETED(hunter) || !horny_defeat_is_eligible())
+		return FALSE
+	if(!enter_defeat(DEFEAT_REASON_HORNY, DEFEAT_SEVERITY_NORMAL, hunter))
+		return FALSE
+	to_chat(src, span_userdanger("You stop fighting and let your body give out."))
+	show_surrender_line(get_defeat_surrender_line(hunter.get_surrender_profile_type()))
+	return TRUE
 
 // --- Captor side: faction mobs dragging defeated prey to their lair ---
 
@@ -1085,9 +1159,15 @@ GLOBAL_LIST_EMPTY(kidnap_escape_markers)
 /// Everything that makes a victim claimable EXCEPT proximity/outnumbering, so the AI can spot
 /// a candidate across the room and path toward it. can_kidnap_defeated_prey adds the here-and-now gates.
 /mob/living/proc/is_kidnap_candidate(mob/living/victim, allow_own_reservation = FALSE)
-	if(!kidnap_lair_tag && !kidnap_captivity_profile)
+	if(stat != CONSCIOUS)
 		return FALSE
-	if(world.time < kidnap_retry_after)
+	// Frame builders still bind prey on the spot while the lair is out of reach.
+	var/can_build = kidnap_can_build_frames()
+	if(!can_build && !kidnap_has_lair())
+		return FALSE
+	if(world.time < kidnap_retry_after && !can_build)
+		return FALSE
+	if(world.time < kidnap_lift_after)
 		return FALSE
 	if(!istype(victim) || victim == src)
 		return FALSE
@@ -1097,6 +1177,9 @@ GLOBAL_LIST_EMPTY(kidnap_escape_markers)
 	if(reserving_captor && (!allow_own_reservation || reserving_captor != src))
 		return FALSE
 	if(victim.GetComponent(/datum/component/kidnap_captivity) || victim.GetComponent(/datum/component/npc_in_distress))
+		return FALSE
+	// Someone who gave in on the spot is used there, never carried off.
+	if(victim.is_given_in_to_horny())
 		return FALSE
 	return is_defeated_kidnap_prey(victim) || is_restrained_kidnap_prey(victim)
 
@@ -1236,7 +1319,7 @@ GLOBAL_LIST_EMPTY(kidnap_escape_markers)
 	var/profile_spec = kidnap_captivity_profile || get_defeat_captivity_profile_for_lair(kidnap_lair_tag)
 	return victim.kidnap_to_pocket(profile_spec, src, faction, kidnap_lair_tag)
 
-/// Hauls a defeated victim off to this mob's lair after a short, visible, interruptible struggle.
+/// Stationary haul to the lair after a short struggle. Tentacles, lair denizens and dungeon natives use it.
 /mob/living/proc/try_kidnap_defeated_prey(mob/living/victim)
 	if(!can_kidnap_defeated_prey(victim))
 		return FALSE
@@ -1269,6 +1352,11 @@ GLOBAL_LIST_EMPTY(kidnap_escape_markers)
 	)
 	if(QDELETED(victim))
 		return FALSE
+	// A captor killed mid-haul simply lets go; no interrupted line from its corpse.
+	if(QDELETED(src) || stat == DEAD)
+		victim.clear_kidnap_reservation(src)
+		to_chat(victim, span_notice("The attempt to drag me away is broken!"))
+		return FALSE
 	if(!haul_completed || !can_continue_kidnap(victim, started_at))
 		victim.clear_kidnap_reservation(src)
 		visible_message(
@@ -1293,15 +1381,21 @@ GLOBAL_LIST_EMPTY(kidnap_escape_markers)
 	return TRUE
 
 // --- AI wiring ---------------------------------------------------------------------------------
-// Simple hostile mobs claim prey straight from AttackingTarget (hostile.dm). Carbon NPCs (goblins,
-// bandits) attack through the human_npc committed-swing flow instead, which never calls that hook -
-// so they need this planning subtree to notice a horny-defeated victim and go haul it off.
+// Captor subtree: take prey, carry it off, walk away from bound prey. Steps live in defeat_captors.dm.
 
 /datum/ai_planning_subtree/kidnap_defeated_prey
 
 /datum/ai_planning_subtree/kidnap_defeated_prey/SelectBehaviors(datum/ai_controller/controller, delta_time)
 	var/mob/living/living_pawn = controller.pawn
-	if(!istype(living_pawn) || (!living_pawn.kidnap_lair_tag && !living_pawn.kidnap_captivity_profile))
+	if(!istype(living_pawn))
+		return
+	if(living_pawn.kidnap_carry)
+		controller.queue_behavior(/datum/ai_behavior/kidnap_carry_away)
+		return SUBTREE_RETURN_FINISH_PLANNING
+	if(world.time < controller.blackboard[BB_KIDNAP_WALK_OFF_UNTIL])
+		controller.queue_behavior(/datum/ai_behavior/kidnap_walk_off, BB_KIDNAP_WALK_OFF_FROM)
+		return SUBTREE_RETURN_FINISH_PLANNING
+	if(!living_pawn.kidnap_has_lair() && !living_pawn.kidnap_can_build_frames())
 		return
 	var/mob/living/target = controller.blackboard[BB_KIDNAP_TARGET]
 	if(target && (QDELETED(target) || !living_pawn.is_kidnap_candidate(target)))
@@ -1313,6 +1407,7 @@ GLOBAL_LIST_EMPTY(kidnap_escape_markers)
 				continue
 			target = candidate
 			controller.set_blackboard_key(BB_KIDNAP_TARGET, candidate)
+			controller.set_blackboard_key(BB_KIDNAP_PLAN, living_pawn.choose_kidnap_plan(candidate))
 			break
 	if(!target)
 		return
@@ -1341,12 +1436,14 @@ GLOBAL_LIST_EMPTY(kidnap_escape_markers)
 		return
 	set_movement_target(controller, victim)
 	if(pawn.Adjacent(victim))
-		var/succeeded = pawn.try_kidnap_defeated_prey(victim)
+		var/plan = controller.blackboard[BB_KIDNAP_PLAN] || KIDNAP_PLAN_LAIR
+		var/succeeded = pawn.start_kidnap_of(victim, plan)
 		finish_action(controller, succeeded, target_key)
 
 /datum/ai_behavior/kidnap_defeated_prey/finish_action(datum/ai_controller/controller, succeeded, target_key)
 	. = ..()
 	controller.clear_blackboard_key(target_key)
+	controller.clear_blackboard_key(BB_KIDNAP_PLAN)
 
 // Faction mobs that drag defeated prey to their lairs. Mappers place entrance + escape markers
 // tagged with the matching lair_tag ("greenskin_lair" for orcs/goblins, "wolfden_lair" for canines).
@@ -1580,10 +1677,21 @@ GLOBAL_LIST_INIT(npc_distress_thanks, list(
 	npc_in_distress_drop_carried()
 	if(captor_faction)
 		set_faction(captor_faction) // share the captors' faction so they won't attack the new captive
+	reveal_as_captive()
 	visible_message(span_warning("[src]'s eyes go vacant - just another wretch lost to the dark."))
 	var/mob/dead/observer/ghost = ghostize(FALSE)
 	AddComponent(/datum/component/npc_in_distress, decays)
 	return ghost
+
+/// A captive walks and is drawn in full at once, whatever sneaking left on them.
+/mob/living/proc/reveal_as_captive()
+	if(m_intent == MOVE_INTENT_SNEAK)
+		toggle_rogmove_intent(MOVE_INTENT_WALK, TRUE)
+	if(rogue_sneaking)
+		rogue_sneaking = FALSE
+		SEND_SIGNAL(src, COMSIG_MOB_BREAK_SNEAK)
+	if(alpha != initial(alpha))
+		animate(src, alpha = initial(alpha), time = 1)
 
 /// Drops held items and carried containers (back/belt/pouch); leaves worn clothing on.
 /mob/living/carbon/human/proc/npc_in_distress_drop_carried()
