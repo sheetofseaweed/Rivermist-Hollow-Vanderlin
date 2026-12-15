@@ -19,8 +19,8 @@
 	name = "Wild Shape: Raccoon"
 	feature_id = FEATURE_WILD_SHAPE
 
-/datum/action/cooldown/spell/undirected/shapeshift/saiga/wild
-	name = "Wild Shape: Saiga"
+/datum/action/cooldown/spell/undirected/shapeshift/horse/wild
+	name = "Wild Shape: Horse"
 	feature_id = FEATURE_WILD_SHAPE
 
 /datum/action/cooldown/spell/undirected/shapeshift/smallrat/wild

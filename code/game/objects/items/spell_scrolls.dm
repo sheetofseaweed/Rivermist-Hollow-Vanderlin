@@ -273,11 +273,24 @@
 			spell.HideFrom(hud.mymob)
 	if(caster)
 		spell.HideFrom(caster)
+	crumble_away(caster)
+
+/// The released scroll turns to ash and leaves the hand; its copy lingers in nullspace.
+/obj/item/spell_scroll/proc/crumble_away(mob/living/caster)
+	if(caster)
 		to_chat(caster, span_notice("[src] crumbles to ash as the spell leaves it."))
 	if(ismob(loc))
 		var/mob/holder = loc
 		holder.temporarilyRemoveItemFromInventory(src, force = TRUE)
 	moveToNullspace()
+
+/// The released spell stopped working, so the spent scroll is deleted.
+/obj/item/spell_scroll/proc/finish_release()
+	qdel(src)
+
+/// Whether reader still holds the scroll as a read needs.
+/obj/item/spell_scroll/proc/is_read_by(mob/living/reader)
+	return loc == reader
 
 /obj/item/spell_scroll/proc/on_spell_deleted(datum/source)
 	SIGNAL_HANDLER
@@ -287,7 +300,7 @@
 	committed = FALSE
 	unregister_reader()
 	if(spent && !QDELETED(src))
-		QDEL_IN(src, 0)
+		addtimer(CALLBACK(src, PROC_REF(finish_release)), 0)
 
 /obj/item/spell_scroll/proc/on_reader_death(mob/living/source, gibbed)
 	SIGNAL_HANDLER
@@ -306,7 +319,7 @@
 	var/datum/action/cooldown/spell/spell = reading_spell
 	if(spent)
 		if(!spell_still_working(spell))
-			qdel(src)
+			finish_release()
 			return
 	else if(QDELETED(spell))
 		return
@@ -315,7 +328,7 @@
 			release(spell)
 	else
 		var/mob/living/reader = spell.owner
-		if(QDELETED(reader) || reader.stat == DEAD || loc != reader)
+		if(QDELETED(reader) || reader.stat == DEAD || !is_read_by(reader))
 			end_reading(span_notice("The runes on [src] settle; the spell fades unspoken."))
 			return
 		if(spell.click_to_activate && reader.click_intercept != spell && !spell.currently_charging)
@@ -352,6 +365,9 @@
 // Scribing
 
 /obj/item/spell_scroll/interact_with_atom(atom/interacting_with, mob/living/user, list/modifiers)
+	if(istype(interacting_with, /obj/item/spellbook/shadows))
+		var/obj/item/spellbook/shadows/tome = interacting_with
+		return tome.copy_scroll(src, user) ? ITEM_INTERACT_SUCCESS : ITEM_INTERACT_BLOCKING
 	if(!istype(interacting_with, /obj/item/spellbook))
 		return NONE
 	return scribe_into(interacting_with, user) ? ITEM_INTERACT_SUCCESS : ITEM_INTERACT_BLOCKING

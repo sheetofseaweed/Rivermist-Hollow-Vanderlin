@@ -28,6 +28,7 @@
 
 	job_subclasses = list(
 		/datum/job/advclass/combat/adventurer_warlock/the_fiend,
+		/datum/job/advclass/combat/adventurer_warlock/the_great_old_one,
 		/datum/job/advclass/combat/adventurer_warlock/the_hexblade,
 	)
 

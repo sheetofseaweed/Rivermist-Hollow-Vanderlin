@@ -90,6 +90,15 @@
 #define CONCENTRATION_WOUNDED "wounded"
 #define CONCENTRATION_DEATH "death"
 #define CONCENTRATION_DISMISSED "dismissed"
+/// Concentration broken by a psychic spell that shook the mind.
+#define CONCENTRATION_SHAKEN "shaken"
+
+/// A wound tests held charges and concentration.
+#define CHARGE_BREAK_WOUND "wound"
+/// A hard blow to the head tests held charges only.
+#define CHARGE_BREAK_HEAD_BLOW "head_blow"
+/// A psychic spell that shook the mind tests held charges and concentration.
+#define CHARGE_BREAK_MIND_SHAKEN "mind_shaken"
 
 // Class feature ids stored on /datum/spell_slots.
 #define FEATURE_ARCANE_RECOVERY "arcane_recovery"

@@ -639,13 +639,30 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 	var/mob/living/body = get_body()
 	if(!body)
 		return
-	check_charges(body)
+	check_charges(body, CHARGE_BREAK_WOUND)
+	check_concentration(body, CHARGE_BREAK_WOUND)
+
+/// A psychic spell shook the mind: charges and concentration are tested as a wound tests them.
+/datum/spell_slots/proc/on_mind_shaken()
+	var/mob/living/body = get_body()
+	if(!body)
+		return
+	check_charges(body, CHARGE_BREAK_MIND_SHAKEN)
+	check_concentration(body, CHARGE_BREAK_MIND_SHAKEN)
+
+/// Concentration holds through a wound or a shaken mind only on a constitution roll.
+/datum/spell_slots/proc/check_concentration(mob/living/body, cause = CHARGE_BREAK_WOUND)
 	var/datum/action/cooldown/spell/current = get_concentration()
 	if(!current)
 		return
+	var/shaken = cause == CHARGE_BREAK_MIND_SHAKEN
 	var/result = body.diceroll(body.get_stat(STAT_CONSTITUTION), context = DICE_CONTEXT_MENTAL)
 	if(result == DICE_SUCCESS || result == DICE_CRIT_SUCCESS)
-		to_chat(body, span_notice("I hold my concentration on [current.name] through the pain."))
+		to_chat(body, span_notice("I hold my concentration on [current.name] through the [shaken ? "scream" : "pain"]."))
+		return
+	if(shaken)
+		to_chat(body, span_warning("The scream in my skull breaks my concentration on [current.name]!"))
+		break_concentration(CONCENTRATION_SHAKEN)
 		return
 	to_chat(body, span_warning("The wound breaks my concentration on [current.name]!"))
 	break_concentration(CONCENTRATION_WOUNDED)
@@ -657,10 +674,10 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 		return
 	var/mob/living/body = get_body()
 	if(body)
-		check_charges(body, head_blow = TRUE)
+		check_charges(body, CHARGE_BREAK_HEAD_BLOW)
 
 /// Each charge that would spend a numbered slot holds only on a constitution roll, at most once a tick.
-/datum/spell_slots/proc/check_charges(mob/living/body, head_blow = FALSE)
+/datum/spell_slots/proc/check_charges(mob/living/body, cause = CHARGE_BREAK_WOUND)
 	if(last_charge_check == world.time)
 		return
 	for(var/datum/action/cooldown/spell/spell in body.actions)
@@ -669,9 +686,9 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 		last_charge_check = world.time
 		var/result = body.diceroll(spell.get_charge_hold_requirement(), context = DICE_CONTEXT_MENTAL)
 		if(result == DICE_SUCCESS || result == DICE_CRIT_SUCCESS)
-			to_chat(body, span_notice("I hold my casting of [spell.name] through the pain."))
+			to_chat(body, span_notice("I hold my casting of [spell.name] through the [cause == CHARGE_BREAK_MIND_SHAKEN ? "scream" : "pain"]."))
 			continue
-		spell.break_charge(head_blow)
+		spell.break_charge(cause)
 
 /datum/spell_slots/proc/on_death(datum/source)
 	SIGNAL_HANDLER

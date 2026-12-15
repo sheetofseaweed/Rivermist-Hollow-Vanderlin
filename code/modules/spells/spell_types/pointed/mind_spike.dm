@@ -59,6 +59,7 @@
 			continue
 		brain.applyOrganDamage((brain.maxHealth / divisor))
 		to_chat(L, "<span class='userdanger'>Psychic energy is driven into my skull!!</span>")
+		shake_struck_mind(L)
 
 /obj/effect/temp_visual/mind_spike
 	icon = 'icons/effects/effects.dmi'

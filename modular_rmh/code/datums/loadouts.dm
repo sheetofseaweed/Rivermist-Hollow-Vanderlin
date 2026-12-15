@@ -73,3 +73,8 @@
 	name = "Studded Mail Leather Bra"
 	item_path = /obj/item/clothing/armor/leather/studded/mail/bikini/bra
 	point_cost = 3
+
+/datum/loadout_item/knifebelt
+	name = "Black Knie Belt"
+	item_path = /obj/item/storage/belt/leather/knifebelt/black
+	point_cost = 1

@@ -55,7 +55,7 @@
 		return min(multiplier, SPELL_CHARGE_PACT_CAP)
 	return multiplier
 
-/// TRUE while a charge is set to spend a numbered slot, so a wound or a head blow may break it.
+/// TRUE while a charge is set to spend a numbered slot, so a wound, head blow or shaken mind may break it.
 /datum/action/cooldown/spell/proc/charge_risks_slot()
 	if(!currently_charging || !uses_spell_slots() || is_charge_free())
 		return FALSE
@@ -67,18 +67,37 @@
 	var/mob/living/caster = owner
 	return caster.get_stat(STAT_CONSTITUTION) - max(get_cast_level() - SPELL_SLOT_MIN, 0)
 
-/// A wound or head blow broke the charge: no slot or cooldown is spent, the short recovery follows.
-/datum/action/cooldown/spell/proc/break_charge(head_blow = FALSE)
+/// A wound, head blow or shaken mind broke the charge: no slot or cooldown is spent, the short recovery follows.
+/datum/action/cooldown/spell/proc/break_charge(cause = CHARGE_BREAK_WOUND)
 	var/mob/living/caster = owner
 	cancel_casting()
 	if(caster.click_intercept == src)
 		unset_click_ability(caster, refund_cooldown = FALSE)
 	if(uses_shared_recovery())
 		caster.extend_spell_recovery(SPELL_RECOVERY_MINOR)
+	var/self_message = "The wound breaks my casting of [name]!"
+	if(cause == CHARGE_BREAK_HEAD_BLOW)
+		self_message = "The blow to my head breaks my casting of [name]!"
+	else if(cause == CHARGE_BREAK_MIND_SHAKEN)
+		self_message = "The scream in my skull breaks my casting of [name]!"
 	caster.visible_message(
 		span_warning("[caster] flinches, and the spell in [caster.p_their()] hands falls apart!"),
-		span_userdanger("[head_blow ? "The blow to my head" : "The wound"] breaks my casting of [name]!"),
+		span_userdanger(self_message),
 	)
+
+/// A caster with the mind-shaking gift shakes the mind its psychic spell just struck.
+/datum/action/cooldown/spell/proc/shake_struck_mind(mob/living/target)
+	if(!owner || !HAS_TRAIT(owner, TRAIT_MIND_SHAKER) || QDELETED(target) || target == owner)
+		return FALSE
+	return target.shake_mind()
+
+/// A psychic blow shook this mind: its slot charges and concentration are tested as a wound tests them.
+/mob/living/proc/shake_mind()
+	var/datum/spell_slots/slots = mind?.spell_slots
+	if(!slots)
+		return FALSE
+	slots.on_mind_shaken()
+	return TRUE
 
 /// Starts the shared recovery after a cast: shorter after a cantrip or a Minor form.
 /datum/action/cooldown/spell/proc/start_shared_recovery()

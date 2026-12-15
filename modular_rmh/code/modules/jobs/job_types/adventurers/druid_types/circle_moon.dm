@@ -45,7 +45,7 @@
 		/datum/action/cooldown/spell/undirected/shapeshift/fox/wild,
 		/datum/action/cooldown/spell/undirected/shapeshift/mole/wild,
 		/datum/action/cooldown/spell/undirected/shapeshift/raccoon/wild,
-		/datum/action/cooldown/spell/undirected/shapeshift/saiga/wild,
+		/datum/action/cooldown/spell/undirected/shapeshift/horse/wild,
 		/datum/action/cooldown/spell/undirected/shapeshift/smallrat/wild,
 		/datum/action/cooldown/spell/undirected/shapeshift/spider/wild,
 		/datum/action/cooldown/spell/undirected/shapeshift/wolf/wild,
