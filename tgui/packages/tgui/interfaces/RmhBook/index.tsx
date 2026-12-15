@@ -12,8 +12,9 @@ import { resolveAsset } from '../../assets';
 import { useBackend } from '../../backend';
 import { Window } from '../../layouts';
 import { RmhLocaleProvider, useRmhText } from '../RmhScribeStand/locale';
-import { BookPage, PAGE_SIZES, pageKind } from './BookPage';
+import { BookPage, loadPageFaces, PAGE_SIZES, pageKind } from './BookPage';
 import { paginate } from './paginate';
+import { sanitizePage } from './sanitizePage';
 import { SPREAD_IMAGE, SPREAD_PAGES, SPREAD_SPRITE, spreadPx } from './spread';
 
 type Page = {
@@ -120,27 +121,62 @@ type Leaf =
   | { title: true }
   | { title?: false; number: number; html: string; writable: boolean };
 
-/** The pages of a long text, laid out once its font has loaded. */
+/** Pause after the last face load before the text is laid out again. */
+const RELAYOUT_DELAY = 150;
+
+/** The pages of a long text, laid out once the page faces have loaded, and
+ * again if a face arrives later and the layout changes. */
 function useLegacyPages(html: string | null): string[] | null {
   const [pages, setPages] = useState<string[] | null>(null);
+  const clean = useMemo(
+    () => (html === null ? null : sanitizePage(html)),
+    [html],
+  );
   useEffect(() => {
-    if (html === null) {
+    if (clean === null) {
       setPages(null);
       return;
     }
     let alive = true;
-    setPages(null);
-    const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
-    const ready = fonts ? fonts.ready : Promise.resolve();
-    ready.then(() => {
-      if (alive) {
-        setPages(paginate(html));
+    let laidOut: string[] | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const layOut = () => {
+      timer = null;
+      if (!alive) {
+        return;
       }
-    });
+      const next = paginate(clean);
+      if (
+        laidOut &&
+        laidOut.length === next.length &&
+        laidOut.every((page, index) => page === next[index])
+      ) {
+        return;
+      }
+      laidOut = next;
+      setPages(next);
+    };
+    const later = () => {
+      if (laidOut === null) {
+        return; // The first layout waits for loadPageFaces.
+      }
+      if (timer !== null) {
+        clearTimeout(timer);
+      }
+      timer = setTimeout(layOut, RELAYOUT_DELAY);
+    };
+    setPages(null);
+    loadPageFaces().then(layOut);
+    const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+    fonts?.addEventListener?.('loadingdone', later);
     return () => {
       alive = false;
+      if (timer !== null) {
+        clearTimeout(timer);
+      }
+      fonts?.removeEventListener?.('loadingdone', later);
     };
-  }, [html]);
+  }, [clean]);
   return pages;
 }
 

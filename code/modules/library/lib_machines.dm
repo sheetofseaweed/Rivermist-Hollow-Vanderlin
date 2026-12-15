@@ -150,17 +150,8 @@
 	// Printing is done
 	record_round_statistic(STATS_BOOKS_PRINTED)
 	printing = FALSE
-	src.icon_state = "Ppress_Done"
+	src.icon_state = output_item ? "Ppress_Done" : (has_paper ? "Ppress_Prepared" : "Ppress_Clean") //RMH EDITED - nothing to retrieve when an entry is gone
 	cooldown = world.time + PRINTER_COOLDOWN
-
-/obj/machinery/printingpress/proc/upload_manuscript(mob/user, obj/item/manuscript/M)
-	SSlibrarian.playerbook2file(M.compiled_pages, M.name, M.author, M.ckey, M.select_icon, M.category)
-	SSlibrarian.update_books()
-
-/obj/machinery/printingpress/proc/upload_book(mob/user, obj/item/book/playerbook/B)
-	var/result = SSlibrarian.playerbook2file(B.plaintext, B.player_book_title, B.player_book_author, B.player_book_author_ckey, B.player_book_icon, B.category)
-	to_chat(user, span_info(result))
-	SSlibrarian.update_books()
 
 /obj/machinery/printingpress/proc/upload_painting(mob/user, obj/item/canvas/M)
 	var/result = M.upload_painting(user)
@@ -265,19 +256,15 @@
 /obj/machinery/printingpress/proc/choose_search_parameters(mob/user)
 	var/search_title = input(user, "Enter the title (optional):") as text|null
 	var/search_author = input(user, "Enter the author (optional):") as text|null
-	//RMH EDITED START - the categories manuscripts are signed with, and books or scrolls
+	//RMH EDITED START - the categories manuscripts are signed with
 	var/list/search_categories = list("Any") + GLOB.rmh_book_categories - "Apocrypha & Grimoires"
 	var/search_category = input(user, "Select a category (optional):") in search_categories
-	var/search_kind = input(user, "Books or scrolls?") in list("Books", "Scrolls")
-	// Pass the selected parameters to search_manuscripts
-	search_manuscripts(user, search_title, search_author, search_category, search_kind == "Scrolls" ? "scroll" : "book")
 	//RMH EDITED END
+	// Pass the selected parameters to search_manuscripts
+	search_manuscripts(user, search_title, search_author, search_category)
 
-/obj/machinery/printingpress/proc/search_manuscripts(mob/user, search_title, search_author, search_category, search_kind = "book") //RMH EDITED - search_kind
+/obj/machinery/printingpress/proc/search_manuscripts(mob/user, search_title, search_author, search_category)
 	var/list/matching_books = SSlibrarian.get_books(search_title, search_author, search_category)
-	for(var/list/book as anything in matching_books.Copy()) //RMH EDITED - books or scrolls
-		if(rmh_entry_kind(book) != search_kind)
-			matching_books -= list(book)
 	var/list/available_books = SSlibrarian.pull_player_book_titles()
 
 	var/list/book_data_to_filename = list()
@@ -287,15 +274,15 @@
 			book_data_to_filename[json_encode(book_data)] = filename
 
 	var/dat = "<h3>Manuscript Search Results:</h3><br>"
-	dat += "<table><tr><th>Title</th><th>Author</th><th>Category</th><th>Print</th></tr>"
+	dat += "<table><tr><th>Title</th><th>Author</th><th>Category</th><th>Kind</th><th>Print</th></tr>" //RMH EDITED - books and scrolls in one list
 
 	for(var/list/book in matching_books)
 		var/filename = book_data_to_filename[json_encode(book)]
 		if(filename)
-			dat += "<tr><td>[book["book_title"]]</td><td>[book["author"]]</td><td>[book["category"]]</td><td><a href='byond://?src=[REF(src)];print=1;filename=[url_encode(filename)]'>Print</a></td></tr>"
+			dat += "<tr><td>[html_encode(book["book_title"])]</td><td>[html_encode(book["author"])]</td><td>[html_encode(book["category"])]</td><td>[rmh_entry_kind(book)]</td><td><a href='byond://?src=[REF(src)];print=1;filename=[url_encode(filename)]'>Print</a></td></tr>" //RMH EDITED - kind, encoded text
 
 	if(!length(matching_books))
-		dat += "<tr><td colspan='4'>No results found.</td></tr>"
+		dat += "<tr><td colspan='5'>No results found.</td></tr>" //RMH EDITED
 
 	dat += "</table>"
 	var/datum/browser/popup = new(user, "printing press", "Which book to print?", 460, 500)

@@ -29,9 +29,6 @@
 			break
 		. += istext(page) ? page : ""
 
-/obj/item/book/proc/rmh_open_reader(mob/user)
-	return rmh_open_page_reader(src, user)
-
 /// Page HTML of the book, one per page, or null if it is one long text.
 /obj/item/book/proc/rmh_reader_pages()
 	return null

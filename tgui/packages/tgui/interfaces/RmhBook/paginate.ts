@@ -1,6 +1,7 @@
 // RMH: splits the long text of an older book into book pages. Text is laid
 // out in a hidden page built like BookPage, and every page takes as much as
-// fits: whole blocks first, then words of a block that does not fit.
+// fits: whole blocks first, then words of a block that does not fit. The
+// HTML given here must already be sanitised (sanitizePage.ts).
 import {
   PAGE_FONT_SIZE,
   PAGE_LINE_HEIGHT,
@@ -8,13 +9,26 @@ import {
   PAGE_SIZES,
 } from './BookPage';
 
-/** Upper bound of pages, against runaway layouts. */
+/** Upper bound of pages; the last one holds whatever is left and scrolls. */
 const MAX_PAGES = 400;
+
+/** An element with more text than this is split without first being laid
+ * out whole: far more than a page holds, and laying out a whole long book
+ * for every page is slow. */
+const WHOLE_TRY_CHARS = 3000;
+
+/** Text of one node looked at for one page; the rest waits for later pages. */
+const TEXT_WINDOW = 8000;
+
+/** Class of a list item that goes on from the previous page (RmhBook.scss). */
+const CONTINUED_CLASS = 'rmh-continued';
 
 type Measure = {
   text: HTMLDivElement;
   fits: () => boolean;
   dispose: () => void;
+  /** Words of text that fitted last time: where the next search starts. */
+  hint: number;
 };
 
 /** A hidden sheet page with the reader's classes and sizes. */
@@ -46,7 +60,97 @@ function makeMeasure(): Measure {
       text.scrollHeight <= body.clientHeight - PAGE_SAFETY + 0.5 &&
       text.scrollWidth <= body.clientWidth + 0.5,
     dispose: () => page.remove(),
+    hint: 0,
   };
+}
+
+/** The rest of a text after its first `taken` characters, or null. */
+function textRest(text: string, taken: number): Node | null {
+  const rest = text.slice(taken).replace(/^\s+/, '');
+  return rest ? document.createTextNode(rest) : null;
+}
+
+/**
+ * Puts into `parent` as many words of `node` as fit and returns the rest, or
+ * null if all of it fitted. The search starts near the count that fitted
+ * last time, so each probe lays out about a page of text, not the whole node.
+ */
+function fillText(parent: Node, node: Node, measure: Measure): Node | null {
+  const text = node.textContent || '';
+  let part = text;
+  if (text.length > TEXT_WINDOW) {
+    const cut = text.slice(0, TEXT_WINDOW).search(/\s\S*$/);
+    part = text.slice(0, cut > 0 ? cut : TEXT_WINDOW);
+  }
+  const words = part.split(/(\s+)/);
+  const probe = document.createTextNode('');
+  parent.appendChild(probe);
+  const fitsWords = (count: number) => {
+    probe.textContent = words.slice(0, count).join('');
+    return measure.fits();
+  };
+  // `low` words are known to fit, `high` known not to; high > words.length
+  // means it is not known yet whether all of them fit.
+  let low = 0;
+  let high = words.length + 1;
+  // A short text is tried whole first: it usually fits.
+  const start =
+    text.length <= WHOLE_TRY_CHARS
+      ? words.length
+      : Math.min(Math.max(1, measure.hint), words.length);
+  if (fitsWords(start)) {
+    low = start;
+    for (let step = start; low < words.length; step *= 2) {
+      const next = Math.min(words.length, low + step);
+      if (!fitsWords(next)) {
+        high = next;
+        break;
+      }
+      low = next;
+    }
+  } else {
+    high = start;
+    while (high > 1) {
+      const next = high >> 1;
+      if (fitsWords(next)) {
+        low = next;
+        break;
+      }
+      high = next;
+    }
+  }
+  while (high - low > 1 && high <= words.length) {
+    const middle = (low + high) >> 1;
+    if (fitsWords(middle)) {
+      low = middle;
+    } else {
+      high = middle;
+    }
+  }
+  const head = words.slice(0, low).join('');
+  probe.textContent = head;
+  if (!low) {
+    parent.removeChild(probe);
+  } else {
+    measure.hint = low;
+  }
+  if (low === words.length && part.length === text.length) {
+    return null;
+  }
+  return textRest(text, head.length);
+}
+
+/** The tail of a list split between pages goes on as the same list: a cut
+ * item without its marker, a numbered list counting on. */
+function continueList(head: Node, tail: Node, cut: boolean): void {
+  const first = tail.firstChild;
+  if (cut && first instanceof HTMLLIElement) {
+    first.classList.add(CONTINUED_CLASS);
+  }
+  if (tail instanceof HTMLOListElement && head instanceof HTMLOListElement) {
+    const items = head.querySelectorAll(':scope > li').length;
+    tail.start = (head.start || 1) + items - (cut ? 1 : 0);
+  }
 }
 
 /**
@@ -54,33 +158,15 @@ function makeMeasure(): Measure {
  * if all of it fitted. `parent` is in the measured page.
  */
 function fill(parent: Node, node: Node, measure: Measure): Node | null {
-  parent.appendChild(node);
-  if (measure.fits()) {
-    return null;
-  }
-  parent.removeChild(node);
   if (node.nodeType === Node.TEXT_NODE) {
-    const words = (node.textContent || '').split(/(\s+)/);
-    // The most words that still fit, by halving.
-    let low = 0;
-    let high = words.length;
-    const probe = document.createTextNode('');
-    parent.appendChild(probe);
-    while (low < high) {
-      const middle = Math.ceil((low + high) / 2);
-      probe.textContent = words.slice(0, middle).join('');
-      if (measure.fits()) {
-        low = middle;
-      } else {
-        high = middle - 1;
-      }
+    return fillText(parent, node, measure);
+  }
+  if ((node.textContent || '').length <= WHOLE_TRY_CHARS) {
+    parent.appendChild(node);
+    if (measure.fits()) {
+      return null;
     }
-    probe.textContent = words.slice(0, low).join('');
-    if (!low) {
-      parent.removeChild(probe);
-    }
-    const rest = words.slice(low).join('').replace(/^\s+/, '');
-    return rest ? document.createTextNode(rest) : null;
+    parent.removeChild(node);
   }
   if (node.nodeType !== Node.ELEMENT_NODE || !node.childNodes.length) {
     return node; // An image, a rule or a break: it goes whole to the next page.
@@ -110,20 +196,42 @@ function fill(parent: Node, node: Node, measure: Measure): Node | null {
     parent.removeChild(head);
     return tail;
   }
-  // The rest of a cut list item goes on without a marker of its own, and a
-  // numbered list goes on counting on the next page.
-  const first = tail.firstChild;
-  if (cut && first instanceof HTMLLIElement) {
-    first.style.listStyleType = 'none';
-  }
-  if (tail instanceof HTMLOListElement && head instanceof HTMLOListElement) {
-    const items = head.querySelectorAll(':scope > li').length;
-    tail.start = (head.start || 1) + items - (cut ? 1 : 0);
-  }
+  continueList(head, tail, cut);
   return tail.childNodes.length ? tail : null;
 }
 
-/** Page HTML of a long text, each part fitting one sheet. */
+/**
+ * Puts into `parent` the first piece of `node` that can not be split further
+ * (a word, an image, a rule), with the elements around it, and returns the
+ * rest or null. Used on an empty page that `fill` could not put anything on.
+ */
+function forceFirst(parent: Node, node: Node): Node | null {
+  if (node.nodeType === Node.TEXT_NODE) {
+    const text = node.textContent || '';
+    const word = /^\s*\S+/.exec(text)?.[0] ?? text;
+    parent.appendChild(document.createTextNode(word));
+    return textRest(text, word.length);
+  }
+  if (node.nodeType !== Node.ELEMENT_NODE || !node.firstChild) {
+    parent.appendChild(node);
+    return null;
+  }
+  const head = node.cloneNode(false);
+  const tail = node.cloneNode(false);
+  parent.appendChild(head);
+  const children = Array.from(node.childNodes);
+  const rest = forceFirst(head, children[0]);
+  if (rest) {
+    tail.appendChild(rest);
+  }
+  for (const child of children.slice(1)) {
+    tail.appendChild(child);
+  }
+  continueList(head, tail, !!rest);
+  return tail.childNodes.length ? tail : null;
+}
+
+/** Page HTML of a long, sanitised text, each part fitting one sheet. */
 export function paginate(html: string): string[] {
   if (!html) {
     return [''];
@@ -132,26 +240,43 @@ export function paginate(html: string): string[] {
   const queue: Node[] = Array.from(source.childNodes);
   const measure = makeMeasure();
   const pages: string[] = [];
+  const turnPage = () => {
+    pages.push(measure.text.innerHTML);
+    measure.text.innerHTML = '';
+  };
   try {
-    while (queue.length && pages.length < MAX_PAGES) {
+    while (queue.length) {
+      if (pages.length >= MAX_PAGES - 1) {
+        // The last page takes everything left; it scrolls in the reader.
+        for (const node of queue) {
+          measure.text.appendChild(node);
+        }
+        queue.length = 0;
+        break;
+      }
       const node = queue.shift() as Node;
-      const rest = fill(measure.text, node, measure);
+      let rest = fill(measure.text, node, measure);
       if (!rest) {
         continue;
       }
       if (!measure.text.childNodes.length) {
-        // Even a part of it does not fit an empty page: show it as it is.
-        measure.text.appendChild(rest);
-        pages.push(measure.text.innerHTML);
-        measure.text.innerHTML = '';
-        continue;
+        // Not even a part of it fits an empty page: its first piece takes the
+        // page anyway, and the text goes on after it.
+        rest = forceFirst(measure.text, rest);
+        if (measure.fits()) {
+          if (rest) {
+            queue.unshift(rest);
+          }
+          continue;
+        }
       }
-      pages.push(measure.text.innerHTML);
-      measure.text.innerHTML = '';
-      queue.unshift(rest);
+      turnPage();
+      if (rest) {
+        queue.unshift(rest);
+      }
     }
     if (measure.text.childNodes.length || !pages.length) {
-      pages.push(measure.text.innerHTML);
+      turnPage();
     }
   } finally {
     measure.dispose();

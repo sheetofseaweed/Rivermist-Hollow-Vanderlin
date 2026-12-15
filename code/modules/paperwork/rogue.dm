@@ -53,9 +53,9 @@
 		return
 	. = ..()
 
-/obj/item/paper/scroll/show_paper_hud(mob/user)
+/obj/item/paper/scroll/show_paper_hud(mob/user, atom/reach_anchor) //RMH EDITED - reach_anchor
 	if(old_render)
-		rmh_open_reader(user) //RMH EDITED - page reader of fixed page size, always centred (modular_rmh/modular/books)
+		rmh_open_reader(user, reach_anchor) //RMH EDITED - page reader of fixed page size, always centred (modular_rmh/modular/books)
 		return
 	else
 		user.hud_used.reads.icon_state = "scroll"

@@ -7,196 +7,234 @@
 // client (book_pages.dm).
 // With a feather or thorn in hand, a page can be opened in the writer straight
 // from the reader, without pulling it out of the manuscript.
+//
+// The paper, manuscript or book is the tgui host itself. Its reader window
+// runs in a /datum/ui_state/rmh_reach, which is how the ui_* procs below tell
+// it apart from other windows a subtype may open on the same item.
 
-/obj/item/manuscript/Destroy()
-	rmh_close_page_readers(src)
-	return ..()
+/// Reach for the reader and the writer: within one tile, held or carried
+/// counts, sight is not needed.
+/datum/ui_state/rmh_reach
+	/// What must stay within reach; the host itself when null.
+	var/atom/anchor
 
-/obj/item/book/Destroy()
-	rmh_close_page_readers(src)
-	return ..()
-
-/obj/item/manuscript/update_pages()
+/datum/ui_state/rmh_reach/New(atom/anchor)
 	. = ..()
-	rmh_update_page_readers(src)
+	src.anchor = anchor
 
-/obj/item/paper/proc/rmh_open_reader(mob/user)
-	return rmh_open_page_reader(src, user)
+/datum/ui_state/rmh_reach/can_use_topic(src_object, mob/user)
+	var/atom/target = anchor || src_object
+	if(QDELETED(target) || !rmh_in_reach(user, target))
+		return UI_CLOSE
+	return user.shared_ui_interaction(src_object)
 
-/obj/item/manuscript/proc/rmh_open_reader(mob/user)
-	return rmh_open_page_reader(src, user)
+GLOBAL_DATUM_INIT(rmh_reach_state, /datum/ui_state/rmh_reach, new)
 
-/// Open readers: source => list(mob => reader).
-GLOBAL_LIST_EMPTY(rmh_page_readers)
-
-/// Opens (or focuses) the reader of a paper or manuscript for the user.
-/proc/rmh_open_page_reader(obj/item/source, mob/user)
-	if(!user?.client || QDELETED(source))
+/// Whether `target` is within one tile of the user, wherever it is carried.
+/proc/rmh_in_reach(mob/user, atom/target)
+	var/turf/user_turf = get_turf(user)
+	var/turf/target_turf = get_turf(target)
+	if(!user_turf || !target_turf || user_turf.z != target_turf.z)
 		return FALSE
-	var/list/readers = GLOB.rmh_page_readers[source]
-	var/datum/rmh_page_reader/reader = readers?[user]
-	if(!reader)
-		reader = new(source, user)
-	if(reader.ui_status(user, reader.ui_state(user)) < UI_UPDATE)
-		qdel(reader)
+	return get_dist(user_turf, target_turf) <= 1
+
+/obj/item
+	/// When a page turned in the reader may rustle again.
+	COOLDOWN_DECLARE(rmh_turn_sound)
+
+/// Opens or focuses the reader of this item for the user. With `reach_anchor`,
+/// the reader stays open while the user stays near it rather than the item.
+/obj/item/proc/rmh_reader_open(mob/user, atom/reach_anchor)
+	if(!user?.client || QDELETED(src))
 		return FALSE
-	reader.ui_interact(user)
-	return TRUE
+	if(!rmh_reader_can_read(user, silent = FALSE))
+		return FALSE
+	var/datum/ui_state/rmh_reach/state = reach_anchor ? new /datum/ui_state/rmh_reach(reach_anchor) : GLOB.rmh_reach_state
+	if(!isobserver(user))
+		var/reach = state.can_use_topic(src, user)
+		if(reach == UI_CLOSE)
+			to_chat(user, span_warning("I am too far away to read [src]."))
+			return FALSE
+		if(reach < UI_UPDATE)
+			to_chat(user, span_warning("I can not read [src] like this."))
+			return FALSE
+	if(SStgui.try_update_ui(user, src))
+		return TRUE
+	var/datum/tgui/ui = new(user, src, "RmhBook", name)
+	ui.set_state(state)
+	ui.set_autoupdate(FALSE)
+	return ui.open()
 
-/proc/rmh_update_page_readers(obj/item/source)
-	var/list/readers = GLOB.rmh_page_readers[source]
-	for(var/mob/user as anything in readers)
-		SStgui.update_uis(readers[user])
-
-/proc/rmh_close_page_readers(obj/item/source)
-	var/list/readers = GLOB.rmh_page_readers[source]
-	for(var/mob/user as anything in readers?.Copy())
-		qdel(readers[user])
-	GLOB.rmh_page_readers -= source
-
-/datum/rmh_page_reader
-	/// The paper, manuscript or book being read.
-	var/obj/item/source
-	var/mob/user
-	/// When a turned page may rustle again.
-	COOLDOWN_DECLARE(turn_sound)
-
-/datum/rmh_page_reader/New(obj/item/source, mob/user)
-	. = ..()
-	src.source = source
-	src.user = user
-	var/list/readers = GLOB.rmh_page_readers[source]
-	if(!readers)
-		readers = list()
-		GLOB.rmh_page_readers[source] = readers
-	readers[user] = src
-
-/datum/rmh_page_reader/Destroy()
-	SStgui.close_uis(src)
-	var/list/readers = GLOB.rmh_page_readers[source]
-	if(readers)
-		readers -= user
-		if(!length(readers))
-			GLOB.rmh_page_readers -= source
-	source = null
-	user = null
-	return ..()
-
-/// Papers being read, in order; none for a book.
-/datum/rmh_page_reader/proc/pages()
-	if(istype(source, /obj/item/book))
-		return list()
-	if(istype(source, /obj/item/manuscript))
-		var/obj/item/manuscript/manuscript = source
-		return manuscript.pages.Copy()
-	return list(source)
-
-/datum/rmh_page_reader/proc/can_read(mob/user)
-	if(QDELETED(source))
+/// Whether the user can read this item at all, distance aside.
+/obj/item/proc/rmh_reader_can_read(mob/user, silent = TRUE)
+	if(QDELETED(src) || !user)
 		return FALSE
 	if(isobserver(user))
 		return TRUE
-	if(!user.can_read(source))
-		return FALSE
-	if(istype(source, /obj/item/book))
-		var/obj/item/book/book = source
-		return book.open
-	if(istype(source, /obj/item/paper))
-		var/obj/item/paper/paper = source
-		if(paper.mailer)
-			return FALSE
-		if(istype(paper, /obj/item/paper/scroll))
-			var/obj/item/paper/scroll/scroll = paper
-			return scroll.open
-	return TRUE
+	return user.can_read(src, silent)
 
-/datum/rmh_page_reader/ui_host(mob/user)
-	return source
+/obj/item/paper/rmh_reader_can_read(mob/user, silent = TRUE)
+	return ..() && (!mailer || isobserver(user))
 
-/datum/rmh_page_reader/ui_state(mob/user)
-	return GLOB.default_state
+/obj/item/paper/scroll/rmh_reader_can_read(mob/user, silent = TRUE)
+	return ..() && (open || isobserver(user))
 
-/datum/rmh_page_reader/ui_status(mob/user, datum/ui_state/state)
-	if(user != src.user || !can_read(user))
+/obj/item/book/rmh_reader_can_read(mob/user, silent = TRUE)
+	return ..() && (open || isobserver(user))
+
+/// Status of the reader window: observers only look, readers need reach.
+/obj/item/proc/rmh_reader_status(mob/user, datum/ui_state/state)
+	if(!rmh_reader_can_read(user))
 		return UI_CLOSE
 	if(isobserver(user))
 		return UI_UPDATE
-	return ..()
+	return state.can_use_topic(src, user)
 
-/datum/rmh_page_reader/ui_interact(mob/user, datum/tgui/ui)
-	ui = SStgui.try_update_ui(user, src, ui)
-	if(!ui)
-		ui = new(user, src, "RmhBook", source.name)
-		ui.set_autoupdate(FALSE)
-		ui.open()
+/// Papers read in order; none for a book.
+/obj/item/proc/rmh_reader_papers()
+	return list()
 
-/datum/rmh_page_reader/ui_close(mob/user)
-	. = ..()
-	if(!QDELETED(src))
-		qdel(src)
+/obj/item/paper/rmh_reader_papers()
+	return list(src)
 
-/datum/rmh_page_reader/ui_data(mob/user)
-	if(istype(source, /obj/item/book))
-		return book_data(user)
+/obj/item/manuscript/rmh_reader_papers()
+	return pages.Copy()
+
+/// Reader data of sheets and manuscripts.
+/obj/item/proc/rmh_reader_data(mob/user)
 	var/held_tool = FALSE
 	if(!isobserver(user))
 		var/obj/item/held = user.get_active_held_item()
 		held_tool = istype(held, /obj/item/natural/thorn) || istype(held, /obj/item/natural/feather)
 	var/list/page_data = list()
-	for(var/obj/item/paper/page as anything in pages())
+	for(var/obj/item/paper/page as anything in rmh_reader_papers())
 		page_data += list(list(
 			"html" = page.info || "",
 			"kind" = page.page_kind,
 			"writable" = held_tool && page.rmh_can_write(user),
 		))
-	var/obj/item/manuscript/manuscript = istype(source, /obj/item/manuscript) ? source : null
+	var/obj/item/manuscript/manuscript = istype(src, /obj/item/manuscript) ? src : null
 	return list(
 		"language" = get_preferred_ui_language(user),
 		"book" = !!manuscript,
-		"title" = source.name,
+		"title" = name,
 		"author" = manuscript?.ckey ? manuscript.author : null,
 		"category" = manuscript?.ckey ? manuscript.category : null,
 		"pages" = page_data,
 		"legacy_html" = null,
 	)
 
-/datum/rmh_page_reader/proc/book_data(mob/user)
-	var/obj/item/book/book = source
-	var/list/page_data = list()
-	var/list/book_pages = book.rmh_reader_pages()
-	for(var/html in book_pages)
-		page_data += list(list("html" = html, "kind" = "sheet", "writable" = FALSE))
-	return list(
-		"language" = get_preferred_ui_language(user),
-		"book" = TRUE,
-		"title" = book.name,
-		"author" = book.rmh_reader_author(),
-		"category" = book.category,
-		"pages" = page_data,
-		"legacy_html" = book_pages ? null : (book.rmh_legacy_html() || ""),
-	)
-
-/datum/rmh_page_reader/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
-	. = ..()
-	if(.)
-		return
+/obj/item/proc/rmh_reader_act(action, list/params, datum/tgui/ui)
+	var/mob/user = ui.user
 	switch(action)
 		if("write")
-			var/list/all_pages = pages()
+			var/list/all_pages = rmh_reader_papers()
 			var/index = text2num("[params["page"]]")
-			if(!isnum(index) || index < 1 || index > length(all_pages))
+			if(!isnum(index) || index != round(index) || index < 1 || index > length(all_pages))
 				return FALSE
 			var/obj/item/paper/page = all_pages[index]
-			if(!page.rmh_writer_tool(user) || !user.can_perform_action(source, NEED_DEXTERITY|NEED_LITERACY|FORBID_TELEKINESIS_REACH))
+			if(!page.rmh_writer_tool(user) || !user.can_perform_action(src, NEED_DEXTERITY|NEED_LITERACY|FORBID_TELEKINESIS_REACH))
 				return FALSE
 			page.rmh_open_writer(user)
 			return FALSE
 		if("turn")
-			if(COOLDOWN_FINISHED(src, turn_sound) && !isobserver(user))
-				COOLDOWN_START(src, turn_sound, 0.5 SECONDS)
-				playsound(source, 'sound/items/book_page.ogg', 100, TRUE, -1)
+			if(COOLDOWN_FINISHED(src, rmh_turn_sound) && !isobserver(user))
+				COOLDOWN_START(src, rmh_turn_sound, 0.5 SECONDS)
+				playsound(src, 'sound/items/book_page.ogg', 100, TRUE, -1)
 			return FALSE
 		if("close")
 			ui.close()
 			return FALSE
 	return FALSE
+
+// Paper
+
+/obj/item/paper/proc/rmh_open_reader(mob/user, atom/reach_anchor)
+	return rmh_reader_open(user, reach_anchor)
+
+/// Refreshes an open reader only; rmh_open_reader opens it, so a click that
+/// reaches interact() does not.
+/obj/item/paper/ui_interact(mob/user, datum/tgui/ui)
+	SStgui.try_update_ui(user, src, ui)
+
+/obj/item/paper/ui_status(mob/user, datum/ui_state/state)
+	if(!istype(state, /datum/ui_state/rmh_reach))
+		return ..()
+	return rmh_reader_status(user, state)
+
+/obj/item/paper/ui_data(mob/user)
+	return rmh_reader_data(user)
+
+/obj/item/paper/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(. || !istype(state, /datum/ui_state/rmh_reach))
+		return
+	return rmh_reader_act(action, params, ui)
+
+// Manuscript
+
+/obj/item/manuscript/Destroy()
+	SStgui.close_uis(src)
+	return ..()
+
+/obj/item/manuscript/update_pages()
+	. = ..()
+	SStgui.update_uis(src)
+
+/obj/item/manuscript/proc/rmh_open_reader(mob/user)
+	return rmh_reader_open(user)
+
+/obj/item/manuscript/ui_interact(mob/user, datum/tgui/ui)
+	SStgui.try_update_ui(user, src, ui)
+
+/obj/item/manuscript/ui_status(mob/user, datum/ui_state/state)
+	if(!istype(state, /datum/ui_state/rmh_reach))
+		return ..()
+	return rmh_reader_status(user, state)
+
+/obj/item/manuscript/ui_data(mob/user)
+	return rmh_reader_data(user)
+
+/obj/item/manuscript/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(. || !istype(state, /datum/ui_state/rmh_reach))
+		return
+	return rmh_reader_act(action, params, ui)
+
+// Book
+
+/obj/item/book/Destroy()
+	SStgui.close_uis(src)
+	return ..()
+
+/obj/item/book/proc/rmh_open_reader(mob/user)
+	return rmh_reader_open(user)
+
+/obj/item/book/ui_interact(mob/user, datum/tgui/ui)
+	SStgui.try_update_ui(user, src, ui)
+
+/obj/item/book/ui_status(mob/user, datum/ui_state/state)
+	if(!istype(state, /datum/ui_state/rmh_reach))
+		return ..()
+	return rmh_reader_status(user, state)
+
+/obj/item/book/ui_data(mob/user)
+	var/list/page_data = list()
+	var/list/book_pages = rmh_reader_pages()
+	for(var/html in book_pages)
+		page_data += list(list("html" = html, "kind" = "sheet", "writable" = FALSE))
+	return list(
+		"language" = get_preferred_ui_language(user),
+		"book" = TRUE,
+		"title" = name,
+		"author" = rmh_reader_author(),
+		"category" = category,
+		"pages" = page_data,
+		"legacy_html" = book_pages ? null : (rmh_legacy_html() || ""),
+	)
+
+/obj/item/book/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(. || !istype(state, /datum/ui_state/rmh_reach))
+		return
+	return rmh_reader_act(action, params, ui)

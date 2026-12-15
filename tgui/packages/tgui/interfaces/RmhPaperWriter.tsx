@@ -35,6 +35,8 @@ type Data = {
   /** Pen markup of the whole page, for the edit mode. */
   edit_text: string;
   signatures: { token: string; name: string }[];
+  /** Longest draft the pen takes, in characters. */
+  max_draft?: number;
 };
 
 const EDIT_BLOCKS: Record<string, string> = {
@@ -69,6 +71,9 @@ const ALIGNS: [string, string][] = [
   ['Справа', 'right'],
   ['По ширине', 'justify'],
 ];
+
+/** Longest draft when the window is not told otherwise. */
+const DEFAULT_MAX_DRAFT = 4000;
 
 /** Delay before a changed draft is sent for a new page preview. */
 const PREVIEW_DELAY = 400;
@@ -154,16 +159,35 @@ function Writer() {
     }
   };
 
+  const serverMode: Mode = data.mode === 'edit' ? 'edit' : 'append';
+  const serverTarget = data.target || 'end';
+  const maxDraft = data.max_draft || DEFAULT_MAX_DRAFT;
+
   // A write on the server, or a refused edit, starts the draft over.
   useEffect(() => {
     if (data.revision !== revision.current) {
       revision.current = data.revision;
-      setMode(data.mode === 'edit' ? 'edit' : 'append');
+      setMode(serverMode);
+      setTarget(serverTarget);
       setDraft(data.draft || '');
       setDirty(false);
       forgetHistory();
     }
   }, [data.revision]);
+
+  // Once the server has every draft sent, its target and mode are the ones
+  // Done writes with; follow them if they changed there.
+  useEffect(() => {
+    if (dirty || data.preview_seq !== sent.current) {
+      return;
+    }
+    if (serverTarget !== target) {
+      setTarget(serverTarget);
+    }
+    if (serverMode !== mode) {
+      setMode(serverMode);
+    }
+  }, [serverTarget, serverMode, data.preview_seq]);
 
   const send = (nextDraft: string, nextTarget: string, nextMode = mode) => {
     sent.current += 1;
@@ -246,12 +270,19 @@ function Writer() {
     }
   };
 
+  /** Puts `start` and `end` around the selection, keeping it selected. */
   const insert = (start: string, end = '') => {
     const node = input.current;
     const from = node?.selectionStart ?? draft.length;
     const to = node?.selectionEnd ?? draft.length;
     const selected = draft.slice(from, to);
-    change(draft.slice(0, from) + start + selected + end + draft.slice(to));
+    const next =
+      draft.slice(0, from) + start + selected + end + draft.slice(to);
+    if (next.length > maxDraft) {
+      node?.focus();
+      return;
+    }
+    change(next);
     requestAnimationFrame(() => {
       if (!node) {
         return;
@@ -259,6 +290,51 @@ function Writer() {
       node.focus();
       const caret = from + start.length;
       node.setSelectionRange(caret, caret + selected.length);
+    });
+  };
+
+  /** Puts `prefix` at the start of the line with the caret: headings are
+   * read only there. */
+  const insertLineStart = (prefix: string) => {
+    const node = input.current;
+    const from = node?.selectionStart ?? draft.length;
+    const to = node?.selectionEnd ?? draft.length;
+    const lineStart = from > 0 ? draft.lastIndexOf('\n', from - 1) + 1 : 0;
+    const next = draft.slice(0, lineStart) + prefix + draft.slice(lineStart);
+    if (next.length > maxDraft) {
+      node?.focus();
+      return;
+    }
+    change(next);
+    requestAnimationFrame(() => {
+      if (!node) {
+        return;
+      }
+      node.focus();
+      node.setSelectionRange(from + prefix.length, to + prefix.length);
+    });
+  };
+
+  /** Puts a %f or %s token after the selection, followed by a space unless
+   * a space or the line end already follows: only then is it read. */
+  const insertToken = (token: string) => {
+    const node = input.current;
+    const at = node?.selectionEnd ?? draft.length;
+    const after = draft.charAt(at);
+    const text = !after || /\s/.test(after) ? token : `${token} `;
+    const next = draft.slice(0, at) + text + draft.slice(at);
+    if (next.length > maxDraft) {
+      node?.focus();
+      return;
+    }
+    change(next);
+    requestAnimationFrame(() => {
+      if (!node) {
+        return;
+      }
+      node.focus();
+      const caret = at + text.length;
+      node.setSelectionRange(caret, caret);
     });
   };
 
@@ -307,13 +383,15 @@ function Writer() {
         <Box className="RmhWriter__toolbar">
           <Button onClick={() => insert('**', '**')}>{t('Жирный')}</Button>
           <Button onClick={() => insert('*', '*')}>{t('Курсив')}</Button>
-          <Button onClick={() => insert('# ')}>{t('Заголовок')}</Button>
+          <Button onClick={() => insertLineStart('# ')}>
+            {t('Заголовок')}
+          </Button>
           <Button onClick={() => insert('((', '))')}>{t('Мелко')}</Button>
           <Button onClick={() => insert('\n---\n')}>{t('Черта')}</Button>
           <Button onClick={() => insert('\n* ')}>{t('Список')}</Button>
           <Button onClick={() => insert('\n1. ')}>{t('Нумерованный')}</Button>
-          <Button onClick={() => insert('%f')}>{t('Поле')}</Button>
-          <Button onClick={() => insert('%s')}>{t('Подпись')}</Button>
+          <Button onClick={() => insertToken('%f')}>{t('Поле')}</Button>
+          <Button onClick={() => insertToken('%s')}>{t('Подпись')}</Button>
         </Box>
         <Box className="RmhWriter__toolbar">
           <span className="RmhWriter__label">{t('Чернила:')}</span>
@@ -369,6 +447,7 @@ function Writer() {
           ref={input}
           className="RmhWriter__textarea"
           value={draft}
+          maxLength={maxDraft}
           placeholder={editing ? t('Страница пуста.') : t('Пишите здесь…')}
           onChange={(event) => change(event.target.value, target, true)}
           onKeyDown={onKeyDown}

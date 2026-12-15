@@ -100,4 +100,10 @@
   font-family: 'VizaviTYGRA';
   src: url('VizaviTYGRA.ttf') format('truetype');
 }
+
+/* Signatures only (.rmh-signature); no pen markup face uses it. */
+@font-face {
+  font-family: 'Kautiva Cyrillic';
+  src: url('Kautiva%20Cyrillic%20Black.ttf') format('truetype');
+}
 /* RMH EDITED END */

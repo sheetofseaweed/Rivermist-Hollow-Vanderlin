@@ -159,12 +159,12 @@
 	if(mailer)
 		return
 	if(ignore_distance || in_range(user, src) || isobserver(user))
-		show_paper_hud(user)
+		show_paper_hud(user, (ignore_distance && !in_range(user, src)) ? get_turf(user) : null) //RMH EDITED - read from afar while I stay where I stand
 	else
 		return span_warning("I'm too far away to read it.")
 
-/obj/item/paper/proc/show_paper_hud(mob/user)
-	rmh_open_reader(user) //RMH EDITED - page reader of fixed page size, always centred (modular_rmh/modular/books)
+/obj/item/paper/proc/show_paper_hud(mob/user, atom/reach_anchor) //RMH EDITED - reach_anchor
+	rmh_open_reader(user, reach_anchor) //RMH EDITED - page reader of fixed page size, always centred (modular_rmh/modular/books)
 
 /*
 	if(in_range(user, src) || isobserver(user))
@@ -178,17 +178,7 @@
 		return "<span class='warning'>You're too far away to read it.</span>"
 */
 
-/obj/item/paper/proc/format_browse(t, mob/user)
-	user << browse_rsc('html/book.png')
-	var/dat = {"<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.01 Transitional//EN\" \"http://www.w3.org/TR/html4/loose.dtd\">
-			<html><head>
-			<meta charset=\"UTF-8\">
-			<style type=\"text/css\">
-			body { background-image:url('book.png');background-repeat: repeat; }</style></head><body scroll=yes>"}
-	dat += "[t]<br>"
-	dat += "<a href='byond://?src=[REF(src)];close=1' style='position:absolute;right:50px'>Close</a>"
-	dat += "</body></html>"
-	user << browse(dat, "window=reading;size=500x400;can_close=1;can_minimize=0;can_maximize=0;can_resize=1;titlebar=1;border=0")
+//RMH EDITED - format_browse removed, the page writer (modular_rmh/modular/books) shows the page
 
 /obj/item/paper/verb/rename()
 	set name = "Rename paper"
@@ -315,25 +305,7 @@
 		return 0
 	return length_char(html_decode(GLOB.html_tags.Replace(html, "")))
 
-/// Writes pen text at the end or into a field; refuses and shows the text back if it does not fit.
-/obj/item/paper/proc/write_text(t, obj/item/pen, mob/user, id = "end")
-	var/old_fields = fields
-	var/html = parsepencode(t, pen, user, FALSE)
-	if(isnull(html))
-		return FALSE
-	var/over = visible_length(info) + visible_length(html) - maxlen
-	if(over > 0)
-		fields = old_fields
-		if(user)
-			to_chat(user, span_warning("That is [over] letter\s too long for [src], so nothing was written. Your text:"))
-			to_chat(user, t)
-		return FALSE
-	if(id != "end")
-		addtofield(text2num(id), html)
-	else
-		info += html
-		updateinfolinks()
-	return TRUE
+//RMH EDITED - write_text removed, the page writer (modular_rmh/modular/books) writes the page
 
 /obj/item/paper/proc/reload_fields() // Useful if you made the paper programicly and want to include fields. Also runs updateinfolinks() for you.
 	fields = 0

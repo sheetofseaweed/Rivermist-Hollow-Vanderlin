@@ -10,6 +10,7 @@ import {
   type ReactNode,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
 } from 'react';
 import { type Box, KeyListener } from 'tgui-core/components';
@@ -88,6 +89,9 @@ export function Window(props: Props) {
   }, []);
 
   const { scale } = config?.window || false;
+  // RMH: a centered window is centered once; later size changes keep the
+  // place the user dragged it to.
+  const placed = useRef(false);
 
   useEffect(() => {
     if (!suspended && isReadyToRender) {
@@ -96,7 +100,8 @@ export function Window(props: Props) {
           ...config.window,
           size: DEFAULT_SIZE,
           rememberSize,
-          centered,
+          centered: centered && !placed.current,
+          keepPosition: centered && placed.current,
         };
 
         if (width && height) {
@@ -106,6 +111,7 @@ export function Window(props: Props) {
           setWindowKey(config.window.key);
         }
         recallWindowGeometry(options);
+        placed.current = true;
         Byond.winset(Byond.windowId, {
           'is-visible': true,
         });

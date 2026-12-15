@@ -138,7 +138,6 @@
 	if(!open)
 		to_chat(user, "<span class='info'>Open me first.</span>")
 		return FALSE
-	user << browse_rsc('html/book.png')
 	if(!user.client || !user.hud_used)
 		return
 	if(!user.hud_used.reads)
@@ -177,14 +176,6 @@
 		return
 
 	if(href_list["read"])
-		read(usr)
-
-	if(href_list["turnpage"])
-		if(pages.len >= curpage+2)
-			curpage += 2
-		else
-			curpage = 1
-		playsound(src, 'sound/items/book_page.ogg', 100, TRUE, -1)
 		read(usr)
 
 /obj/item/book/attack_hand_secondary(mob/user, list/modifiers)
@@ -441,7 +432,6 @@
 	icon_state = "basic_book_0"
 	base_icon_state = "basic_book"
 	override_find_book = TRUE
-	var/plaintext
 
 /obj/item/book/playerbook/proc/generate_book_from_manuscript(mob/living/in_round_player_mob, obj/item/manuscript/inc_manuscript)
 	player_book_author_ckey = in_round_player_mob.ckey
@@ -469,12 +459,13 @@
 	icon_state = "[player_book_icon]_0"
 	base_icon_state = "[player_book_icon]"
 	pages = list("<b3><h3>Title: [player_book_title]<br>Author: [player_book_author]</b><h3>[player_book_text]")
-	plaintext = player_book_text
 
-/obj/item/book/playerbook/Initialize(mapload, in_round_player_generated, mob/living/in_round_player_mob, text, title, obj/item/manuscript/inc_manuscript = null)
+/obj/item/book/playerbook/Initialize(mapload, in_round_player_generated, mob/living/in_round_player_mob, text, title, obj/item/manuscript/inc_manuscript = null, list/rmh_entry) //RMH EDITED - rmh_entry
 	. = ..()
 	is_in_round_player_generated = in_round_player_generated
-	if(inc_manuscript)
+	if(rmh_entry) //RMH EDITED - a printed copy of an archive entry, without a second lookup (modular_rmh/modular/books/archive.dm)
+		rmh_load_entry(rmh_entry)
+	else if(inc_manuscript) //RMH EDITED
 		generate_book_from_manuscript(in_round_player_mob, inc_manuscript)
 	else if(is_in_round_player_generated)
 		INVOKE_ASYNC(src, PROC_REF(update_book_data), in_round_player_mob, text)
@@ -646,7 +637,6 @@
 	read(user)
 
 /obj/item/manuscript/proc/read(mob/user)
-	user << browse_rsc('html/book.png')
 	if(!user.client || !user.hud_used)
 		return
 	if(!user.hud_used.reads)

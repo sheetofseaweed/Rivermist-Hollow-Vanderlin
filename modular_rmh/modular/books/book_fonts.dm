@@ -31,6 +31,11 @@
 	name = "VizaviTYGRA"
 	font_family = 'interface/fonts/VizaviTYGRA.ttf'
 
+/// Face of genuine %s signatures (.rmh-signature); pen markup can not choose it.
+/datum/font/rmh_signature
+	name = "Kautiva Cyrillic"
+	font_family = 'interface/fonts/Kautiva Cyrillic Black.ttf'
+
 /// Keys of the faces of pen markup -~key~text~-. "book" is the page's own face.
 GLOBAL_LIST_INIT(rmh_page_fonts, list("book", "gothic", "fraktur", "script", "brush", "elder", "rough"))
 

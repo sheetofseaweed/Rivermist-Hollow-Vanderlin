@@ -5,10 +5,12 @@ import {
   type CSSProperties,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import { resolveAsset } from '../../assets';
+import { sanitizePage } from './sanitizePage';
 
 export type PageKind = 'sheet' | 'scroll';
 
@@ -31,6 +33,45 @@ export const PAGE_LINE_HEIGHT = 1.4;
 /** Free space kept at the bottom of every page: half a line. */
 export const PAGE_SAFETY = (PAGE_FONT_SIZE * PAGE_LINE_HEIGHT) / 2;
 
+/** Faces a page can be drawn in (interface/fonts/fonts.css): the page's own,
+ * the faces of pen markup (.rmh-font-* in RmhBook.scss) and signatures. */
+const PAGE_FACES = [
+  'Pterra',
+  'ALOT Gutenberg B',
+  'Deutsch Gothic',
+  'Marck Script',
+  'Comforter Brush',
+  'Kamelia',
+  'VizaviTYGRA',
+  'Kautiva Cyrillic',
+];
+
+/** Longest wait for the faces; a face that never arrives is drawn as Georgia. */
+const FACE_TIMEOUT = 3000;
+
+let facesLoading: Promise<void> | null = null;
+
+/** Resolves once every page face has loaded, failed, or timed out. Text is
+ * measured only after this, so that it is not measured in a fallback face. */
+export function loadPageFaces(): Promise<void> {
+  if (facesLoading) {
+    return facesLoading;
+  }
+  const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+  if (!fonts?.load) {
+    facesLoading = Promise.resolve();
+    return facesLoading;
+  }
+  const loads = PAGE_FACES.map((face) =>
+    fonts.load(`${PAGE_FONT_SIZE}px "${face}"`).catch(() => []),
+  );
+  const timeout = new Promise<void>((resolve) =>
+    setTimeout(resolve, FACE_TIMEOUT),
+  );
+  facesLoading = Promise.race([Promise.all(loads).then(() => {}), timeout]);
+  return facesLoading;
+}
+
 export type PageMeasure = {
   /** Text needs more room than the page gives it. */
   overflow: boolean;
@@ -49,7 +90,8 @@ type Props = {
   kind?: PageKind;
   /** Called after every layout change of the text with the new measure. */
   onMeasure?: (measure: PageMeasure) => void;
-  /** Draw the dashed line where the writable area ends. */
+  /** Writer view: draw the dashed line where the writable area ends and
+   * frame a page that overflows it. */
   showLimit?: boolean;
   /** Reader fallback for pages written before the check: scroll inside. */
   scrollOnOverflow?: boolean;
@@ -99,9 +141,11 @@ export function BookPage(props: Props) {
     report.current?.(next);
   };
 
-  useLayoutEffect(remeasure, [html, kind]);
+  const clean = useMemo(() => sanitizePage(html), [html]);
 
-  // The page font arrives as an asset; measure again once it has loaded.
+  useLayoutEffect(remeasure, [clean, kind]);
+
+  // The page faces arrive as assets; measure again once they have loaded.
   useEffect(() => {
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
     if (!fonts) {
@@ -109,7 +153,7 @@ export function BookPage(props: Props) {
     }
     let alive = true;
     const again = () => alive && remeasure();
-    fonts.ready.then(again);
+    loadPageFaces().then(again);
     fonts.addEventListener?.('loadingdone', again);
     return () => {
       alive = false;
@@ -119,11 +163,11 @@ export function BookPage(props: Props) {
 
   const size = PAGE_SIZES[kind];
   const classes = ['RmhPage', `RmhPage--${kind}`];
-  if (measure.overflow) {
+  if (measure.overflow && showLimit) {
     classes.push('RmhPage--overflow');
-    if (scrollOnOverflow) {
-      classes.push('RmhPage--scrolling');
-    }
+  }
+  if (measure.overflow && scrollOnOverflow) {
+    classes.push('RmhPage--scrolling');
   }
   if (className) {
     classes.push(className);
@@ -150,8 +194,7 @@ export function BookPage(props: Props) {
         <div
           className="RmhPage__text"
           ref={text}
-          // Page HTML is produced and sanitised by the server's pen parser.
-          dangerouslySetInnerHTML={{ __html: html || '' }}
+          dangerouslySetInnerHTML={{ __html: clean }}
         />
         {showLimit && measure.limit > 0 && (
           <div

@@ -5,7 +5,8 @@
 // or "scroll"); entries without "format" are older books of one "text".
 // A private entry lives in data/player_generated_books/private/<ckey>/ with a
 // title list of its own, so shelves and the archive search never see it, and
-// only its owner can print or delete it.
+// only its owner can print it. Admins see and delete private entries in the
+// Manage Books panel.
 
 #define RMH_ENTRY_BOOK "book"
 #define RMH_ENTRY_SCROLL "scroll"
@@ -47,12 +48,16 @@ GLOBAL_LIST_INIT(rmh_book_categories, list("Apocrypha & Grimoires", "Myths & Tal
 		return null
 	return "[RMH_PRIVATE_DIR]/[player_ckey]/"
 
+/// Decoded JSON of a file. A file that is not valid JSON runtimes here and gives null.
+/proc/rmh_private_decode(path)
+	return json_decode(file2text(path))
+
 /// File names of a player's private entries, in the order they were saved.
 /proc/rmh_private_titles(player_ckey)
 	var/dir = rmh_private_dir(player_ckey)
 	if(!dir || !fexists("[dir][RMH_PRIVATE_TITLES].json"))
 		return list()
-	var/list/titles = json_decode(file2text("[dir][RMH_PRIVATE_TITLES].json"))
+	var/list/titles = rmh_private_decode("[dir][RMH_PRIVATE_TITLES].json")
 	return islist(titles) ? titles : list()
 
 /proc/rmh_private_write_titles(player_ckey, list/titles)
@@ -68,7 +73,7 @@ GLOBAL_LIST_INIT(rmh_book_categories, list("Apocrypha & Grimoires", "Myths & Tal
 	var/path = "[rmh_private_dir(player_ckey)][filename].json"
 	if(!fexists(path))
 		return null
-	var/list/entry = json_decode(file2text(path))
+	var/list/entry = rmh_private_decode(path)
 	return islist(entry) ? entry : null
 
 /// Saves a private entry; returns the message for the player.
@@ -77,10 +82,14 @@ GLOBAL_LIST_INIT(rmh_book_categories, list("Apocrypha & Grimoires", "Myths & Tal
 	if(!dir)
 		return "The press does not know whose entry this is."
 	var/filename = url_encode(entry["book_title"])
-	if(!filename || filename == RMH_PRIVATE_TITLES)
+	if(!filename || LOWER_TEXT(filename) == LOWER_TEXT(RMH_PRIVATE_TITLES))
 		return "What a stupid name for an entry."
 	var/list/titles = rmh_private_titles(player_ckey)
-	if(filename in titles)
+	// Titles differing only by case share a file on some disks, and text2file appends.
+	for(var/existing in titles)
+		if(LOWER_TEXT("[existing]") == LOWER_TEXT(filename))
+			return "You already keep an entry by this title."
+	if(fexists("[dir][filename].json"))
 		return "You already keep an entry by this title."
 	if(length(titles) >= RMH_PRIVATE_LIMIT)
 		return "You keep [RMH_PRIVATE_LIMIT] private entries already. Delete one first."
@@ -89,6 +98,7 @@ GLOBAL_LIST_INIT(rmh_book_categories, list("Apocrypha & Grimoires", "Myths & Tal
 	titles += filename
 	rmh_private_write_titles(player_ckey, titles)
 	log_game("[player_ckey] saved the private entry [entry["book_title"]]")
+	message_admins("Book [html_encode(entry["book_title"])] has been saved as a private entry by [player_ckey]([html_encode(entry["author"])])")
 	return "The entry is kept for you alone."
 
 /// Deletes a private entry of the player. TRUE if it was there.
@@ -102,6 +112,62 @@ GLOBAL_LIST_INIT(rmh_book_categories, list("Apocrypha & Grimoires", "Myths & Tal
 	rmh_private_write_titles(player_ckey, titles)
 	log_game("[player_ckey] deleted the private entry [filename]")
 	return TRUE
+
+// Admin management of private entries, in the Manage Books panel.
+
+/// Table rows of every private entry on the server, with View and Delete links.
+/client/proc/rmh_admin_private_table()
+	var/dat = "<h3>Private entries</h3>"
+	dat += "<table style='border-collapse: separate; border-spacing: 0 10px; width: 100%;'><tr>"
+	for(var/header in list("Owner", "Title", "Author", "Category", "Kind", "Actions"))
+		dat += "<th style='padding: 10px 15px; text-align: left; color: #c72222;'>[header]</th>"
+	dat += "</tr>"
+	var/listed = 0
+	for(var/owner_dir in flist("[RMH_PRIVATE_DIR]/"))
+		if(copytext(owner_dir, -1) != "/")
+			continue
+		var/owner = ckey(copytext(owner_dir, 1, -1))
+		for(var/filename in rmh_private_titles(owner))
+			var/list/entry = rmh_private_load(owner, filename)
+			if(!entry)
+				continue
+			listed++
+			var/link = "owner=[owner];id=[url_encode(filename)]"
+			dat += "<tr>"
+			dat += "<td style='padding: 12px 15px;'>[owner]</td>"
+			dat += "<td style='padding: 12px 15px;'>[html_encode(entry["book_title"])]</td>"
+			dat += "<td style='padding: 12px 15px;'>[html_encode(entry["author"])]</td>"
+			dat += "<td style='padding: 12px 15px;'>[html_encode(entry["category"])]</td>"
+			dat += "<td style='padding: 12px 15px;'>[rmh_entry_kind(entry)]</td>"
+			dat += "<td style='padding: 12px 15px;'>"
+			dat += "<a href='byond://?src=[REF(src)];rmh_private_admin=view;[link]' style='margin-right: 10px;'>View</a>"
+			dat += "<a href='byond://?src=[REF(src)];rmh_private_admin=delete;[link]'>Delete</a>"
+			dat += "</td></tr>"
+	if(!listed)
+		dat += "<tr><td colspan='6' style='padding: 20px; text-align: center;'>No private entries found</td></tr>"
+	dat += "</table>"
+	return dat
+
+/// View and Delete links of the private entry table; the caller checks admin rights.
+/client/proc/rmh_admin_private_topic(list/href_list)
+	var/owner = ckey(href_list["owner"])
+	var/filename = href_list["id"]
+	var/list/entry = rmh_private_load(owner, filename)
+	if(!entry)
+		to_chat(src, span_warning("Private entry not found!"))
+		return
+	switch(href_list["rmh_private_admin"])
+		if("view")
+			var/list/pages = rmh_archive_pages(entry["pages"])
+			show_book_content(null, list("book_title" = entry["book_title"], "text" = pages ? jointext(pages, "<hr>") : entry["text"]))
+		if("delete")
+			var/title = entry["book_title"]
+			if(alert("Are you sure you want to delete the private entry '[title]' of [owner]?", "Confirm Deletion", "Yes", "No") != "Yes" || !holder)
+				return
+			if(rmh_private_delete(owner, filename))
+				log_admin("[key_name(src)] has deleted the private entry '[title]' of [owner]")
+				message_admins("[key_name_admin(src)] has deleted the private entry '[html_encode(title)]' of [owner]")
+			manage_books()
 
 /// Fills a player book from an archive entry.
 /obj/item/book/playerbook/proc/rmh_load_entry(list/entry)
@@ -130,9 +196,7 @@ GLOBAL_LIST_INIT(rmh_book_categories, list("Apocrypha & Grimoires", "Myths & Tal
 		scroll.updateinfolinks()
 		scroll.update_appearance(UPDATE_ICON_STATE | UPDATE_NAME)
 		return scroll
-	var/obj/item/book/playerbook/book = new(location, FALSE, null, null, entry["book_title"])
-	book.rmh_load_entry(entry)
-	return book
+	return new /obj/item/book/playerbook(location, FALSE, null, null, null, null, entry)
 
 // Signed scrolls.
 

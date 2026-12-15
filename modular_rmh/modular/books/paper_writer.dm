@@ -51,7 +51,7 @@
 	for(var/mob/user as anything in rmh_writers)
 		qdel(rmh_writers[user])
 	rmh_writers = null
-	rmh_close_page_readers(src)
+	SStgui.close_uis(src)
 	return ..()
 
 /// The feather or thorn the user writes with, if any.
@@ -77,6 +77,13 @@
 /// Opens (or focuses) the writer of this paper for the user.
 /obj/item/paper/proc/rmh_open_writer(mob/user, target = "end")
 	if(!rmh_can_write(user))
+		return FALSE
+	var/reach = GLOB.rmh_reach_state.can_use_topic(istype(loc, /obj/item/manuscript) ? loc : src, user)
+	if(reach == UI_CLOSE)
+		to_chat(user, span_warning("I am too far away to write on [src]."))
+		return FALSE
+	if(reach < UI_UPDATE)
+		to_chat(user, span_warning("I can not write on [src] like this."))
 		return FALSE
 	var/datum/rmh_paper_writer/writer = LAZYACCESS(rmh_writers, user)
 	if(!writer)
@@ -209,7 +216,7 @@
 		var/number = text2num(token.group[1])
 		out += copytext(html, pos, token.index)
 		if(number >= 1 && number <= length(rmh_signatures))
-			out += "<span class=\"rmh-font rmh-font-script\"><i>[html_encode(rmh_signatures[number])]</i></span>"
+			out += "<span class=\"rmh-signature\">[html_encode(rmh_signatures[number])]</span>"
 		else
 			out += token.match
 		pos = token.index + length(token.match)
@@ -287,7 +294,7 @@
 		var/datum/rmh_paper_writer/writer = rmh_writers[user]
 		writer.rebuild_preview()
 		SStgui.update_uis(writer)
-	rmh_update_page_readers(src)
+	SStgui.update_uis(src)
 	if(istype(loc, /obj/item/manuscript))
 		var/obj/item/manuscript/manuscript = loc
 		manuscript.update_pages()
@@ -368,7 +375,7 @@
 	return istype(paper.loc, /obj/item/manuscript) ? paper.loc : paper
 
 /datum/rmh_paper_writer/ui_state(mob/user)
-	return GLOB.default_state
+	return GLOB.rmh_reach_state
 
 /datum/rmh_paper_writer/ui_status(mob/user, datum/ui_state/state)
 	if(QDELETED(paper) || user != src.user || !paper.rmh_can_write(user))
@@ -405,6 +412,7 @@
 		"edit_block" = paper.rmh_edit_block(user),
 		"edit_text" = html_decode(paper.rmh_edit_text()),
 		"signatures" = signatures,
+		"max_draft" = RMH_WRITER_MAX_DRAFT,
 	)
 
 /// Html-encoded draft from a client parameter.

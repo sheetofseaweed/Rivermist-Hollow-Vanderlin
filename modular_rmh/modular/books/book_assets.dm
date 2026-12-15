@@ -8,7 +8,13 @@
 		"rmh_page_scroll.webp" = 'modular_rmh/icons/books/rmh_page_scroll.webp',
 	)
 
-/datum/rmh_page_reader/ui_assets(mob/user)
+/obj/item/paper/ui_assets(mob/user)
+	return list(get_asset_datum(/datum/asset/simple/rmh_books))
+
+/obj/item/manuscript/ui_assets(mob/user)
+	return list(get_asset_datum(/datum/asset/simple/rmh_books))
+
+/obj/item/book/ui_assets(mob/user)
 	return list(get_asset_datum(/datum/asset/simple/rmh_books))
 
 /datum/rmh_paper_writer/ui_assets(mob/user)
