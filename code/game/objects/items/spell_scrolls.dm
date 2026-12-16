@@ -420,22 +420,29 @@
 		return "[spell_name] is not a spell a grimoire can hold."
 	if(spell_type in mastery.unlocked_spells)
 		return "I already know [spell_name]."
-	if(mastery.can_learn_spell(spell_type, guided = TRUE))
+	// A scroll places no unspent point, so only free points count.
+	var/list/plan = mastery.get_learn_plan(spell_type, guided = TRUE, use_unspent = FALSE)
+	if(!length(plan?["blockers"]))
 		return null
-	var/level_req = initial(spell_type.required_level)
-	if(level_req > 0 && mastery.get_form_level(form) < level_req)
-		return "My [form] mastery must reach [mastery.get_rank_name_for_level(level_req)] to scribe [spell_name]."
-	var/list/cost = mastery.get_spell_cost(spell_type)
+	var/list/slot_blocker = find_learn_blocker(plan, "slot")
+	if(slot_blocker)
+		return "I hold no spell slot of the [thtotext(slot_blocker["missing"])] level to cast [spell_name] from."
+	if(find_learn_blocker(plan, "rank"))
+		return "My [form] mastery must reach [mastery.get_rank_name_for_level(plan["rank"])] to scribe [spell_name]."
 	var/outside_note = mastery.is_outside_tradition(spell_type) ? ", as it lies outside my tradition" : ""
-	if((mastery.spendable_form_points[form] || 0) < cost[1])
-		if(cost[1] > 1)
-			return "I need [cost[1]] free points of [form] mastery to scribe [spell_name][outside_note]."
+	var/form_cost = plan["form_cost"]
+	if(find_learn_blocker(plan, "form_points"))
+		if(form_cost > 1)
+			return "I need [form_cost] free points of [form] mastery to scribe [spell_name][outside_note]."
 		return "I need a free point of [form] mastery to scribe [spell_name]."
 	var/technique = initial(spell_type.required_technique)
-	if(technique && (mastery.spendable_technique_points[technique] || 0) < cost[2])
-		if(cost[2] > 1)
-			return "I need [cost[2]] free points of [technique] mastery to scribe [spell_name][outside_note]."
+	var/technique_cost = plan["technique_cost"]
+	if(find_learn_blocker(plan, "technique_points"))
+		if(technique_cost > 1)
+			return "I need [technique_cost] free points of [technique] mastery to scribe [spell_name][outside_note]."
 		return "I need a free point of [technique] mastery to scribe [spell_name]."
+	if(find_learn_blocker(plan, "form"))
+		return "My craft does not reach [form]; I cannot scribe [spell_name]."
 	return "I cannot grasp [spell_name] yet; it builds on spells I do not know."
 
 // Random scrolls for admins and loot tables

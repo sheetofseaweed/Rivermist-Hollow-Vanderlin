@@ -257,39 +257,95 @@
 		cache[spell_path] = prereqs
 	return prereqs
 
-/// Whether spell_path is purchasable now; known spells return FALSE. level_grace lowers the form rank needed.
+/// Highest slot level the mind holds, 0 for none; null when the mind has no slot state.
+/datum/spell_mastery/proc/get_highest_slot()
+	var/datum/spell_slots/slots = owner?.spell_slots
+	if(!slots)
+		return null
+	for(var/level in SPELL_SLOT_MAX to SPELL_SLOT_MIN step -1)
+		if(slots.get_max(level) > 0)
+			return level
+	return 0
+
+/// Adds a blocker of this code to a learn plan; missing is left out when null.
+/proc/add_learn_blocker(list/plan, code, missing)
+	var/list/blocker = list("code" = code)
+	if(!isnull(missing))
+		blocker["missing"] = missing
+	var/list/blockers = plan["blockers"]
+	blockers += list(blocker)
+
+/// The blocker of this code in a learn plan, or null.
+/proc/find_learn_blocker(list/plan, code)
+	for(var/list/blocker as anything in plan["blockers"])
+		if(blocker["code"] == code)
+			return blocker
+	return null
+
+/// Costs, investments and blockers between this caster and spell_path; null for a non-spell or a known spell.
+/// use_unspent counts unspent points as placeable; only the window places them. level_grace lowers the rank needed.
+/datum/spell_mastery/proc/get_learn_plan(datum/action/cooldown/spell/spell_path, level_grace = 0, guided = FALSE, use_unspent = TRUE)
+	if(!ispath(spell_path, /datum/action/cooldown/spell) || (spell_path in unlocked_spells))
+		return null
+	var/form = initial(spell_path.required_form)
+	var/technique = initial(spell_path.required_technique)
+	var/list/cost = get_spell_cost(spell_path)
+	var/level_req = initial(spell_path.required_level)
+	var/rank = (form && level_req > 0) ? max(0, level_req - level_grace) : 0
+	var/form_level = get_form_level(form)
+	var/free_form = form ? (spendable_form_points[form] || 0) : 0
+	var/free_technique = technique ? (spendable_technique_points[technique] || 0) : 0
+	var/list/plan = list(
+		"form_cost" = cost[1],
+		"technique_cost" = cost[2],
+		"rank" = rank,
+		"invest_form" = form ? max(rank - form_level, cost[1] - free_form, 0) : 0,
+		"invest_technique" = technique ? max(cost[2] - free_technique, 0) : 0,
+		"blockers" = list(),
+	)
+
+	if(!guided && is_outside_tradition(spell_path))
+		add_learn_blocker(plan, "tradition")
+	if(!form_allowed(form))
+		add_learn_blocker(plan, "form")
+	var/slot_level = initial(spell_path.slot_level)
+	var/highest_slot = get_highest_slot()
+	if(!isnull(highest_slot) && isnum(slot_level) && slot_level >= SPELL_SLOT_MIN && highest_slot < slot_level)
+		add_learn_blocker(plan, "slot", slot_level)
+	for(var/prereq_path in get_spell_prerequisites(spell_path))
+		if(!(prereq_path in unlocked_spells))
+			add_learn_blocker(plan, "prerequisite")
+			break
+
+	// Investing in a form raises its level and its free points together.
+	var/placeable_form = (use_unspent && form_allowed(form)) ? unspent_form_points : 0
+	var/placeable_technique = use_unspent ? unspent_technique_points : 0
+	if(form && form_level + placeable_form < rank)
+		add_learn_blocker(plan, "rank", rank - form_level - placeable_form)
+	if(form && free_form + placeable_form < cost[1])
+		add_learn_blocker(plan, "form_points", cost[1] - free_form - placeable_form)
+	if(technique && free_technique + placeable_technique < cost[2])
+		add_learn_blocker(plan, "technique_points", cost[2] - free_technique - placeable_technique)
+	return plan
+
+/// Whether spell_path can be learned with no point placed first; known spells return FALSE.
 /// Only a guided learn, by teacher or scroll, reaches a spell outside the tradition.
 /datum/spell_mastery/proc/can_learn_spell(datum/action/cooldown/spell/spell_path, level_grace = 0, guided = FALSE)
-	if(!ispath(spell_path, /datum/action/cooldown/spell))
+	var/list/plan = get_learn_plan(spell_path, level_grace, guided)
+	if(!plan || length(plan["blockers"]))
 		return FALSE
-	if(spell_path in unlocked_spells)
-		return FALSE
-	if(!guided && is_outside_tradition(spell_path))
-		return FALSE
+	return !plan["invest_form"] && !plan["invest_technique"]
 
-	var/technique = initial(spell_path.required_technique)
-	var/form = initial(spell_path.required_form)
-	var/level_req = initial(spell_path.required_level)
-	var/list/cost = get_spell_cost(spell_path)
-
-	if(!form_allowed(form))
+/// Places the unspent points the plan asks for into the spell's tracks, then learns it.
+/datum/spell_mastery/proc/try_invest_and_learn(datum/action/cooldown/spell/spell_path)
+	var/list/plan = get_learn_plan(spell_path)
+	if(!plan || length(plan["blockers"]))
 		return FALSE
-	if(form && (spendable_form_points[form] || 0) < cost[1])
+	if(plan["invest_form"] && !invest_form(initial(spell_path.required_form), plan["invest_form"]))
 		return FALSE
-	if(technique && (spendable_technique_points[technique] || 0) < cost[2])
+	if(plan["invest_technique"] && !invest_technique(initial(spell_path.required_technique), plan["invest_technique"]))
 		return FALSE
-
-	if(level_req > 0)
-		if(form && get_form_level(form) < max(0, level_req - level_grace))
-			return FALSE
-
-	var/list/prereqs = get_spell_prerequisites(spell_path)
-	if(length(prereqs))
-		for(var/prereq_path in prereqs)
-			if(!(prereq_path in unlocked_spells))
-				return FALSE
-
-	return TRUE
+	return try_learn_spell(spell_path)
 
 /datum/spell_mastery/proc/try_learn_spell(datum/action/cooldown/spell/spell_path, level_grace = 0, guided = FALSE)
 	if(!can_learn_spell(spell_path, level_grace, guided))

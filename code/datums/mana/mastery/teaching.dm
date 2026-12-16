@@ -136,21 +136,27 @@
 		return "[student] already knows [spell_name]."
 	if(!student_mastery.form_allowed(form))
 		return "[student]'s craft does not reach [form]; [spell_name] is beyond [student.p_them()]."
-	if(student_mastery.can_learn_spell(spell_path, TEACH_SPELL_LEVEL_GRACE, TRUE))
+	// A lesson places none of the student's unspent points, so only free points count.
+	var/list/plan = student_mastery.get_learn_plan(spell_path, TEACH_SPELL_LEVEL_GRACE, TRUE, FALSE)
+	if(!length(plan?["blockers"]))
 		return null
-	var/needed_level = max(0, initial(spell_path.required_level) - TEACH_SPELL_LEVEL_GRACE)
-	if(needed_level > 0 && student_mastery.get_form_level(form) < needed_level)
+	var/list/slot_blocker = find_learn_blocker(plan, "slot")
+	if(slot_blocker)
+		return "[student] holds no spell slot of the [thtotext(slot_blocker["missing"])] level to cast [spell_name] from."
+	var/needed_level = plan["rank"]
+	if(find_learn_blocker(plan, "rank"))
 		return "[student] needs [needed_level] point[needed_level == 1 ? "" : "s"] of [form] mastery before I can guide [student.p_them()] into [spell_name]."
-	var/list/cost = student_mastery.get_spell_cost(spell_path)
 	var/outside_note = student_mastery.is_outside_tradition(spell_path) ? ", as it lies outside [student.p_their()] tradition" : ""
-	if((student_mastery.spendable_form_points[form] || 0) < cost[1])
-		if(cost[1] > 1)
-			return "[student] needs [cost[1]] free points of [form] mastery to spend on [spell_name][outside_note]."
+	var/form_cost = plan["form_cost"]
+	if(find_learn_blocker(plan, "form_points"))
+		if(form_cost > 1)
+			return "[student] needs [form_cost] free points of [form] mastery to spend on [spell_name][outside_note]."
 		return "[student] has no free point of [form] mastery to spend on [spell_name]."
 	var/technique = initial(spell_path.required_technique)
-	if(technique && (student_mastery.spendable_technique_points[technique] || 0) < cost[2])
-		if(cost[2] > 1)
-			return "[student] needs [cost[2]] free points of [technique] mastery to spend on [spell_name][outside_note]."
+	var/technique_cost = plan["technique_cost"]
+	if(find_learn_blocker(plan, "technique_points"))
+		if(technique_cost > 1)
+			return "[student] needs [technique_cost] free points of [technique] mastery to spend on [spell_name][outside_note]."
 		return "[student] has no free point of [technique] mastery to spend on [spell_name]."
 	return "[student] has not learned the spells [spell_name] builds on."
 
