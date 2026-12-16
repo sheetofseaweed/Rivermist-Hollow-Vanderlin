@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/mage_hand
 	name = "Mage Hand"
-	desc = "Shape an arcyne hand that can touch a visible living target from afar, or yourself. Cast on a loose object, it holds the object for you to float about or work from afar."
+	desc = "Shape an arcane hand that can touch a visible living target from afar, or yourself. Cast on a loose object, it holds the object for you to float about or work from afar."
 	button_icon_state = "prestidigitation"
 	self_cast_possible = TRUE
 	cast_range = 14
@@ -11,7 +11,7 @@
 	cooldown_time = 2 MINUTES
 	spell_cost = 0
 
-	invocation = "Manus arcyne."
+	invocation = "Manus arcana."
 	invocation_type = INVOCATION_WHISPER
 
 	slot_level = 0

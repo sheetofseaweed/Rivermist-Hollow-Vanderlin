@@ -293,7 +293,7 @@
 
 /datum/spell_node/guidance
 	name = "Guidance"
-	desc = "Provide arcyne assistance to aid in both study and combat." //this was "divine assistance" before??? its an arcyne spell you wot
+	desc = "Provide arcane assistance to aid in both study and combat." //this was "divine assistance" before??? its an arcane spell you wot
 	node_x = LEFT_X_TIER_2
 	node_y = LEFT_Y_LEFT
 	prerequisites = list(/datum/spell_node/light)
@@ -302,7 +302,7 @@
 
 /datum/spell_node/magic_stone
 	name = "Magicians Brick"
-	desc = "Concentrate your intellect into an arcyne brick."
+	desc = "Concentrate your intellect into an arcane brick."
 	node_x = LEFT_X_TIER_2
 	node_y = LEFT_Y_LEFT - 50
 	prerequisites = list(/datum/spell_node/light)
@@ -363,7 +363,7 @@
 
 /datum/spell_node/mage_hand
 	name = "Mage Hand"
-	desc = "Shape a distant arcyne hand for careful remote touch. (ERP spell)"
+	desc = "Shape a distant arcane hand for careful remote touch. (ERP spell)"
 	node_x = 0
 	node_y = 160
 	prerequisites = list(/datum/spell_node/prestidigitation)
@@ -454,7 +454,7 @@
 
 /datum/spell_node/frostbolt
 	name = "Frostbolt"
-	desc = "Launch a shard of arcyne ice at your enemy."
+	desc = "Launch a shard of arcane ice at your enemy."
 	node_x = UP_X_RIGHT
 	node_y = UP_Y_TIER_3
 	prerequisites = list(/datum/spell_node/beam_of_frost)

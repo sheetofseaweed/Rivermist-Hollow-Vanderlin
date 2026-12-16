@@ -1,7 +1,7 @@
 // Magic Missile: three unerring bolts, one more per upcast step.
 /datum/action/cooldown/spell/projectile/magic_missile
 	name = "Magic Missile"
-	desc = "Loose three bolts of arcyne force that home in on a creature and cannot be dodged or deflected. Each bolt deals 13 damage, scaled by rank. Every slot level above the first adds a bolt, seven at level 5. Minor: a single 10-damage bolt, scaled like a cantrip."
+	desc = "Loose three bolts of arcane force that home in on a creature and cannot be dodged or deflected. Each bolt deals 13 damage, scaled by rank. Every slot level above the first adds a bolt, seven at level 5. Minor: a single 10-damage bolt, scaled like a cantrip."
 	button_icon_state = "missile"
 	sound = 'sound/magic/vlightning.ogg'
 

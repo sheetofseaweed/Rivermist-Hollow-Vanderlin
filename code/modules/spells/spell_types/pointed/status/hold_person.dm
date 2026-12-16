@@ -75,13 +75,13 @@
 	src.save_penalty = save_penalty
 	// A warded target shrugs the hold off before it takes; the cast stays paid.
 	if(antimagic_flags && new_owner?.can_block_magic(antimagic_flags))
-		new_owner.visible_message(span_warning("The arcyne hold slides off [new_owner]!"), span_warning("Something grasps at my limbs and slides away."))
+		new_owner.visible_message(span_warning("The arcane hold slides off [new_owner]!"), span_warning("Something grasps at my limbs and slides away."))
 		playsound(new_owner, 'sound/magic/magic_nulled.ogg', 100)
 		qdel(src)
 		return FALSE
 	// The landing roll: a success leaves only a brief slow and no hold.
 	if(new_owner && passes_save(new_owner))
-		new_owner.visible_message(span_warning("[new_owner] strains against the arcyne hold and keeps moving!"), span_notice("I resist the hold, though my limbs drag."))
+		new_owner.visible_message(span_warning("[new_owner] strains against the arcane hold and keeps moving!"), span_notice("I resist the hold, though my limbs drag."))
 		new_owner.apply_status_effect(/datum/status_effect/debuff/hold_person_drag)
 		qdel(src)
 		return FALSE
@@ -92,7 +92,7 @@
 	. = ..()
 	COOLDOWN_START(src, break_roll_cooldown, break_interval)
 	hold()
-	owner.visible_message(span_danger("[owner] locks rigid, seized by arcyne force!"), span_userdanger("My limbs lock in place!"))
+	owner.visible_message(span_danger("[owner] locks rigid, seized by arcane force!"), span_userdanger("My limbs lock in place!"))
 
 /datum/status_effect/debuff/held_person/tick()
 	if(COOLDOWN_FINISHED(src, break_roll_cooldown))
@@ -126,13 +126,13 @@
 	if(!passes_save(owner))
 		to_chat(owner, span_warning("I strain against the hold, but it does not give."))
 		return FALSE
-	owner.visible_message(span_warning("[owner] wrenches free of the arcyne hold!"), span_notice("I wrench free of the hold!"))
+	owner.visible_message(span_warning("[owner] wrenches free of the arcane hold!"), span_notice("I wrench free of the hold!"))
 	qdel(src)
 	return TRUE
 
 /atom/movable/screen/alert/status_effect/debuff/held_person
 	name = "Held"
-	desc = "Arcyne force locks my limbs. I can strain against it every few seconds."
+	desc = "Arcane force locks my limbs. I can strain against it every few seconds."
 	icon_state = "paralyze"
 
 /// After a hold ends, the same mind cannot be seized again for a while.

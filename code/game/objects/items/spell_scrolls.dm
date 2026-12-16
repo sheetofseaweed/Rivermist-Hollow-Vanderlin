@@ -11,7 +11,7 @@
 
 /obj/item/spell_scroll
 	name = "spell scroll"
-	desc = "Parchment dense with arcyne script, written to be spoken once."
+	desc = "Parchment dense with arcane script, written to be spoken once."
 	icon = 'icons/roguetown/items/misc.dmi'
 	icon_state = "scroll"
 	w_class = WEIGHT_CLASS_SMALL

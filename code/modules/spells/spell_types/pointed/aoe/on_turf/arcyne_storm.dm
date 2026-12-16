@@ -47,7 +47,7 @@
 		if(owner?.spares_ally(L))
 			continue
 		L.adjustBruteLoss(tick_damage, damage_type = BCLASS_CUT)
-		to_chat(L, span_userdanger("I'm cut by an arcyne force!"))
+		to_chat(L, span_userdanger("I'm cut by an arcane force!"))
 
 /obj/effect/temp_visual/arcyne_storm
 	name = "vortex energy"

@@ -17,7 +17,7 @@
 /obj/item/spellbook_unfinished/pre_arcyne
 	name = "tome in waiting"
 	icon_state = "spellbook_unfinished"
-	desc = "A fully bound tome of scroll paper. It's lacking a certain arcyne energy."
+	desc = "A fully bound tome of scroll paper. It's lacking a certain arcane energy."
 
 /obj/item/spellbook_unfinished/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
 	if(!istype(tool, /obj/item/paper/scroll))
@@ -39,7 +39,7 @@
 
 	playsound(src, 'sound/items/book_open.ogg', 100, TRUE)
 	if(GET_MOB_SKILL_VALUE(user, /datum/attribute/skill/magic/arcane) > SKILL_LEVEL_NONE)
-		to_chat(user, span_notice("The book is bound. I must find a catalyst to channel the arcyne into it now."))
+		to_chat(user, span_notice("The book is bound. I must find a catalyst to channel the arcane into it now."))
 	else
 		to_chat(user, span_notice("I've made an empty book of thick, useless scroll paper. I can't even thumb through it!"))
 	new /obj/item/spellbook_unfinished/pre_arcyne(loc)
@@ -49,7 +49,7 @@
 
 /obj/item/spellbook_unfinished/pre_arcyne/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
 	if(istype(tool, /obj/item/gem/amethyst))
-		user.visible_message(span_notice("[user] runs arcyne energy into [tool], but its artificial lattice pulses and falls dormant."), span_notice("I run my arcyne energy into the crystal. Its artificial lattice pulses and falls dormant; it is not strong enough to make a spellbook."))
+		user.visible_message(span_notice("[user] runs arcane energy into [tool], but its artificial lattice pulses and falls dormant."), span_notice("I run my arcane energy into the crystal. Its artificial lattice pulses and falls dormant; it is not strong enough to make a spellbook."))
 		return ITEM_INTERACT_BLOCKING
 
 	if(isturf(loc) && !locate(/obj/structure/table) in loc)
@@ -65,7 +65,7 @@
 	if(istype(tool, /obj/item/natural/stone))
 		var/obj/item/natural/stone/stone = tool
 		if(!stone.magic_power)
-			to_chat(user, span_notice("This is a mere rock—it has no arcyne potential."))
+			to_chat(user, span_notice("This is a mere rock—it has no arcane potential."))
 			return ITEM_INTERACT_BLOCKING
 		apply_stone_catalyst(user, stone)
 		return ITEM_INTERACT_SUCCESS
@@ -143,7 +143,7 @@
 		return
 	user.visible_message(
 		span_warning("[user] crushes [gem], and its powder seeps into [src]."),
-		span_notice("I run my arcyne energy into the crystal. It shatters and seeps into the tome, covering its pages in unknowable runes."),
+		span_notice("I run my arcane energy into the crystal. It shatters and seeps into the tome, covering its pages in unknowable runes."),
 	)
 	finish_book(user, gem, book_type)
 
@@ -155,7 +155,7 @@
 	if(GET_MOB_SKILL_VALUE(user, /datum/attribute/skill/magic/arcane) > SKILL_LEVEL_NONE)
 		user.visible_message(
 			span_warning("[user] crushes [stone], and its powder seeps into [src]."),
-			span_notice("I join my arcyne energy with the stone. It dissolves into motes of ash and unknowable runes cover the tome."),
+			span_notice("I join my arcane energy with the stone. It dissolves into motes of ash and unknowable runes cover the tome."),
 		)
 		finish_book(user, stone, book_type, born_of_rock = TRUE, extra_desc = " Traces of multicolored stone limn its margins.")
 		return
@@ -186,13 +186,13 @@
 	if(GET_MOB_SKILL_VALUE(user, /datum/attribute/skill/magic/arcane) > SKILL_LEVEL_NONE)
 		user.visible_message(
 			span_warning("[user] imbues [melded], and it fuses into [src]."),
-			span_notice("I join my arcyne energy with [melded]. It dissolves into motes of energy and unknowable runes cover the tome."),
+			span_notice("I join my arcane energy with [melded]. It dissolves into motes of energy and unknowable runes cover the tome."),
 		)
 		finish_book(user, melded, book_type)
 		return
 	user.visible_message(
 		span_warning("[melded] violently explodes on the surface of [src]!"),
-		span_notice("I should have known that meddling with the arcyne was dangerous!"),
+		span_notice("I should have known that meddling with the arcane was dangerous!"),
 	)
 	user.electrocute_act(shock_damage, src)
 	qdel(melded)

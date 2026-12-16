@@ -678,7 +678,7 @@
 
 /atom/movable/screen/alert/status_effect/buff/churnernegative
 	name = "Magick Distorted"
-	desc = "That infernal contraption is sapping my very arcyne essence!"
+	desc = "That infernal contraption is sapping my very arcane essence!"
 	icon_state = "buff"
 
 
@@ -691,14 +691,14 @@
 /datum/status_effect/buff/churnernegative/on_apply()
 	. = ..()
 	ADD_TRAIT(owner, TRAIT_ANTIMAGIC, TRAIT_STATUS_EFFECT(id))
-	to_chat(owner, span_warning("I feel as if my connection to the Arcyne disappears entirely. The air feels still..."))
-	owner.visible_message("[owner]'s arcyne aura seems to fade.")
+	to_chat(owner, span_warning("I feel as if my connection to the Arcane disappears entirely. The air feels still..."))
+	owner.visible_message("[owner]'s arcane aura seems to fade.")
 
 /datum/status_effect/buff/churnernegative/on_remove()
 	. = ..()
 	REMOVE_TRAIT(owner, TRAIT_ANTIMAGIC, TRAIT_STATUS_EFFECT(id))
-	to_chat(owner, span_warning("I feel my connection to the arcyne surround me once more."))
-	owner.visible_message("[owner]'s arcyne aura seems to return once more.")
+	to_chat(owner, span_warning("I feel my connection to the arcane surround me once more."))
+	owner.visible_message("[owner]'s arcane aura seems to return once more.")
 
 /datum/status_effect/buff/lux_drank/baothavitae
 	tick_interval = STATUS_EFFECT_NO_TICK

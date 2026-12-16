@@ -2,7 +2,7 @@
 
 /obj/item/spellbook
 	name = "grimoire"
-	desc = "A bound book of arcyne notes, waiting for a mind to claim it."
+	desc = "A bound book of arcane notes, waiting for a mind to claim it."
 	icon = 'icons/roguetown/items/books.dmi'
 	icon_state = "spellbookbrown_0"
 	slot_flags = ITEM_SLOT_HIP
@@ -99,6 +99,34 @@
 /obj/item/spellbook/proc/get_bound_mind()
 	RETURN_TYPE(/datum/mind)
 	return bound_mind_ref?.resolve()
+
+/// TRUE when the book is on this mob: held, worn, or inside something they carry, however deep.
+/obj/item/spellbook/proc/is_carried_by(mob/holder)
+	if(!holder)
+		return FALSE
+	var/atom/place = loc
+	while(place && !isturf(place))
+		if(place == holder)
+			return TRUE
+		place = place.loc
+	return FALSE
+
+/// Brings the book to its owner's hands or feet, taking it out of a hand or a container the proper way.
+/obj/item/spellbook/proc/return_to(mob/living/owner)
+	var/turf/here = get_turf(owner)
+	if(!here)
+		return FALSE
+	var/atom/holder = loc
+	if(ismob(holder))
+		var/mob/carrier = holder
+		carrier.transferItemToLoc(src, here, force = TRUE)
+	else if(holder)
+		// A container forgets the book only through its own take; a plain move leaves it listed inside.
+		SEND_SIGNAL(holder, COMSIG_TRY_STORAGE_TAKE, src, here, TRUE)
+	if(loc != here)
+		forceMove(here)
+	owner.put_in_hands(src)
+	return TRUE
 
 /// Binds the book to a mind. The first binder claims the book's points.
 /obj/item/spellbook/proc/bind_owner(datum/mind/new_owner)
@@ -215,7 +243,7 @@
 	update_appearance(UPDATE_ICON_STATE)
 	user?.update_inv_hands()
 
-/// Readers weaker in the arcyne than the owner get a shock instead of the pages.
+/// Readers weaker in the arcane than the owner get a shock instead of the pages.
 /obj/item/spellbook/proc/compare_magic(mob/user, recoil = TRUE)
 	var/datum/mind/bound = get_bound_mind()
 	if(!bound || user.mind == bound || (user in allowed_readers))
@@ -234,7 +262,7 @@
 /obj/item/spellbook/proc/recoil(mob/living/user)
 	if(QDELETED(user))
 		return
-	user.visible_message(span_warning("[src] shoots out a spark of angry, arcyne energy at [user]!"))
+	user.visible_message(span_warning("[src] shoots out a spark of angry, arcane energy at [user]!"))
 	user.electrocute_act(5, src)
 
 /// Smacking someone with the book chains them as an allowed reader instead of hurting them.
@@ -267,43 +295,43 @@
 
 /obj/item/spellbook/horrible
 	name = "poorly made grimoire"
-	desc = "A poorly made book, it barely glows with arcyne and has only small notes on arcyne symbols."
+	desc = "A poorly made book, it barely glows with arcane and has only small notes on arcane symbols."
 	bookquality = 1
 	sellprice = 15
 
 /obj/item/spellbook/mid
 	name = "beginner's grimoire"
-	desc = "An obviously handcrafted book, it glows occasionally with arcyne and has a meager amount of notes on arcyne symbols."
+	desc = "An obviously handcrafted book, it glows occasionally with arcane and has a meager amount of notes on arcane symbols."
 	bookquality = 2
 	sellprice = 30
 
 /obj/item/spellbook/apprentice
 	name = "apprentice grimoire"
-	desc = "A carefully made book, faintly glowing with arcyne and half filled with notes and theory on arcyne symbols."
+	desc = "A carefully made book, faintly glowing with arcane and half filled with notes and theory on arcane symbols."
 	bookquality = 3
 	sellprice = 75
 
 /obj/item/spellbook/adept
 	name = "adept grimoire"
-	desc = "A well-made book, it shines moderately with arcyne light. It has been filled with notes of varying degrees on the arcyne."
+	desc = "A well-made book, it shines moderately with arcane light. It has been filled with notes of varying degrees on the arcane."
 	bookquality = 4
 	sellprice = 150
 
 /obj/item/spellbook/expert
 	name = "expert grimoire"
-	desc = "A well cared for book, shining brightly with arcyne. It has many runes and arcyne symbols scribed within, with detailed notes."
+	desc = "A well cared for book, shining brightly with arcane. It has many runes and arcane symbols scribed within, with detailed notes."
 	bookquality = 6
 	sellprice = 200
 
 /obj/item/spellbook/master
 	name = "masterful grimoire"
-	desc = "A crackling, glowing book, filled with advanced arcyne runes and symbols that hurt the mind to stare at. A true master of the arcyne has left their mark behind."
+	desc = "A crackling, glowing book, filled with advanced arcane runes and symbols that hurt the mind to stare at. A true master of the arcane has left their mark behind."
 	bookquality = 8
 	sellprice = 250
 
 /obj/item/spellbook/legendary
 	name = "legendary grimoire"
-	desc = "An incredible book that gives off glowing arcyne motes, it is filled with runes and arcyne theories that is hard for even masters of arcyne to understand. The arcyne script glows and practically whispers from the page..."
+	desc = "An incredible book that gives off glowing arcane motes, it is filled with runes and arcane theories that is hard for even masters of arcane to understand. The arcane script glows and practically whispers from the page..."
 	bookquality = 12
 	sellprice = 400
 

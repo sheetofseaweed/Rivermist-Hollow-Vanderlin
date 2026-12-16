@@ -479,7 +479,7 @@
 
 /atom/movable/screen/alert/status_effect/debuff/manabloom_silence
 	name = "Silenced"
-	desc = span_notice("You are blocked from the arcyne.")
+	desc = span_notice("You are blocked from the Weave.")
 	icon_state = "spellblock"
 
 // ---------------------- MATRICARIA CHILL ----------------------------

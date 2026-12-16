@@ -173,7 +173,7 @@
 
 /obj/item/mana_battery/mana_crystal/small/focus //really only exists for debug.
 	name = "focused small primordial quartz crystal"
-	desc = "A Primordial Quartz Crystal entwined in gold and arcyne meld."
+	desc = "A Primordial Quartz Crystal entwined in gold and arcane meld."
 	icon_state = "foci"
 
 /obj/item/mana_battery/mana_crystal/small/focus/get_initial_mana_pool_type()

@@ -127,7 +127,7 @@
 		return "I need a student other than myself."
 	var/datum/spell_mastery/student_mastery = student.mind?.spell_mastery
 	if(!student_mastery)
-		return "[student] has no grasp of the arcyne to build on."
+		return "[student] has no grasp of the arcane to build on."
 	if(student.stat != CONSCIOUS)
 		return "[student] is in no state to learn."
 	if(!teacher.Adjacent(student))

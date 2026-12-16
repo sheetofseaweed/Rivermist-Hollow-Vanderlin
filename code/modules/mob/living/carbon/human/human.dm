@@ -841,10 +841,16 @@
 	VV_DROPDOWN_OPTION(VV_HK_SET_SPECIES, "Set Species")
 	VV_DROPDOWN_OPTION(VV_HK_CORONATE, "Coronate")
 	VV_DROPDOWN_OPTION(VV_HK_CHANGE_TITLE, "Change Title")
+	VV_DROPDOWN_OPTION(VV_HK_GRANT_DEVOTION, "Grant Devotion")
+	VV_DROPDOWN_OPTION(VV_HK_GRANT_SPELL_SLOTS, "Grant Spell Slots")
 	VV_DROPDOWN_OPTION(VV_HK_BREAST_TEST_PANEL, "Breast Test Panel")
 
 /mob/living/carbon/human/vv_do_topic(list/href_list)
 	. = ..()
+	if(href_list[VV_HK_GRANT_DEVOTION])
+		usr.client?.holder?.grant_devotion(src)
+	if(href_list[VV_HK_GRANT_SPELL_SLOTS])
+		usr.client?.debug_grant_spell_slots(src)
 	if(href_list[VV_HK_BREAST_TEST_PANEL])
 		if(!check_rights(R_SPAWN))
 			return

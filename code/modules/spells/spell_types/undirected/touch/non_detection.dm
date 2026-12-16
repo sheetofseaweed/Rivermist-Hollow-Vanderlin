@@ -10,7 +10,7 @@
 
 	hand_path = /obj/item/melee/touch_attack/nondetection
 	draw_message = "I prepare to form a magical shroud."
-	drop_message = "I release my arcyne focus."
+	drop_message = "I release my arcane focus."
 	charges = 2
 
 	slot_level = 2
@@ -59,7 +59,7 @@
 	return TRUE
 
 /obj/item/melee/touch_attack/nondetection
-	name = "\improper arcyne focus"
+	name = "\improper arcane focus"
 	desc = "Touch a creature to cover them in an anti-scrying shroud for two daes, consumes some ash as a catalyst."
 	color = "#3FBAFD"
 

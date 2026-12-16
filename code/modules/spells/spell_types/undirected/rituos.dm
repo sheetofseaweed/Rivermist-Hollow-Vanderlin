@@ -43,7 +43,7 @@
 
 	choices = sortList(choices)
 
-	var/choice = browser_input_list(cast_on, "Choose an arcyne expression of the Lesser Work", "HER WORKS", choices)
+	var/choice = browser_input_list(cast_on, "Choose an arcane expression of the Lesser Work", "HER WORKS", choices)
 	if(QDELETED(cast_on) || QDELETED(src))
 		return
 
@@ -54,7 +54,7 @@
 
 	if(!(cast_on.mob_biotypes & MOB_UNDEAD))
 		cast_on.visible_message(
-			span_warning("The pallor of the grave descends across [cast_on]'s skin in a wave of arcyne energy..."),
+			span_warning("The pallor of the grave descends across [cast_on]'s skin in a wave of arcane energy..."),
 			span_boldwarning("A deathly chill overtakes my body at my first culmination of the Lesser Work! I feel my heart slow down in my chest...")
 		)
 		cast_on.mob_biotypes |= MOB_UNDEAD
@@ -70,7 +70,7 @@
 	cast_on.update_body_parts()
 	cast_on.visible_message(
 		span_warning("Faint runes flare beneath [cast_on]'s skin before their flesh suddenly slides away from their [part_to_bonify.name]!"),
-		span_notice("I feel arcyne power surge throughout my frail mortal form, as the Rituos takes its terrible price from my [part_to_bonify.name].")
+		span_notice("I feel arcane power surge throughout my frail mortal form, as the Rituos takes its terrible price from my [part_to_bonify.name].")
 	)
 
 	if(!length(get_unskeletonized_bodyparts(cast_on)))
@@ -85,7 +85,7 @@
 			cast_on.adjust_spell_points(18)
 		cast_on.visible_message(
 			span_boldwarning("[cast_on]'s form swells with terrible power as they cast away almost all of \
-			the remnants of their mortal flesh, arcyne runes glowing upon their exposed bones..."),
+			the remnants of their mortal flesh, arcane runes glowing upon their exposed bones..."),
 			span_notice("I HAVE DONE IT! I HAVE COMPLETED HER LESSER WORK! I stand at the cusp of unspeakable power, but something is yet missing...")
 		)
 		ADD_TRAIT(cast_on, TRAIT_NOHUNGER, "[type]")
@@ -97,7 +97,7 @@
 
 	RegisterSignal(cast_on, COMSIG_LIVING_DREAM_END, PROC_REF(on_dream_end))
 	var/datum/action/cooldown/spell = new spell_type(src)
-	to_chat(cast_on, span_notice("The Lesser Work of Rituos floods my mind with stolen arcyne knowledge: I can now cast [spell.name] until I next rest..."))
+	to_chat(cast_on, span_notice("The Lesser Work of Rituos floods my mind with stolen arcane knowledge: I can now cast [spell.name] until I next rest..."))
 	cast_on.add_spell(spell)
 	granted_spell = WEAKREF(spell)
 

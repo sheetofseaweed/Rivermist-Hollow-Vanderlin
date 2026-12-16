@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/aoe/on_turf/ensnare
 	name = "Ensnare"
-	desc = "Tendrils of arcyne force grasp at all in an area. Each creature rolls speed: on a success it only stumbles for 1 second; on a failure it is held in place for 4 seconds, and a beast is paralysed as long. A higher slot adds nothing to it."
+	desc = "Tendrils of arcane force grasp at all in an area. Each creature rolls speed: on a success it only stumbles for 1 second; on a failure it is held in place for 4 seconds, and a beast is paralysed as long. A higher slot adds nothing to it."
 	button_icon_state = "ensnare"
 	point_cost = 3
 
@@ -53,7 +53,7 @@
 			L.Paralyze(hold_time, ignore_canstun = TRUE)
 		L.Immobilize(hold_time)
 		L.OffBalance(hold_time)
-		L.visible_message(span_warning("[L] is held by tendrils of arcyne force!"))
+		L.visible_message(span_warning("[L] is held by tendrils of arcane force!"))
 		new /obj/effect/temp_visual/slowdown_spell_aoe/long(get_turf(L), hold_time)
 
 /obj/effect/temp_visual/slowdown_spell_aoe

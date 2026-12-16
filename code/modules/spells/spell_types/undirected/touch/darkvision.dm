@@ -10,7 +10,7 @@
 
 	hand_path = /obj/item/melee/touch_attack/darkvision
 	draw_message = "I prepare to grant Darkvision."
-	drop_message = "I release my arcyne focus."
+	drop_message = "I release my arcane focus."
 	charges = 3
 
 	slot_level = 1
@@ -36,14 +36,14 @@
 	var/duration_increase = get_rank_multiplier() * 2 MINUTES
 
 	if(victim != caster)
-		caster.visible_message("[caster] draws a glyph in the air and touches [victim] with an arcyne focus.")
+		caster.visible_message("[caster] draws a glyph in the air and touches [victim] with an arcane focus.")
 	else
-		caster.visible_message("[caster] draws a glyph in the air and touches themselves with an arcyne focus.")
+		caster.visible_message("[caster] draws a glyph in the air and touches themselves with an arcane focus.")
 
 	victim.apply_status_effect(/datum/status_effect/buff/darkvision, (10 MINUTES + duration_increase) * hand_duration_multiplier)
 	return TRUE
 
 /obj/item/melee/touch_attack/darkvision
-	name = "\improper arcyne focus"
+	name = "\improper arcane focus"
 	desc = "Touch a creature to grant them Darkvision for half a dae."
 	color = "#3FBAFD"

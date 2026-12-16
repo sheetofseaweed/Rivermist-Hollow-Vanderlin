@@ -309,7 +309,7 @@ GLOBAL_LIST_INIT(attunement_colors, list(
 	)
 
 /datum/attunement/arcyne
-	name = "Arcyne"
+	name = "Arcane"
 	desc = ""
 
 	alignments = list(

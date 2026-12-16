@@ -94,7 +94,7 @@
 	if(istype(tool, /obj/item/ore/cinnabar))
 		if(amount < 8)
 			amount = 8
-			to_chat(user, span_notice("I press arcyne magic into \the [tool/name] and the red crystals within melt into quicksilver, quickly sinking into \the [name]."))
+			to_chat(user, span_notice("I press arcane magic into \the [tool/name] and the red crystals within melt into quicksilver, quickly sinking into \the [name]."))
 			return ITEM_INTERACT_SUCCESS
 
 /obj/item/chalk/attack_self(mob/living/carbon/human/user, list/modifiers)
@@ -122,7 +122,7 @@
 	if(do_after(user, crafttime, target = src))
 		if(QDELETED(src) || !pickrune)
 			return
-		user.visible_message(span_warning("[user] scribes an arcyne rune with [user.p_their()] [src]!"), \
+		user.visible_message(span_warning("[user] scribes an arcane rune with [user.p_their()] [src]!"), \
 		span_notice("I finish dragging the [src] in symbols and circles, leaving behind a [pickrune.name]."))
 		src.amount--
 		new pickrune(Turf)
@@ -162,7 +162,7 @@
 		return ITEM_INTERACT_BLOCKING
 
 	playsound(src, 'sound/magic/scrapeblade.ogg', 100, TRUE)
-	to_chat(user, span_notice("I press arcyne magic into the blade and it throbs in a deep purple..."))
+	to_chat(user, span_notice("I press arcane magic into the blade and it throbs in a deep purple..."))
 	var/obj/arcyne_knife = new /obj/item/weapon/knife/dagger/silver/arcyne
 	qdel(tool)
 	qdel(src)
@@ -205,7 +205,7 @@
 	if(do_after(user, crafttime, target = src))
 		if(QDELETED(src) || !pickrune)
 			return
-		user.visible_message(span_warning("[user] carves an arcyne rune with [user.p_their()] [src]!"), \
+		user.visible_message(span_warning("[user] carves an arcane rune with [user.p_their()] [src]!"), \
 		span_notice("I finish dragging the blade in symbols and circles, leaving behind a [pickrune.name]."))
 		new pickrune(Turf, chosen_keyword)
 
@@ -235,7 +235,7 @@
 /obj/item/mimictrinket
 	item_weight = 30 GRAMS
 	name = "mimic trinket"
-	desc = "A small mimic, imbued with the arcyne to make it docile. It can transform into most things it touches."
+	desc = "A small mimic, imbued with the arcane to make it docile. It can transform into most things it touches."
 	icon = 'icons/roguetown/items/misc.dmi'
 	icon_state = "mimic_trinket"
 	possible_item_intents = list(/datum/intent/use)
@@ -287,7 +287,7 @@
 /obj/item/hourglass/temporal
 	item_weight = 300 GRAMS
 	name = "temporal hourglass"
-	desc = "An arcyne infused hourglass that glows with magick."
+	desc = "An arcane infused hourglass that glows with magick."
 	icon = 'icons/obj/hourglass.dmi'
 	icon_state = "hourglass_idle"
 	var/turf/target
@@ -327,8 +327,8 @@
 
 /obj/item/clothing/ring/arcanesigil
 	item_weight = 30 GRAMS
-	name = "arcyne sigil"
-	desc = "A radiantly shimmering sigil within an amulet, It seems to pulse with intense arcynic flows."
+	name = "arcane sigil"
+	desc = "A radiantly shimmering sigil within an amulet, It seems to pulse with intense arcane flows."
 	icon = 'icons/roguetown/items/misc.dmi'
 	icon_state = "amulet"
 	var/cdtime = 30 MINUTES
@@ -337,7 +337,7 @@
 /obj/item/clothing/ring/arcanesigil/attack_self(mob/living/carbon/human/user, list/modifiers)
 	if(ready)
 		if(do_after(user, 25, target = src))
-			to_chat(user,span_notice("[src] heats up to an almost burning temperature, flooding you with overwhelming arcyne knowledge!"))
+			to_chat(user,span_notice("[src] heats up to an almost burning temperature, flooding you with overwhelming arcane knowledge!"))
 			ready = FALSE
 			addtimer(CALLBACK(src, PROC_REF(revert), user), cdtime,TIMER_STOPPABLE) // Minus two so we play the sound and decap faster
 			user.adjust_stat_modifier(STATMOD_SIGIL, list(/datum/attribute/skill/magic/arcane = 10))
@@ -437,7 +437,7 @@
 /obj/item/rope/chain/bindingshackles
 	item_weight = 400 GRAMS
 	name = "planar binding shackles"
-	desc = "arcyne shackles imbued to bind other-planar creatures intelligence to this plane. They will not be under your thrall and a deal will need to be made."
+	desc = "arcane shackles imbued to bind other-planar creatures intelligence to this plane. They will not be under your thrall and a deal will need to be made."
 	var/mob/living/fam
 	var/tier = 1
 	var/being_used = FALSE
@@ -455,7 +455,7 @@
 			var/crafttime = (100 - ((GET_MOB_SKILL_VALUE_OLD(user, /datum/attribute/skill/magic/arcane))*5))
 			if(do_after(user, crafttime, target = src))
 				playsound(src, 'sound/items/book_close.ogg', 100, TRUE)
-				to_chat(user, span_notice("I mold the [P] into the [src] with my arcyne power."))
+				to_chat(user, span_notice("I mold the [P] into the [src] with my arcane power."))
 				new /obj/item/rope/chain/bindingshackles/t2(loc)
 				qdel(P)
 				qdel(src)
@@ -474,7 +474,7 @@
 			var/crafttime = (100 - ((GET_MOB_SKILL_VALUE_OLD(user, /datum/attribute/skill/magic/arcane))*5))
 			if(do_after(user, crafttime, target = src))
 				playsound(src, 'sound/items/book_close.ogg', 100, TRUE)
-				to_chat(user, span_notice("I mold the [P] into the [src] with my arcyne power."))
+				to_chat(user, span_notice("I mold the [P] into the [src] with my arcane power."))
 				new /obj/item/rope/chain/bindingshackles/t3(loc)
 				qdel(P)
 				qdel(src)
@@ -493,7 +493,7 @@
 			var/crafttime = (100 - ((GET_MOB_SKILL_VALUE_OLD(user, /datum/attribute/skill/magic/arcane))*5))
 			if(do_after(user, crafttime, target = src))
 				playsound(src, 'sound/items/book_close.ogg', 100, TRUE)
-				to_chat(user, span_notice("I mold the [P] into the [src] with my arcyne power."))
+				to_chat(user, span_notice("I mold the [P] into the [src] with my arcane power."))
 				new /obj/item/rope/chain/bindingshackles/t4(loc)
 				qdel(P)
 				qdel(src)
@@ -512,7 +512,7 @@
 			var/crafttime = (100 - ((GET_MOB_SKILL_VALUE_OLD(user, /datum/attribute/skill/magic/arcane))*5))
 			if(do_after(user, crafttime, target = src))
 				playsound(src, 'sound/items/book_close.ogg', 100, TRUE)
-				to_chat(user, span_notice("I mold the [P] into the [src] with my arcyne power."))
+				to_chat(user, span_notice("I mold the [P] into the [src] with my arcane power."))
 				new /obj/item/rope/chain/bindingshackles/t5(loc)
 				qdel(P)
 				qdel(src)
@@ -649,7 +649,7 @@
 //combined items
 /obj/item/natural/melded
 	item_weight = 40 GRAMS
-	name = "arcyne meld"
+	name = "arcane meld"
 	icon_state = "wessence"
 	desc = "You should not be seeing this"
 	resistance_flags = FLAMMABLE
@@ -699,7 +699,7 @@
 	item_weight = 80 GRAMS
 	name = "arcanic aberation"
 	icon_state = "wessence"
-	desc = "A melding of arcyne fusion and voidstone. It pulses erratically, power coiled tightly within and dangerous. Many would be afraid of going near this, let alone holding it."
+	desc = "A melding of arcane fusion and voidstone. It pulses erratically, power coiled tightly within and dangerous. Many would be afraid of going near this, let alone holding it."
 	melded_quality = /obj/item/book/granter/spellbook/legendary
 	shock_damage = 40
 

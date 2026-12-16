@@ -879,7 +879,7 @@ GLOBAL_LIST(teleport_runes)
 	. = ..()
 
 /obj/effect/decal/cleanable/roguerune/arcyne/attunement
-	name = "arcyne attunement matrix"
+	name = "arcane attunement matrix"
 	desc = "A large matrix designed to imbue the energies of materials."
 	icon = 'icons/effects/160x160.dmi'
 	icon_state = "imbuement"

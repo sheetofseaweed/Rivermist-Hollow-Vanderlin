@@ -35,8 +35,8 @@
 	)
 
 /datum/attribute/skill/magic/arcane
-	name = "Arcyne Magic"
-	desc = "Represents your character's ability to perform arcyne magic. The higher your skill in Arcyne Magic, the more powerful your arcyne magic will be and you'll have access to more spells."
+	name = "Arcane Magic"
+	desc = "Represents your character's ability to perform arcane magic. The higher your skill in Arcane Magic, the more powerful your arcane magic will be and you'll have access to more spells."
 	governing_attribute = STAT_INTELLIGENCE
 	default_attributes = list(
 		STAT_INTELLIGENCE = -8,

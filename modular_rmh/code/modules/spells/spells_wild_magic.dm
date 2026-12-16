@@ -251,7 +251,7 @@
 		if(25)
 			var/datum/action/cooldown/spell/projectile/arcyne_bolt/Ab = new
 			prepare_surge_spell(Ab)
-			owner.visible_message(span_notice("[owner] fires rapid bolts of arcyne power!"))
+			owner.visible_message(span_notice("[owner] fires rapid bolts of arcane power!"))
 			Ab.cast(wild_target ? wild_target : cast_on)
 		if(26)
 			var/datum/action/cooldown/spell/projectile/acid_splash/AS = new
@@ -311,7 +311,7 @@
 		if(37)
 			var/datum/action/cooldown/spell/aoe/on_turf/arcyne_storm/As = new
 			prepare_surge_spell(As)
-			owner.visible_message(span_notice("[owner] shouts 'BE TORN APART!!!' and arcyne energy swirls."))
+			owner.visible_message(span_notice("[owner] shouts 'BE TORN APART!!!' and arcane energy swirls."))
 			As.cast(wild_target ? wild_target : cast_on)
 		if(38)
 			var/datum/action/cooldown/spell/aoe/repulse/Rp = new

@@ -159,5 +159,5 @@
 
 /obj/item/fishingrod/abyssor_trident/arcane
 	name = "Arcane Trident"
-	desc = "A conjured trident, it resonates with arcyne energy."
+	desc = "A conjured trident, it resonates with arcane energy."
 	icon_state = "tridentblue"

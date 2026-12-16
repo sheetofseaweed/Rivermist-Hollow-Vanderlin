@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/blade_burst
 	name = "Blade Burst"
-	desc = "Summon a storm of arcyne force in an area that damages through armor, wounding anything in that location after a delay."
+	desc = "Summon a storm of arcane force in an area that damages through armor, wounding anything in that location after a delay."
 	button_icon_state = "blade_burst"
 	self_cast_possible = FALSE
 
@@ -70,7 +70,7 @@
 			if(can_fracture && prob(probby))
 				BP.add_wound(/datum/wound/fracture)
 		L.adjustBruteLoss(scaled_damage, damage_type = BCLASS_CUT)
-		to_chat(L, span_userdanger("I'm cut by arcyne force!"))
+		to_chat(L, span_userdanger("I'm cut by arcane force!"))
 
 /obj/effect/temp_visual/trap
 	icon = 'icons/effects/effects.dmi'

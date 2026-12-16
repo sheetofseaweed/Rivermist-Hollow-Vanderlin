@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/mend_item
 	name = "Mend Item"
-	desc = "Use arcyne energy to mend an item."
+	desc = "Use arcane energy to mend an item."
 	point_cost = 1
 	sound = 'sound/magic/whiteflame.ogg'
 	self_cast_possible = FALSE

@@ -206,7 +206,7 @@
 
 /datum/thaumaturgical_essence/magic
 	name = "Magic Essence"
-	desc = "The essence of pure arcynic power."
+	desc = "The essence of pure arcane power."
 	tier = 2
 	color = "#9370DB"
 	smells_like = "raw magic"

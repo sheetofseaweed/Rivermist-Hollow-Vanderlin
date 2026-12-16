@@ -24,21 +24,21 @@
 	"The smell of wet rain fills the room with every turned page...",
 	"Helical text spans the page like a winding puzzle...",
 	"Tracing a finger over one rune renders  my hand paralyzed, if only for a moment...",
-	"This page clearly details the benefits of swampweed on one's capacity to conceptualize the arcyne...",
+	"This page clearly details the benefits of swampweed on one's capacity to conceptualize the arcane...",
 	"Conceptualize. Theorize. Feel. Flow. Manifest...",
 	"Passion. Strength. Power. Victory. The tenets through which we break the chains of reality...",
 	"Magick is to be kept close, a guarded secret. Mystra changed the rules again. I need to catch up...", //RMH EDITED
 	"Didn’t I just read this page...?",
 	"A lone illustration of Mystra’s visage fills this page, her stony gaze boring into my soul...", //RMH EDITED
 	"My eyes begin to lid as I finish this chapter. These symbols cast a heavy fog over my mind...",
-	"Silver. Blade. Mana. Blood. These are the ingredients I’ll need to imbibe the very ground with arcyne abilities...",
+	"Silver. Blade. Mana. Blood. These are the ingredients I’ll need to imbibe the very ground with arcane abilities...",
 	"Elysium incants speak to me in an extinct tongue immortalized on parchment...",
 	"My mind wanders and waves. Z's temptations draw close, but I weather through as I finally finish this chapter...",
 	"I close my eye's for but a moment, and the competing visages of Mystra and Z stare into my very soul. I see them blink, and my eyelids open...", //RMH EDITED
 	"I am the Root. The Root is me. I must reach it, and the Tree...",
-	"I feel the arcyne circuits running through my body, empowered with each word I read...",
-	"Am I reading? Are these words, symbols or inane scribbles? I cannot be sure, yet with each one my eyes glaze over, I can feel the arcyne pulse within me...",
-	"A mystery is revealed before my very eyes. I do not read it, yet I am aware. Gems are the Root's natural arcyne energy, manifest. Perhaps I can use them to better my conceptualization...")
+	"I feel the arcane circuits running through my body, empowered with each word I read...",
+	"Am I reading? Are these words, symbols or inane scribbles? I cannot be sure, yet with each one my eyes glaze over, I can feel the arcane pulse within me...",
+	"A mystery is revealed before my very eyes. I do not read it, yet I am aware. Gems are the Root's natural arcane energy, manifest. Perhaps I can use them to better my conceptualization...")
 	oneuse = FALSE
 	var/owner = null
 	var/list/allowed_readers = list()
@@ -295,7 +295,7 @@
 		return NONE
 
 	if(stored_gem)
-		to_chat(user, span_notice("This tome is already coursing with arcyne energies..."))
+		to_chat(user, span_notice("This tome is already coursing with arcane energies..."))
 		return ITEM_INTERACT_BLOCKING
 
 	if(GET_MOB_SKILL_VALUE(user, /datum/attribute/skill/magic/arcane) <= SKILL_LEVEL_NONE)
@@ -308,7 +308,7 @@
 		return ITEM_INTERACT_BLOCKING
 
 	playsound(src, 'sound/magic/glass.ogg', 100, TRUE)
-	to_chat(user, span_notice("Running my arcyne energy through this crystal, I imbue the tome with my natural essence, attuning it to my state of mind..."))
+	to_chat(user, span_notice("Running my arcane energy through this crystal, I imbue the tome with my natural essence, attuning it to my state of mind..."))
 	stored_gem = gem.arcyne_potency
 	stored_attunement = gem.attuned
 	qdel(tool)

@@ -76,7 +76,7 @@
 
 /datum/special_trait/latentmagic
 	name = "Magic apprentice"
-	greet_text = span_notice("I have learned basic arcyne but my skills are far from good.")
+	greet_text = span_notice("I have learned basic arcane but my skills are far from good.")
 	weight = 25
 
 /datum/special_trait/latentmagic/on_apply(mob/living/carbon/human/character, silent)

@@ -471,10 +471,10 @@
 		return
 	var/obj/item/spellbook/book = bound_book_ref?.resolve()
 	if(book)
-		if(book.loc == body)
+		// A grimoire in a bag I carry is not lost.
+		if(book.is_carried_by(body))
 			return
-		book.forceMove(get_turf(body))
-		body.put_in_hands(book)
+		book.return_to(body)
 		to_chat(body, span_notice("My grimoire finds its way back to me."))
 		return
 	if(!bound_book_lost)

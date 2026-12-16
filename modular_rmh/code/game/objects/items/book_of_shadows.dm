@@ -88,21 +88,10 @@
 		if(page.reading_spell && !page.spent && !page.committed)
 			addtimer(CALLBACK(page, TYPE_PROC_REF(/obj/item/spell_scroll, cancel_reading), page.reading_spell, span_notice("The page dims as my book leaves my hand.")), 0)
 
-/// Strangers get one line and, if weaker in the arcyne than the owner, a shock.
+/// Strangers get one line and, if weaker in the arcane than the owner, a shock.
 /obj/item/spellbook/shadows/proc/refuse_stranger(mob/user)
 	to_chat(user, span_warning("The pages are dark to me. This book answers to someone else."))
 	compare_magic(user)
-
-/// Whether the book is on holder: in a hand, worn, or inside something they carry.
-/obj/item/spellbook/shadows/proc/is_carried_by(mob/holder)
-	if(!holder)
-		return FALSE
-	var/atom/place = loc
-	while(place && !isturf(place))
-		if(place == holder)
-			return TRUE
-		place = place.loc
-	return FALSE
 
 // Cantrips
 
@@ -376,8 +365,7 @@
 	if(!isliving(body))
 		return
 	if(!is_carried_by(body))
-		forceMove(get_turf(body))
-		body.put_in_hands(src)
+		return_to(body)
 		to_chat(body, span_notice("My Book of Shadows finds its way back to me."))
 	if(refreshed)
 		to_chat(body, span_notice("The pages of my Book of Shadows are fresh again."))

@@ -1,7 +1,7 @@
 // Counterspell: a reaction that breaks a visible caster's charge.
 /datum/action/cooldown/spell/counterspell
 	name = "Counterspell"
-	desc = "Instantly unravel the spell a caster in sight is weaving. The caster still pays for the lost spell and must wait to cast it again. A spell above your slot level must first lose an arcyne check."
+	desc = "Instantly unravel the spell a caster in sight is weaving. The caster still pays for the lost spell and must wait to cast it again. A spell above your slot level must first lose an arcane check."
 	button_icon_state = "regression"
 	sound = 'sound/magic/magic_nulled.ogg'
 

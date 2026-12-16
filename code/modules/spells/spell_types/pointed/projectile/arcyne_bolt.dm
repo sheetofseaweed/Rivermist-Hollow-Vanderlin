@@ -52,7 +52,7 @@
 		to_chat(user, span_notice("The [get_slot_label()] forms at spell level [level]."))
 
 /obj/projectile/magic/energy/rogue3
-	name = "arcyne bolt"
+	name = "arcane bolt"
 	icon_state = "arcane_barrage"
 	damage = 30
 	damage_type = BRUTE

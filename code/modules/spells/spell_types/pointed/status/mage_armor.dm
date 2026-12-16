@@ -1,7 +1,7 @@
 // Mage Armor: an hour-long arcane ward.
 /datum/action/cooldown/spell/status/mage_armor
 	name = "Mage Armor"
-	desc = "Wrap yourself in a faint arcyne ward for 60 minutes: +1 on physical rolls, parries and dodges included. It works alongside Shield. Each slot level above the first lengthens it by half."
+	desc = "Wrap yourself in a faint arcane ward for 60 minutes: +1 on physical rolls, parries and dodges included. It works alongside Shield. Each slot level above the first lengthens it by half."
 	button_icon_state = "stoneskin"
 	sound = 'sound/magic/crystal.ogg'
 
@@ -30,8 +30,8 @@
 /datum/action/cooldown/spell/status/mage_armor/cast(mob/living/cast_on)
 	. = ..()
 	cast_on.visible_message(
-		span_notice("A faint arcyne sheen settles over [cast_on]."),
-		span_notice("A faint arcyne ward settles over me."),
+		span_notice("A faint arcane sheen settles over [cast_on]."),
+		span_notice("A faint arcane ward settles over me."),
 	)
 
 /datum/status_effect/buff/mage_armor
@@ -59,7 +59,7 @@
 
 /atom/movable/screen/alert/status_effect/buff/mage_armor
 	name = "Mage Armor"
-	desc = span_nicegreen("A faint arcyne ward turns aside glancing blows.")
+	desc = span_nicegreen("A faint arcane ward turns aside glancing blows.")
 	icon_state = "buff"
 
 /// Physical rolls of the warded caster, parries and dodges included, gain one point.

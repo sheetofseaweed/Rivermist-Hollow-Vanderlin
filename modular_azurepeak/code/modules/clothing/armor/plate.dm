@@ -268,7 +268,7 @@
 
 /obj/item/clothing/armor/plate/ancient/artificer
 	name = "artificed half-plate"
-	desc = "Forbidden knowledge, resurrected into a weightless vessel of gilt bronze. Whatever arcyne meld once powered it has long gone dark."
+	desc = "Forbidden knowledge, resurrected into a weightless vessel of gilt bronze. Whatever arcane meld once powered it has long gone dark."
 	icon = 'modular_azurepeak/icons/clothing/armor.dmi'
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/armor.dmi'
 	sleeved = 'modular_azurepeak/icons/clothing/onmob/helpers/sleeves_armor.dmi'
