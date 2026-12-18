@@ -1947,6 +1947,9 @@
 		add_mammons_to_atom(target, -owed)
 	return mammons_to_remove
 
+/proc/cmp_coin_value_desc(obj/item/coin/first, obj/item/coin/second)
+	return second.sellprice - first.sellprice
+
 /proc/cmp_coin_value_asc(obj/item/coin/first, obj/item/coin/second)
 	return first.sellprice - second.sellprice
 
