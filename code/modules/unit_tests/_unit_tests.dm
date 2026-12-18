@@ -186,6 +186,7 @@
 #include "sex_armor_reach.dm"
 #include "sex_scene.dm"
 #include "silk_weaving.dm"
+#include "snow_bulges.dm"
 #include "snow_piles.dm"
 #include "spawn_humans.dm"
 #include "spawn_mobs.dm"
