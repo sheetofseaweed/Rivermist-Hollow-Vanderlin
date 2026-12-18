@@ -141,7 +141,7 @@ GLOBAL_LIST_INIT(reverse_slave_phrases_translations, list(
 /obj/item/clothing/neck/slave_collar/draining
 	name = "Mana draining slave collar"
 	icon = 'modular_rmh/icons/clothing/neck.dmi'
-	desc = "A sturdy leather collar with ominous arcane engravings."
+	desc = "A sturdy leather collar with ominous arcane engravings. Its draining runes have long gone dull."
 	icon_state = "draincollar"
 	item_state = "draincollar_m"
 	smeltresult = /obj/item/ingot/iron
@@ -161,7 +161,7 @@ GLOBAL_LIST_INIT(reverse_slave_phrases_translations, list(
 /obj/item/clothing/neck/slave_collar/draining/female
 	name = "Elegant mana draining slave collar"
 	icon = 'modular_rmh/icons/clothing/neck.dmi'
-	desc = "An elegant black choker with faint arcane patterns along its trim. Beautiful, yet deeply symbolic."
+	desc = "An elegant black choker with faint arcane patterns along its trim. Its draining runes have long gone dull."
 	icon_state = "draincollar_elegant"
 	item_state = "draincollar_f"
 	mana_drain_per_second = 3

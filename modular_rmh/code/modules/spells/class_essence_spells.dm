@@ -2,7 +2,21 @@
 /// They deliberately do not draw from an essence gauntlet; the base types still do.
 /datum/action/cooldown/spell/essence/healing_spring/class_granted
 	name = "Innate Healing Spring"
+	desc = "Raises a spring that slowly mends everyone in sight of it for three minutes. Takes a spell slot of the second level. Raising a new spring dries up my last one."
 	spell_type = NONE
+	slot_level = 2
+	slot_only = TRUE
+	slot_label = "Healing Spring"
+	spring_lifetime = 3 MINUTES
+	/// The spring this caster keeps; a new one dries it up.
+	var/datum/weakref/spring_ref
+
+/datum/action/cooldown/spell/essence/healing_spring/class_granted/make_spring(turf/target_turf)
+	var/obj/structure/healing_spring/old_spring = spring_ref?.resolve()
+	if(old_spring)
+		qdel(old_spring)
+	. = ..()
+	spring_ref = WEAKREF(.)
 
 /datum/action/cooldown/spell/essence/neutralize/class_granted
 	name = "Innate Neutralize"
@@ -31,13 +45,16 @@
 /// A functional replacement for the old cosmetic-only essence silence spell used by RMH classes.
 /datum/action/cooldown/spell/pointed/silence
 	name = "Silence"
-	desc = "Briefly suppresses the voices of everyone near the target."
+	desc = "Smothers the voices of everyone within 2 tiles of a point for 10 seconds, friend and foe alike. Takes a spell slot of the first level."
 	button_icon_state = "silence"
 	click_to_activate = TRUE
 	cast_range = 2
 	cooldown_time = 30 SECONDS
 	spell_type = NONE
 	charge_required = FALSE
+	slot_level = 1
+	slot_only = TRUE
+	slot_label = "Silence"
 
 /datum/action/cooldown/spell/pointed/silence/is_valid_target(atom/cast_on)
 	. = ..()

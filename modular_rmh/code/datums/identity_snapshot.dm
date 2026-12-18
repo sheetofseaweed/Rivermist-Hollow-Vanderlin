@@ -198,11 +198,16 @@
 	capture_appearance_features(source)
 	return src
 
-/// Applies this snapshot to a live human's current body. Returns TRUE on success.
-/datum/identity_snapshot/proc/apply(mob/living/carbon/human/target)
+/// Applies this snapshot to a live human's current body; keep_blood spares the body's own blood. Returns TRUE on success.
+/datum/identity_snapshot/proc/apply(mob/living/carbon/human/target, keep_blood = FALSE)
 	if(!istype(target) || !target.dna || !dna)
 		return FALSE
+	var/own_enzymes = target.dna.unique_enzymes
+	var/own_blood_type = target.dna.human_blood_type
 	dna.transfer_identity(target)
+	if(keep_blood)
+		target.dna.unique_enzymes = own_enzymes
+		target.dna.human_blood_type = own_blood_type
 	// set_species() randomizes clientless humans in this fork. Rebuild from the
 	// captured live-organ DNA after the species swap, then detach the target's
 	// DNA from the snapshot's owned list.

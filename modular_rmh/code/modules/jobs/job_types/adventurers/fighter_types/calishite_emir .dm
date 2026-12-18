@@ -31,6 +31,7 @@
 	honorary_f = "Amirah"
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_fighter/calishite_emir
+	class_level = 3
 
 
 	traits = list(

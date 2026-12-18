@@ -64,7 +64,7 @@ Keep them reasonable to make
 	)
 
 /datum/alch_cauldron_recipe/mana_potion
-	recipe_name = "Mana"
+	recipe_name = "Potion of Vitality"
 	smells_like = "dry air"
 	output_reagents = list(/datum/reagent/medicine/manapot = 25)
 	required_essences = list(
@@ -121,7 +121,7 @@ Keep them reasonable to make
 	)
 
 /datum/alch_cauldron_recipe/big_mana_potion
-	recipe_name = "Strong Mana"
+	recipe_name = "Strong Potion of Vitality"
 	smells_like = "crackling thunder"
 	output_reagents = list(/datum/reagent/medicine/strongmana = 25)
 	required_essences = list(

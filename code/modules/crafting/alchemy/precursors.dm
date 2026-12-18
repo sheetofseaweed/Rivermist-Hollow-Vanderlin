@@ -921,7 +921,7 @@ GLOBAL_LIST_INIT(natural_precursor_registry, list())
 	)
 
 /datum/natural_precursor/artifact
-	name = "arcyne artifact"
+	name = "arcane artifact"
 	essence_yields = list(
 		/datum/thaumaturgical_essence/magic = 5,
 		/datum/thaumaturgical_essence/void = 3

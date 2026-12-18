@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/projectile/bullet // admin only spell
 	name = "Arcane Bullet"
-	desc = "Shoot out rapid bolts of arcyne power."
+	desc = "Shoot out rapid bolts of arcane power."
 	button_icon_state =  "arcane_bolt"
 	sound = 'sound/combat/Ranged/muskshoot.ogg'
 	spell_cost = 0

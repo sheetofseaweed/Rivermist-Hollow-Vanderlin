@@ -27,6 +27,7 @@
 	languages = list(/datum/language/undead)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_wizard/necromancer
+	class_level = 7
 
 
 	traits = list(
@@ -71,6 +72,7 @@
 
 	backpack_contents = list(
 		/obj/item/book/granter/spellbook/adept = 1,
+		/obj/item/spellbook/apprentice/starter/death = 1,
 		/obj/item/chalk = 1,
 		/obj/item/rope/chain = 1,
 		/obj/item/reagent_containers/glass/bottle/stronghealthpot = 1,

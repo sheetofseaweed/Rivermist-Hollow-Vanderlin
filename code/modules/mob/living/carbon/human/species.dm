@@ -2309,6 +2309,8 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 			if(H.is_player_character())
 				return 0
 			H.adjustOrganLoss(ORGAN_SLOT_BRAIN, damage_amount)
+	if(BP?.body_zone == BODY_ZONE_HEAD && damage_amount > 0)
+		SEND_SIGNAL(H, COMSIG_LIVING_HEAD_STRUCK, damage_amount, damagetype)
 	return damage_amount
 
 /datum/species/proc/on_hit(obj/projectile/P, mob/living/carbon/human/H)

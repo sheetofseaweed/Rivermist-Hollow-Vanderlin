@@ -20,7 +20,7 @@
 /area/under/tomb/wilds)
 "bQ" = (
 /obj/structure/table/wood/counter/end,
-/obj/item/book/granter/spell/magick/greaterfireball{
+/obj/item/book/granter/spell/magick/fireball{
 	pixel_y = 11;
 	pixel_x = 15
 	},

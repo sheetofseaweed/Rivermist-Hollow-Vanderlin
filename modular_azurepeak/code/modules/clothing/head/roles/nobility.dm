@@ -136,7 +136,7 @@
 
 /obj/item/clothing/head/flowercrown/manabloom
 	name = "crown of manabloom"
-	desc = "A crown formed of manabloom flowers. Often worn by those who find themselves in need of a deeper attunement to the arcyne; a favourite of young apprentices and faltering old masters both."
+	desc = "A crown formed of manabloom flowers. Often worn by those who find themselves in need of a deeper attunement to the arcane; a favourite of young apprentices and faltering old masters both."
 	icon = 'modular_azurepeak/icons/clothing/head.dmi'
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/head_items.dmi'
 	sleeved = null

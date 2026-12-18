@@ -150,8 +150,10 @@
 		holder.updatehealth()
 	repair_minor_damage(holder, sleepy_mod)
 	last_damage = holder.getBruteLoss() + holder.getFireLoss()
+	// A deep reverie takes a waiting long rest, as sleep does.
+	holder.mind?.spell_slots?.take_long_rest(holder)
 	if(holder.has_status_effect(/datum/status_effect/debuff/dreamytime))
-		holder.restore_all_dnd_spell_slots()
+		// A deep reverie spends the night's dream.
 		holder.finish_night_rest()
 
 /// Mends small mechanical injuries; larger damage still needs a repairer.

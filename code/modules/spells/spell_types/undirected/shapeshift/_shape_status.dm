@@ -82,6 +82,7 @@
 	// Either restore_caster() or other signals should have handled this reference by now,
 	// but juuust in case make sure nothing sticks around.
 	caster_mob = null
+	stored_holder = null
 
 /// Called when we're shot by the Wabbajack but before we change into a different mob
 /datum/status_effect/shapechange_mob/proc/on_pre_wabbajack(mob/living/source)
@@ -120,11 +121,8 @@
 	REMOVE_TRAIT(caster_mob, TRAIT_BOMBIMMUNE, id)
 	caster_mob.remove_status_effect(/datum/status_effect/grouped/stasis, STASIS_SHAPECHANGE_EFFECT)
 
-	// We aren't keeping skills, so trash the owner's skills. Don't qdel in case we're caching the owner's skill holder for some reason.
-	if(!keep_skills && !preserve_own_attributes)
-		qdel(owner.attributes)
-		owner.attributes = stored_holder
-		stored_holder = null
+	// The caster never lost its holder; the shape's own holder is deleted with the shape below.
+	stored_holder = null
 
 	if(kill_caster_after)
 		caster_mob.death()
@@ -171,6 +169,7 @@
 	SIGNAL_HANDLER
 
 	caster_mob = null
+	stored_holder = null
 	if(QDELETED(owner))
 		return
 

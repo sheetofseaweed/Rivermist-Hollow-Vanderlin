@@ -30,6 +30,7 @@
 	total_positions = 1
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_monk/drunk_master
+	class_level = 11
 
 
 	traits = list(
@@ -44,8 +45,8 @@
 	)
 
 	spells = list(
-		/datum/action/cooldown/spell/undirected/longstrider,
-		/datum/action/cooldown/spell/undirected/feather_falling,
+		/datum/action/cooldown/spell/undirected/longstrider/ki,
+		/datum/action/cooldown/spell/undirected/feather_falling/ki,
 	)
 
 /datum/outfit/adventurer_monk/drunk_master

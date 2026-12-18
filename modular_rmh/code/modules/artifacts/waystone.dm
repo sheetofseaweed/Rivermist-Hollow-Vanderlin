@@ -1,4 +1,5 @@
-#define STONE_TRANSFORMATION_MANA_COST 100
+/// Energy a spellcaster spends to shape a stone into a waystone chunk.
+#define STONE_TRANSFORMATION_ENERGY_COST 100
 
 /datum/mind
 	var/list/known_waystones
@@ -81,8 +82,8 @@
 	var/tp_time = 5 SECONDS
 	var/tp_sound_start = 'sound/magic/teleport_diss.ogg'
 
-	/// the amount of mana required to restore 1 charge
-	var/mana_per_charge = 25
+	/// Energy a spellcaster spends to restore 1 charge
+	var/energy_per_charge = 25
 	var/recharge_time = 5 SECONDS
 	var/recharging_sound = 'sound/magic/fleshtostone.ogg'
 
@@ -119,30 +120,34 @@
 
 /obj/item/rmh_waystone_chunk/examine(mob/user)
 	. = ..()
-	if(user.mana_pool.amount >= mana_per_charge)
-		. += span_notice("RMB in hand to recharge [src] power.")
+	if(user.mind?.is_slot_caster())
+		. += span_notice("RMB in hand to recharge [src]. Each charge drains your energy.")
 
 /obj/item/rmh_waystone_chunk/attack_self_secondary(mob/user, list/modifiers)
 	. = ..()
-	if(!user || !user.mind)
+	var/mob/living/caster = user
+	if(!istype(caster) || !caster.mind)
 		return
-	if(user.mana_pool.amount < mana_per_charge)
-		user.show_message("<span class='warning'>[src] needs more mana to recharge.</span>")
+	if(!caster.mind.is_slot_caster())
+		user.show_message("<span class='warning'>Only a spellcaster can recharge [src].</span>")
+		return
+	if(caster.energy < energy_per_charge)
+		user.show_message("<span class='warning'>You are too tired to recharge [src].</span>")
 		return
 	if(charges >= max_charges)
 		user.show_message("<span class='notice'>[src] does not need to be recharged.</span>")
 		return
 
-	user.show_message("<span class='notice'>You squeeze [src] in your hand and concentrate your mana on it.</span>")
+	user.show_message("<span class='notice'>You squeeze [src] in your hand and focus on its runes.</span>")
 	while(charges < max_charges)
-		user.mana_pool.adjust_mana(-mana_per_charge)
+		caster.adjust_energy(-energy_per_charge)
 		playsound(src, recharging_sound, 20)
 		if(!do_after(user, recharge_time, src))
 			break
 		charges++
 		update_icon()
-		if(user.mana_pool.amount < mana_per_charge)
-			user.show_message("<span class='notice'>[src] is recharged, but not completely</span>")
+		if(caster.energy < energy_per_charge)
+			user.show_message("<span class='notice'>[src] is partly recharged, but you are too tired to go on.</span>")
 			return
 	if(charges == max_charges)
 		user.show_message("<span class='notice'>[src] is completely charged.</span>")
@@ -203,22 +208,29 @@
 
 /obj/item/natural/stone/examine(mob/user)
 	. = ..()
-	if(user.mana_pool?.amount >= STONE_TRANSFORMATION_MANA_COST)
-		. += span_notice("RMB in hand to tranform [src] into the waystone chunk.")
+	if(user.mind?.is_slot_caster())
+		. += span_notice("RMB in hand to turn [src] into a waystone chunk. This drains your energy.")
 
 /obj/item/natural/stone/attack_self_secondary(mob/user, list/modifiers)
 	. = ..()
-	if(user.mana_pool.amount <= STONE_TRANSFORMATION_MANA_COST)
-		user.show_message("<span class='notice'>You squeeze [src] in your hand but you lack the necessary mana.</span>")
+	var/mob/living/caster = user
+	if(!istype(caster) || !caster.mind?.is_slot_caster())
+		user.show_message("<span class='notice'>You squeeze [src] in your hand, but only a spellcaster can shape it.</span>")
+		return
+	if(caster.energy < STONE_TRANSFORMATION_ENERGY_COST)
+		user.show_message("<span class='notice'>You squeeze [src] in your hand, but you are too tired to shape it.</span>")
 		return
 
-	user.show_message("<span class='notice'>You squeeze [src] in your hand and concentrate your mana on it.</span>")
+	user.show_message("<span class='notice'>You squeeze [src] in your hand and focus on shaping it.</span>")
 	playsound(src, 'sound/magic/diagnose.ogg', 10)
 
 	if(!do_after(user, 20 SECONDS, src))
 		return
+	if(caster.energy < STONE_TRANSFORMATION_ENERGY_COST)
+		user.show_message("<span class='notice'>You are too tired to finish shaping [src].</span>")
+		return
 
-	user.mana_pool.adjust_mana(-STONE_TRANSFORMATION_MANA_COST)
+	caster.adjust_energy(-STONE_TRANSFORMATION_ENERGY_COST)
 	playsound(src, 'sound/magic/antimagic.ogg', 30)
 	user.dropItemToGround(src, TRUE, TRUE)
 	var/obj/item/rmh_waystone_chunk/empty/waystone_chunk = new(get_turf(src))
@@ -226,4 +238,4 @@
 	user.show_message("<span class='warning'>When you relax your hand, you see [waystone_chunk] in it.</span>")
 	qdel(src)
 
-#undef STONE_TRANSFORMATION_MANA_COST
+#undef STONE_TRANSFORMATION_ENERGY_COST

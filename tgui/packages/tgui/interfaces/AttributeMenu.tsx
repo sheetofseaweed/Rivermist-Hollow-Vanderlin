@@ -11,6 +11,7 @@ import {
 import { storage } from 'common/storage';
 import { useBackend, useLocalState } from '../backend';
 import { Box, Button, Input, Section, Stack, Tooltip } from 'tgui-core/components';
+import type { BooleanLike } from 'tgui-core/react';
 import { Window } from '../layouts';
 
 const SEAL_SPRITESHEET_CLASS = 'attribute_seals104x104';
@@ -355,6 +356,41 @@ interface ResolvedInspectedAttribute extends Partial<AttributeFullMeta> {
   modifiers: AttributeModifier[];
 }
 
+interface ClassResourcePool {
+  name: string;
+  current: number;
+  max: number;
+  rest: string;
+}
+
+interface ClassResources {
+  archetype: string;
+  hasLadder: BooleanLike;
+  // Class level 0 to 12; it sizes the slot row and the pools.
+  level: number;
+  nextLevel: number | null;
+  skillName: string;
+  rank: number;
+  rankName: string;
+  skillValue: number;
+  current: number[];
+  maximum: number[];
+  nextMaximum: number[] | null;
+  pactLevel: number;
+  shortRests: number;
+  shortRestsMax: number;
+  unlimitedShortRests: BooleanLike;
+  // A long rest is waiting for the next sleep.
+  longRestReady: BooleanLike;
+  pactRestIn: string | null;
+  pools: ClassResourcePool[];
+  castingStat?: string | null;
+  castingStatValue?: number | null;
+  castingModifier?: number;
+  // The modifier without temporary bonuses; pools and the prepared count use it.
+  castingPoolModifier?: number;
+}
+
 interface AttributeData {
   stats_meta?: StatMeta[];
   skills_by_category_meta?: SkillCategoryMeta[];
@@ -366,6 +402,7 @@ interface AttributeData {
   stats_values?: Record<string, AttributeValues>;
   skills_values?: Record<string, AttributeValues>;
   closely_inspected?: CloselyInspectedDynamic | null;
+  class_resources?: ClassResources | null;
 }
 
 const EMPTY_VALUES: AttributeValues = {
@@ -756,6 +793,132 @@ const DetailLine = (props: { label: string; value?: string | number | null }) =>
   );
 };
 
+// A non-breaking space keeps an entry such as "L1 4" whole when the column wraps.
+const slotEntry = (level: number, text: string | number) => `L${level}\u00a0${text}`;
+
+// "L1 4, L2 3, L3 2" for a ladder row; levels without slots are skipped.
+const ladderText = (row: number[] | null | undefined) => {
+  if (!row) {
+    return 'none';
+  }
+  const parts = row
+    .map((count, index) => (count > 0 ? slotEntry(index + 1, count) : null))
+    .filter(Boolean);
+  return parts.length ? parts.join(', ') : 'none';
+};
+
+// "L1 2/4, L2 3/3": remaining over maximum for each level that has slots.
+const slotsNowText = (info: ClassResources) => {
+  const parts = info.maximum
+    .map((max, index) =>
+      max > 0 ? slotEntry(index + 1, `${info.current[index]}/${max}`) : null,
+    )
+    .filter(Boolean);
+  return parts.length ? parts.join(', ') : 'none';
+};
+
+const nextLevelText = (info: ClassResources) => {
+  if (!info.nextLevel) {
+    return 'None, the ladder is complete';
+  }
+  return `Level ${info.nextLevel}: ${ladderText(info.nextMaximum)}`;
+};
+
+const classResourceSummary = (info: ClassResources) => {
+  if (!info.hasLadder) {
+    return `${info.archetype}, level ${info.level}; powers follow the level`;
+  }
+  const skill = `${info.skillName} (${info.rankName}, ${info.skillValue})`;
+  return `${info.archetype}, level ${info.level}; slots and pools follow the level, ${skill} sets spell power`;
+};
+
+// A pact caster rests for every slot, then waits; `wait` is the time left, null when ready.
+const shortRestWaitText = (wait: string | null) =>
+  wait ? `ready in ${wait}` : 'ready';
+
+const longRestText = (ready: BooleanLike) =>
+  ready
+    ? 'waiting for my next sleep'
+    : 'comes with nightfall or when half my slots are spent';
+
+const signedNumber = (amount: number) => `${amount < 0 ? '' : '+'}${amount}`;
+
+// "Charisma 16 (+3)", or "Charisma 16 (+3; pools +2)" under a temporary bonus. Null without a casting stat.
+const castingStatText = (info: ClassResources) => {
+  if (!info.castingStat) {
+    return null;
+  }
+  const mod = info.castingModifier ?? 0;
+  const pool = info.castingPoolModifier ?? mod;
+  const value =
+    typeof info.castingStatValue === 'number'
+      ? ` ${info.castingStatValue}`
+      : '';
+  const poolPart = pool !== mod ? `; pools ${signedNumber(pool)}` : '';
+  return `${info.castingStat}${value} (${signedNumber(mod)}${poolPart})`;
+};
+
+const CASTING_STAT_HINT =
+  "Each modifier point: 5% to spell damage, healing and duration, 1 charge in class pools. Every two points take 1 off a target's roll to resist. Pools and prepared spells ignore temporary bonuses.";
+
+const ClassResourcesSection = memo((props: { info: ClassResources }) => {
+  const { info } = props;
+  const hasLadder = !!info.hasLadder;
+  const castingStat = castingStatText(info);
+
+  return (
+    <Section
+      className="AttributeMenu__panel AttributeMenu__panel--resources"
+      title={
+        <>
+          <Box as="span" className="AttributeMenu__eyebrow">Tally Sheet</Box>
+          <Box as="span" className="AttributeMenu__title">Class Resources</Box>
+        </>
+      }
+    >
+      <Box className="AttributeMenu__divider" />
+      <p className="AttributeMenu__description">{classResourceSummary(info)}</p>
+      <Box className="AttributeMenu__divider" />
+      <Box className="AttributeMenu__detailGrid">
+        {castingStat && (
+          <Tooltip content={CASTING_STAT_HINT} position="bottom">
+            <Box>
+              <DetailLine label="Casting stat" value={castingStat} />
+            </Box>
+          </Tooltip>
+        )}
+        {hasLadder && <DetailLine label="Slots now" value={slotsNowText(info)} />}
+        {!!info.pactLevel && (
+          <DetailLine
+            label="Pact level"
+            value={`${info.pactLevel}, every slot refills on a short rest`}
+          />
+        )}
+        {hasLadder && <DetailLine label="Next level" value={nextLevelText(info)} />}
+        <DetailLine
+          label="Short rests"
+          value={
+            info.unlimitedShortRests
+              ? shortRestWaitText(info.pactRestIn)
+              : `${info.shortRests} / ${info.shortRestsMax}`
+          }
+        />
+        <DetailLine
+          label="Long rest"
+          value={longRestText(info.longRestReady)}
+        />
+        {info.pools.map((pool) => (
+          <DetailLine
+            key={pool.name}
+            label={pool.name}
+            value={`${pool.current} / ${pool.max}, refilled by a ${pool.rest}`}
+          />
+        ))}
+      </Box>
+    </Section>
+  );
+});
+
 const InspectionPanel = memo((props: {
   attribute: ResolvedInspectedAttribute | null;
   act: any;
@@ -908,6 +1071,7 @@ export const AttributeMenu = () => {
     skills_values,
     show_bad_skills = false,
     closely_inspected,
+    class_resources,
   } = data;
 
   const statsMetaSafe = stats_meta || [];
@@ -1029,7 +1193,10 @@ export const AttributeMenu = () => {
               selectedName={selectedName}
               act={act}
             />
-            <InspectionPanel attribute={inspectedAttribute} act={act} />
+            <Box className="AttributeMenu__notesColumn">
+              {class_resources && <ClassResourcesSection info={class_resources} />}
+              <InspectionPanel attribute={inspectedAttribute} act={act} />
+            </Box>
           </Box>
           {showTutorial && (
             <AttributeTutorial onClose={closeTutorial} rootRef={rootRef} />

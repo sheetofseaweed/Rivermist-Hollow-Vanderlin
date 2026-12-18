@@ -92,9 +92,6 @@
 	hsover =  new /atom/movable/screen/heatstamover(null, src)
 	static_inventory += hsover
 
-	mana_over =  new /atom/movable/screen/mana_over(null, src)
-	static_inventory += mana_over
-
 	cdleft = new /atom/movable/screen/action_bar/clickdelay/left(null, src)
 	cdleft.screen_loc = "WEST-3:-16,SOUTH+7"
 	static_inventory += cdleft
@@ -304,9 +301,6 @@
 	energy = new /atom/movable/screen/energy()
 	infodisplay += energy
 
-	mana = new /atom/movable/screen/mana()
-	infodisplay += mana
-
 
 	for(var/atom/movable/screen/inventory/inv in (static_inventory + toggleable_inventory))
 		if(inv.slot_id)
@@ -404,7 +398,9 @@
 	var/mob/screenmob = viewer || H
 
 	if(screenmob == H)
-		H.apply_dnd_spell_hud_visibility()
+		if(H.get_spell_slots() && !H.spell_slots_toggle_hud_button)
+			H.grant_spell_slot_hud()
+		H.apply_spell_slot_hud_visibility()
 
 	if(screenmob.hud_used)
 		H.show_rings_on_screen(screenmob, screenmob.hud_used.hud_shown)

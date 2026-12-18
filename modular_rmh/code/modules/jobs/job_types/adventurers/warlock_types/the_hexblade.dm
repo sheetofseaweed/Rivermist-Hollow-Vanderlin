@@ -30,6 +30,7 @@
 	category_tags = list(CAT_ADVENTURER_WARLOCK)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_warlock/the_hexblade
+	class_level = 1
 
 
 	traits = list(

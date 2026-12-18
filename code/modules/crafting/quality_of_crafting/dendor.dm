@@ -126,7 +126,7 @@
 		return ..()
 
 	. = TRUE
-	if(ishuman(user) && user.patron.type == /datum/patron/divine/dendor)
+	if(ishuman(user) && user.patron.type == /datum/patron/faerun/neutral_gods/Silvanus)
 		if(!check_blessing_requirements(user))
 			return
 		icon_state = "[icon_state]_end"
@@ -194,6 +194,7 @@
 	user.emote("smile")
 	ADD_TRAIT(user, TRAIT_BRUSHWALK, TRAIT_GENERIC)
 	user.add_spell(/datum/action/cooldown/spell/undirected/touch/entangler, source = user.cleric)
+	user.grant_borrowed_slot(1)
 	user.apply_status_effect(/datum/status_effect/buff/calm)
 
 /obj/item/dendor_blessing/tending
@@ -212,6 +213,7 @@
 	user.emote("smile")
 	ADD_TRAIT(user, TRAIT_SEED_FINDER, TRAIT_GENERIC)
 	user.add_spell(/datum/action/cooldown/spell/conjure/garden_fae, source = user.cleric)
+	user.grant_borrowed_slot(2)
 	user.apply_status_effect(/datum/status_effect/buff/calm)
 
 /*	.................   Yellow Blessings of Dendor   ................... */
@@ -230,6 +232,7 @@
 	ADD_TRAIT(user, TRAIT_FORAGER, TRAIT_GENERIC)
 	ADD_TRAIT(user, TRAIT_MIRACULOUS_FORAGING, TRAIT_GENERIC)
 	user.add_spell(/datum/action/cooldown/spell/conjure/kneestingers, source = user.cleric)
+	user.grant_borrowed_slot(1)
 	user.apply_status_effect(/datum/status_effect/buff/calm)
 
 /obj/item/dendor_blessing/hiding
@@ -247,6 +250,7 @@
 	to_chat(user, span_good("You stride the forests with ease and blend into the undergrowth."))
 	user.emote("smile")
 	user.add_spell(/datum/action/cooldown/spell/undirected/jaunt/bush_jaunt, source = user.cleric)
+	user.grant_borrowed_slot(1)
 	user.apply_status_effect(/datum/status_effect/buff/calm)
 
 /*	.................  Red Blessings of Dendor   ................... */
@@ -283,6 +287,7 @@
 	user.update_sight()
 	user.remove_spell(/datum/action/cooldown/spell/undirected/bless_crops)
 	user.add_spell(/datum/action/cooldown/spell/undirected/conjure_item/briar_claw)
+	user.grant_borrowed_slot(1)
 	user.apply_status_effect(/datum/status_effect/buff/barbrage/briarrage)
 	to_chat(user, span_warning("Things that grow no longer interest me, the desire to hunt fills my heart!"))
 
@@ -301,6 +306,7 @@
 	to_chat(user, span_good("You feel winged beings guide you from above."))
 	user.emote("smile")
 	user.add_spell(/datum/action/cooldown/spell/projectile/falcon_disrupt, source = user.cleric)
+	user.grant_borrowed_slot(1)
 	user.apply_status_effect(/datum/status_effect/buff/calm)
 
 /*	.................  Purple Blessings of Dendor   ................... */
@@ -324,7 +330,9 @@
 	user.emote("rage", forced = TRUE)
 	ADD_TRAIT(user, TRAIT_CRITICAL_RESISTANCE, TRAIT_GENERIC)
 	user.physiology.pain_mod *= 0.6
-	user.remove_spell(/datum/action/cooldown/spell/healing)
+	// remove_spell matches the exact type, so Ki, Lay on Hands and other healing variants go one by one.
+	for(var/datum/action/cooldown/spell/healing/mending in user.actions.Copy())
+		user.remove_spell(mending)
 	user.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/troll_form)
 	to_chat(user, span_warning("I no longer care for mending wounds, let the lords of the forest be known!"))
 
@@ -343,4 +351,5 @@
 	to_chat(user, span_good("You grow taller and stronger, the might of Silvanus surges through you."))
 	user.emote("smile")
 	user.add_spell(/datum/action/cooldown/spell/undirected/troll_shape, source = user.cleric)
+	user.grant_borrowed_slot(2)
 	user.apply_status_effect(/datum/status_effect/buff/calm)

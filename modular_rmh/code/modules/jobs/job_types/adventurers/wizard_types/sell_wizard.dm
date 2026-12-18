@@ -30,6 +30,7 @@
 	category_tags = list(CAT_ADVENTURER_WIZARD)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_wizard/sell_wizard
+	class_level = 5
 
 
 	traits = list(
@@ -65,6 +66,7 @@
 
 	backpack_contents = list(
 		/obj/item/book/granter/spellbook/adept = 1,
+		/obj/item/spellbook/apprentice/starter/ice = 1,
 		/obj/item/chalk = 1,
 		/obj/item/reagent_containers/glass/bottle/manapot = 1
 	)

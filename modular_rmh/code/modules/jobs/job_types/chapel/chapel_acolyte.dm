@@ -82,9 +82,13 @@
 
 	magic_user = TRUE
 	spell_points = 15
+	caster_archetype = CASTER_FULL
+	caster_rank_skill = /datum/attribute/skill/magic/holy
+	caster_stat = STAT_WISDOM
 
-/datum/job/heart_priest/after_spawn(mob/living/carbon/human/spawned, client/player_client)
+/datum/job/acolyte/after_spawn(mob/living/carbon/human/spawned, client/player_client)
 	. = ..()
+	spawned.add_spell(/datum/action/cooldown/spell/aoe/preserve_life, source = src)
 	add_verb(spawned, /mob/living/carbon/human/proc/churchannouncement)
 
 	var/holder = spawned.patron?.devotion_holder
@@ -92,6 +96,12 @@
 		var/datum/devotion/devotion = new holder()
 		devotion.make_acolyte()
 		devotion.grant_to(spawned)
+
+// Shared by every acolyte subclass so re-rolls keep the holy ladder.
+/datum/job/advclass/acolyte
+	caster_archetype = CASTER_FULL
+	caster_rank_skill = /datum/attribute/skill/magic/holy
+	caster_stat = STAT_WISDOM
 
 // ─────────────────────────────
 
@@ -129,6 +139,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/acolyte/base
+	class_level = 3
 
 
 	traits = list(
@@ -207,6 +218,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/acolyte/selune
+	class_level = 3
 
 
 	traits = list(
@@ -287,6 +299,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/acolyte/sune
+	class_level = 5
 
 
 	traits = list(
@@ -365,6 +378,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/acolyte/nun
+	class_level = 5
 
 
 	traits = list(
@@ -443,6 +457,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/acolyte/nun_regal
+	class_level = 5
 
 
 	traits = list(
@@ -526,6 +541,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/acolyte/warrior_priest
+	class_level = 5
 
 
 	traits = list(
@@ -614,6 +630,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/acolyte/love
+	class_level = 3
 
 
 	traits = list(

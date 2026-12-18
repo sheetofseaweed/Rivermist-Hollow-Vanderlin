@@ -257,7 +257,7 @@ GLOBAL_LIST_INIT(t2buffrunerituallist, generate_t2buff_rituallist())
 	required_atoms = list(/obj/item/mana_battery/mana_crystal/small = 2, /obj/item/natural/iridescentscale = 1, /obj/item/natural/elementalshard = 1)
 
 /datum/runerituals/wall
-	name = "lesser arcyne wall"
+	name = "lesser arcane wall"
 	tier = 1
 	blacklisted = FALSE
 	required_atoms = list(/obj/item/natural/elementalmote = 2, /obj/item/mana_battery/mana_crystal/small = 1, /obj/item/natural/melded/t1 = 1)
@@ -266,7 +266,7 @@ GLOBAL_LIST_INIT(t2buffrunerituallist, generate_t2buff_rituallist())
 	return 1
 
 /datum/runerituals/wall/t2
-	name = "greater arcyne wall"
+	name = "greater arcane wall"
 	tier = 2
 	required_atoms = list(/obj/item/natural/elementalmote = 4, /obj/item/mana_battery/mana_crystal/small = 2, /obj/item/natural/melded/t1 = 1)
 
@@ -274,26 +274,17 @@ GLOBAL_LIST_INIT(t2buffrunerituallist, generate_t2buff_rituallist())
 	return 2
 
 /datum/runerituals/wall/t3
-	name = "arcyne fortress"
+	name = "arcane fortress"
 	tier = 3
 	required_atoms = list(/obj/item/natural/artifact = 3, /obj/item/mana_battery/mana_crystal/small = 3, /obj/item/natural/melded/t3 = 1)
 
 
+/// Dormant: hidden from books and ritual menus, kept so the mapped attunement matrix keeps its link.
 /datum/runerituals/attunement
-	name = "arcyne attunement"
+	abstract_type = /datum/runerituals/attunement
+	name = "arcane attunement"
+	blacklisted = TRUE
 	required_atoms = list(/obj/item/reagent_containers/food/snacks/produce/manabloom = 1, /obj/item/natural/melded/t1 = 1)
-
-	var/list/attunement_modifiers = list()
-	var/list/attuned_items = list()
-
-/datum/runerituals/attunement/on_finished_recipe(mob/living/user, list/selected_atoms, turf/loc)
-	for(var/obj/item/item in selected_atoms)
-		if(!length(item.attunement_values))
-			continue
-		for(var/attunement in item.attunement_values)
-			attunement_modifiers |= attunement
-			attunement_modifiers[attunement] += item.attunement_values[attunement]
-		attuned_items |= item
 
 /datum/runerituals/teleport
 	name = "planar convergence"

@@ -57,12 +57,17 @@
 	category_tags = list(CAT_ARCHIVIST)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/town_scholar/explorer
+	class_level = 3
 
 
 	magic_user = TRUE
 	spell_points = 15
+	caster_archetype = CASTER_FULL
+	caster_stat = STAT_INTELLIGENCE
+	prepares_spells = TRUE
+	form_points = 3
+	technique_points = 1
 	spells = list(
-		/datum/action/cooldown/spell/undirected/learn,
 		/datum/action/cooldown/spell/undirected/touch/prestidigitation,
 		/datum/action/cooldown/spell/undirected/conjure_item/summon_parchment,
 		/datum/action/cooldown/spell/undirected/conjure_item/summon_parchment/scroll,
@@ -104,6 +109,7 @@
 		/obj/item/textbook = 1,
 		/obj/item/natural/feather = 1,
 		/obj/item/book/granter/spellbook/apprentice,
+		/obj/item/spellbook/apprentice/starter/air,
 		/obj/item/storage/belt/pouch/cloth/bullets,
 		/obj/item/reagent_containers/glass/bottle/aflask,
 		)
@@ -134,6 +140,7 @@
 	category_tags = list(CAT_ARCHIVIST)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/town_scholar/archivist
+	class_level = 7
 
 
 	languages = list(
@@ -152,8 +159,12 @@
 
 	magic_user = TRUE
 	spell_points = 20
+	caster_archetype = CASTER_FULL
+	caster_stat = STAT_INTELLIGENCE
+	prepares_spells = TRUE
+	form_points = 3
+	technique_points = 1
 	spells = list(
-		/datum/action/cooldown/spell/undirected/learn,
 		/datum/action/cooldown/spell/undirected/touch/prestidigitation,
 		/datum/action/cooldown/spell/undirected/conjure_item/summon_parchment,
 		/datum/action/cooldown/spell/undirected/conjure_item/summon_parchment/scroll,
@@ -185,6 +196,7 @@
 		/obj/item/textbook = 1,
 		/obj/item/natural/feather = 1,
 		/obj/item/book/granter/spellbook/apprentice,
+		/obj/item/spellbook/apprentice/starter/arcane,
 		)
 
 /datum/outfit/town_scholar/archivist/pre_equip(mob/living/carbon/human/equipped_human, visuals_only)

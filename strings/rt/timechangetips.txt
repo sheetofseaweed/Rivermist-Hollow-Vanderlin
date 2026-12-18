@@ -210,7 +210,7 @@ They'll tell you that the first alloy known to Psydonia was bronze, but they'd b
 Gold can be used to forge the finest - and most expensive - arms in all of Psydonia. Mind the fragility, however; they're meant for ceremonies, not clashes.
 Gold is paradoxically cherished by the worshippers of both Astrata and Matthios; the catalyst of ultimate authority, fit to both establish and usurp tyranny.
 Silver is cherished by the worshippers of Psydon, as they believe it to be the fragments of a divine alloy; the very same used to arm His angels in their war against the Archdevil.
-Silver is cherished by the worshippers of Noc, as they believe it to be the fragments of divine magicka; a catalyst that would eventually reintroduce arcyne secrets to the worthy.
+Silver is cherished by the worshippers of Noc, as they believe it to be the fragments of divine magicka; a catalyst that would eventually reintroduce arcane secrets to the worthy.
 Spells are bound to ALT ONE through ALT SIX. Control-clicking said spells and shifting them between each other changes which spell is bound to a given number.
 Using a rope on an open space drops the rope down, allowing allies to easily scale a given surface. Pull it onto yourself to retrieve it.
 Having someone else within your personal space assists in climbing many surfaces.

@@ -1,7 +1,7 @@
 /// Cleric tier of a follower of Tymora (the Xylix patron) from devotion progression, or XYLIX_TIER_NONE.
 /datum/card_table_session/proc/xylix_tier(mob/user)
 	var/mob/living/carbon/human/H = user
-	if(!istype(H) || !istype(H.patron, /datum/patron/divine/xylix) || !H.cleric)
+	if(!istype(H) || !istype(H.patron, /datum/patron/faerun/neutral_gods/Tymora) || !H.cleric)
 		return XYLIX_TIER_NONE
 	var/progression = H.cleric.progression
 	if(progression >= CLERIC_REQ_3)

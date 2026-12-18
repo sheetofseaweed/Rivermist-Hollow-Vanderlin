@@ -25,6 +25,8 @@
 	/// Miracles granted to Favored Species
 	var/list/favored_miracles = list()
 	var/devotion_color = "#3C41A4"
+	/// Excommunicated: no miracle answers, slots stay but miracles refuse to cast.
+	var/forsaken = FALSE
 
 	var/list/datum/devotion_task/tasks = list()
 	var/list/viable_tasks = list()
@@ -41,13 +43,19 @@
 		return
 	update_devotion(passive_devotion_gain, passive_progression_gain)
 
+/// Binds this datum to a mob. A datum already granted refuses; the mob's older datum is retired.
 /datum/devotion/proc/grant_to(mob/living/carbon/human/holder)
-	if(!holder)
-		return
+	if(!holder || holder_mob)
+		return FALSE
+	if(holder.cleric && holder.cleric != src)
+		var/datum/devotion/old_faith = holder.cleric
+		old_faith.remove()
+		qdel(old_faith)
 	if(passive_devotion_gain || passive_progression_gain)
 		START_PROCESSING(SSprocessing, src)
 	holder_mob = holder
 	holder_mob.cleric = src
+	RegisterSignal(holder_mob, COMSIG_LIVING_SPELL_REST, PROC_REF(on_spell_rest))
 	holder_mob?.hud_used?.initialize_bloodpool()
 	holder_mob?.hud_used?.bloodpool.set_fill_color(devotion_color)
 	for(var/trait in traits)
@@ -57,6 +65,22 @@
 	add_verb(holder_mob, list(/mob/living/carbon/human/proc/devotionreport, /mob/living/carbon/human/proc/clericpray))
 	check_progression()
 	initialize_tasks()
+	update_devotion(0)
+	return TRUE
+
+/// Any rest restores half the cap; a long rest adds its share of the remainder. The forsaken get nothing.
+/datum/devotion/proc/on_spell_rest(datum/source, rest_type, long_rest_share = 1)
+	SIGNAL_HANDLER
+	if(forsaken)
+		return
+	var/gain = round(max_devotion / 2)
+	if(rest_type & REST_LONG)
+		gain += CEILING(max(max_devotion - devotion - gain, 0) * long_rest_share, 1)
+	update_devotion(gain)
+
+/// A rest may be taken for devotion alone.
+/mob/living/carbon/human/wants_spell_rest()
+	return cleric && !cleric.forsaken && cleric.devotion < cleric.max_devotion
 
 /datum/devotion/proc/initialize_tasks()
 	if(!holder_mob?.patron)
@@ -79,8 +103,11 @@
 	qdel(task)
 
 /datum/devotion/proc/remove()
+	STOP_PROCESSING(SSprocessing, src)
 	if(holder_mob)
-		holder_mob.cleric = null
+		UnregisterSignal(holder_mob, COMSIG_LIVING_SPELL_REST)
+		if(holder_mob.cleric == src)
+			holder_mob.cleric = null
 		holder_mob.remove_spells(source = src)
 		remove_verb(holder_mob, list(/mob/living/carbon/human/proc/devotionreport, /mob/living/carbon/human/proc/clericpray))
 		for(var/trait in traits)
@@ -93,11 +120,15 @@
 	holder_mob.add_spell(miracle, source = src)
 
 /datum/devotion/proc/update_devotion(amount)
+	// The forsaken may lose devotion and never gain it.
+	if(forsaken && amount > 0)
+		amount = 0
 	. += devotion
 	devotion = clamp(devotion += amount, 0, max_devotion)
 	. -= devotion
 	holder_mob?.hud_used?.bloodpool?.name = "Devotion: [devotion]"
 	holder_mob?.hud_used?.bloodpool?.desc = "Devotion: [devotion]/[max_devotion]"
+	holder_mob?.update_spell_slot_hud()
 	if(devotion <= 0)
 		holder_mob?.hud_used?.bloodpool?.set_value(0, 1 SECONDS)
 	else
@@ -106,6 +137,8 @@
 		SEND_SIGNAL(holder_mob, COMSIG_LIVING_DEVOTION_CHANGED, amount)
 
 /datum/devotion/proc/check_devotion(required)
+	if(forsaken)
+		return FALSE
 	return devotion >= abs(required)
 
 /datum/devotion/proc/update_progression(amount)
@@ -143,9 +176,9 @@
 						grant_miracle(favored_miracle)
 
 /datum/devotion/proc/make_priest()
-	devotion = 300
+	max_devotion = DEVOTION_CAP_PRIEST
+	devotion = max_devotion
 	progression = CLERIC_REQ_3
-	passive_devotion_gain = 1
 	miracles_extra += list(
 		/datum/action/cooldown/spell/undirected/touch/orison,
 		/datum/action/cooldown/spell/cure_rot,
@@ -155,20 +188,20 @@
 	)
 
 /datum/devotion/proc/make_templar()
-	devotion = 200
-	max_devotion = CLERIC_REQ_3
+	max_devotion = DEVOTION_CAP_PALADIN
+	devotion = max_devotion
 	progression = CLERIC_REQ_2
 	max_progression = CLERIC_REQ_3
 
 /datum/devotion/proc/make_cleric()
-	devotion = 200
-	max_devotion = CLERIC_REQ_3
+	max_devotion = DEVOTION_CAP_CLERIC
+	devotion = max_devotion
 	progression = CLERIC_REQ_3
 	max_progression = CLERIC_REQ_3
 
 /datum/devotion/proc/make_acolyte()
-	devotion = 150
-	max_devotion = CLERIC_REQ_3
+	max_devotion = DEVOTION_CAP_ACOLYTE
+	devotion = max_devotion
 	progression = CLERIC_REQ_3
 	max_progression = CLERIC_REQ_3
 
@@ -192,45 +225,41 @@
 	var/datum/devotion/C = src.cleric
 	if(!C || src.stat >= DEAD)
 		return
-	if(C.devotion >= C.max_devotion)
-		to_chat(src, "<font color='red'>I have reached the limit of my devotion...</font>")
+	// Prayer deepens faith and no longer fills devotion; rest and the god's own work do that.
+	if(C.progression >= C.max_progression)
+		to_chat(src, span_notice("Prayer has taken my faith as deep as it goes. Devotion returns with rest and with my god's work."))
 		return
 	var/prayersesh = 0
 	visible_message("[src] kneels their head in prayer.", "I kneel my head in prayer to [patron.name].")
 	for(var/i in 1 to 50)
 		if(do_after(src, 3 SECONDS, timed_action_flags = (IGNORE_USER_DIR_CHANGE), hidden = FALSE))
-			if(C.devotion >= C.max_devotion)
-				to_chat(src, "<font color='red'>I have reached the limit of my devotion...</font>")
+			if(C.progression >= C.max_progression)
 				break
 			var/devotion_multiplier = 1
 			if(mind)
 				devotion_multiplier += (GET_MOB_SKILL_VALUE_OLD(src, /datum/attribute/skill/magic/holy) / 4)
 			var/amount = floor(C.prayer_effectiveness * devotion_multiplier)
-			C.update_devotion(amount)
 			C.update_progression(amount)
 			prayersesh += amount
 		else
 			visible_message("[src] concludes their prayer.", "I conclude my prayer.")
 			break
-	to_chat(src, "<font color='purple'>I gained [prayersesh] devotion!</font>")
+	if(prayersesh)
+		to_chat(src, "<font color='purple'>My faith deepens. Devotion returns with rest and with my god's work.</font>")
 
 /datum/devotion/proc/excommunicate()
 	if(!HAS_TRAIT(holder_mob, TRAIT_FANATICAL))
 		prayer_effectiveness = 0
-		devotion = -1
+		forsaken = TRUE
+		update_devotion(-devotion)
 		to_chat(holder_mob, span_userdanger("I have been forsaken! The gods no longer listen to my prayers nor my requests."))
 		STOP_PROCESSING(SSprocessing, src)
 
 /datum/devotion/proc/recommunicate()
 	if(!HAS_TRAIT(holder_mob, TRAIT_FANATICAL))
 		prayer_effectiveness = initial(prayer_effectiveness)
-		devotion = 0
+		forsaken = FALSE
+		update_devotion(0)
 		to_chat(holder_mob, span_boldnotice("I have been welcomed back into the folds of the gods."))
 		if(passive_devotion_gain || passive_progression_gain)
 			START_PROCESSING(SSprocessing, src)
-
-/datum/devotion/inhumen/excommunicate()
-	return
-
-/datum/devotion/inhumen/recommunicate()
-	return

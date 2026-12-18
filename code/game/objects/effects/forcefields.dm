@@ -40,8 +40,8 @@
 
 /// A BREAKABLE, transparent wall, not to be confused with the effect.
 /obj/structure/forcefield
-	name = "arcyne wall"
-	desc = "A wall of pure arcyne force."
+	name = "arcane wall"
+	desc = "A wall of pure arcane force."
 	icon = 'icons/effects/effects.dmi'
 	icon_state = "forcefield"
 	break_sound = 'sound/combat/hits/onstone/stonedeath.ogg'

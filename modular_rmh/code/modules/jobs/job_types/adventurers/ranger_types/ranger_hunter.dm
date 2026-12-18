@@ -32,6 +32,7 @@
 	give_bank_account = TRUE
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_ranger/ranger_hunter
+	class_level = 6
 
 
 	traits = list(

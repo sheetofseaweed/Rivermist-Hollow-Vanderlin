@@ -47,6 +47,12 @@
 				qdel(node)
 				return
 		var/mob/living/user = usr
+		// Outside the caster classes the one borrowed slot is of the first level, so higher spells stay closed.
+		var/node_level = node.spell_type ? initial(node.spell_type.slot_level) : null
+		if(node_level > SPELL_SLOT_MIN && !user.mind?.is_slot_caster())
+			to_chat(user, span_warning("[node.name] asks for more power than I can hold without a caster's training."))
+			qdel(node)
+			return
 		var/cost = node.cost
 		if(node.spell_type)
 			for(var/datum/action/cooldown/spell in user.actions)
@@ -68,6 +74,8 @@
 		else
 			if(node.spell_type)
 				user.add_spell(node.spell_type, override = TRUE)
+				if(node_level > 0 && user.grant_borrowed_slot(SPELL_SLOT_MIN))
+					to_chat(user, span_notice("The study leaves a spark of power in me: one spell slot of the first level, which rest brings back."))
 			to_chat(usr, span_notice("You have learned the spell: [node.name]"))
 
 		selected_spell = node
