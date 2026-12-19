@@ -1,0 +1,65 @@
+GLOBAL_LIST_INIT(enterprise_folk_lines, enterprise_read_sections("strings/enterprises/guest_lines.txt"))
+GLOBAL_LIST_INIT(enterprise_names_ru, enterprise_read_names("strings/enterprises/names_ru.txt"))
+
+/proc/enterprise_read_lines(path)
+	return splittext(replacetext(file2text(path) || "", ascii2text(13), ""), "\n")
+
+/proc/enterprise_read_sections(path)
+	var/list/sections = list()
+	var/list/section
+	for(var/line in enterprise_read_lines(path))
+		if(!length(line))
+			continue
+		if(copytext(line, 1, 2) == "\[")
+			section = list()
+			sections[copytext(line, 2, -1)] = section
+		else
+			section?.Add(line)
+	return sections
+
+/proc/enterprise_read_names(path)
+	var/list/names = list()
+	for(var/line in enterprise_read_lines(path))
+		var/mark = findtext(line, " = ")
+		var/named_type = mark ? text2path(copytext(line, 1, mark)) : null
+		if(named_type)
+			names[named_type] = copytext(line, mark + 3)
+	return names
+
+/proc/enterprise_person_name(obj/effect/mob_spawn/enterprise_guest/look)
+	var/static/list/datum/species/known = list()
+	var/species_type = initial(look.mob_species)
+	var/datum/species/species = known[species_type]
+	if(!species)
+		species = new species_type
+		known[species_type] = species
+	return species.random_name(initial(look.gender), TRUE)
+
+/proc/enterprise_translates(mob/user)
+	var/client/reader = user?.client
+	if(!reader)
+		return FALSE
+	var/target = isnull(reader.autotranslate_target) ? reader.read_autotranslate_target() : reader.autotranslate_target
+	return get_preferred_ui_language(user) == "ru" || target == AUTOTRANSLATE_LANG_RU
+
+/proc/enterprise_window_data(mob/user)
+	return list(
+		"language" = get_preferred_ui_language(user),
+		"translate" = enterprise_translates(user),
+	)
+
+/proc/enterprise_shown_name(named_type, mob/user)
+	var/name = enterprise_name_of(named_type)
+	var/translated = enterprise_translates(user) ? enterprise_name_of(named_type, TRUE) : null
+	return (translated && translated != name) ? span_tooltip(translated, name) : name
+
+/proc/enterprise_name_of(atom/named_type, russian)
+	if(!named_type)
+		return null
+	var/name = initial(named_type.name)
+	var/atom/ancestor = named_type
+	while(russian && (ispath(ancestor, /atom) || ispath(ancestor, /datum/reagent)) && initial(ancestor.name) == name)
+		if(GLOB.enterprise_names_ru[ancestor])
+			return GLOB.enterprise_names_ru[ancestor]
+		ancestor = type2parent(ancestor)
+	return name

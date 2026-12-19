@@ -1,9 +1,28 @@
 import { useState } from 'react';
-import { Box, Button, Input, Section, Stack, TextArea } from 'tgui-core/components';
+import {
+  Box,
+  Button,
+  Input,
+  Section,
+  Stack,
+  TextArea,
+} from 'tgui-core/components';
+import type { BooleanLike } from 'tgui-core/react';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
 import { sanitizeHTML } from '../sanitize';
+import {
+  BoardCommissions,
+  type CatalogueItem,
+  type RequestLimits,
+} from './EnterpriseLedger/BoardCommissions';
+import {
+  type BoardOrder,
+  type BoardOrderEntry,
+  BoardOrders,
+} from './EnterpriseLedger/BoardOrders';
+import type { CommissionInfo } from './EnterpriseLedger/types';
 
 type BoardTask = {
   ref: string;
@@ -19,6 +38,7 @@ type BoardTask = {
 };
 
 type HistoryEntry = {
+  id: number;
   title: string;
   poster_name: string;
   payment: string;
@@ -48,6 +68,12 @@ type Data = {
   staff_names: string[];
   tasks: BoardTask[];
   history: HistoryEntry[];
+  commissions?: CommissionInfo[] | null;
+  catalogue?: CatalogueItem[];
+  request_limits?: RequestLimits;
+  can_give?: BooleanLike;
+  orders?: BoardOrder[];
+  order_log?: BoardOrderEntry[];
 };
 
 const SLOT_SIZE = 3;
@@ -74,6 +100,8 @@ const STRINGS = {
     at: 'at',
     tabNotices: 'Notices',
     tabHistory: 'History',
+    tabOrders: 'Orders',
+    tabCommissions: 'Commissions',
     historyEmpty: 'Nothing signed off yet.',
     signedBy: 'Signed by',
     ownCap: 'own notices up',
@@ -98,6 +126,8 @@ const STRINGS = {
     at: 'в',
     tabNotices: 'Задания',
     tabHistory: 'История',
+    tabOrders: 'Заказы',
+    tabCommissions: 'Поручения',
     historyEmpty: 'Пока ничего не подписано.',
     signedBy: 'Подписал',
     ownCap: 'своих объявлений висит',
@@ -130,7 +160,9 @@ const NoticeForm = (props: {
     <Section title={props.title}>
       <Stack vertical>
         {!!props.ownCapNote && (
-          <Stack.Item className="QuestBoard__CapNote">{props.ownCapNote}</Stack.Item>
+          <Stack.Item className="QuestBoard__CapNote">
+            {props.ownCapNote}
+          </Stack.Item>
         )}
         <Stack.Item>
           <Input
@@ -163,7 +195,10 @@ const NoticeForm = (props: {
         <Stack.Item>
           <Stack>
             <Stack.Item>
-              <Button color={props.submitColor} onClick={() => props.onSubmit(form)}>
+              <Button
+                color={props.submitColor}
+                onClick={() => props.onSubmit(form)}
+              >
                 {props.submitLabel}
               </Button>
             </Stack.Item>
@@ -197,7 +232,10 @@ const TaskCard = (props: {
 }) => {
   const { t, task } = props;
   return (
-    <div className="QuestBoard__Card" style={{ width: cardWidthFor(task, props.limits) }}>
+    <div
+      className="QuestBoard__Card"
+      style={{ width: cardWidthFor(task, props.limits) }}
+    >
       <div className="QuestBoard__Pin" />
       <div className="QuestBoard__CardTitle">{task.title}</div>
       <div
@@ -224,7 +262,10 @@ const TaskCard = (props: {
         {!task.taken && !!task.is_own_posting && (
           <>
             <Stack.Item>
-              <Button tooltip="Change the title, description, or payment" onClick={props.onStartEdit}>
+              <Button
+                tooltip="Change the title, description, or payment"
+                onClick={props.onStartEdit}
+              >
                 {t.edit}
               </Button>
             </Stack.Item>
@@ -257,7 +298,7 @@ const TaskCard = (props: {
               tooltip={
                 props.hasActiveTask
                   ? 'You already have an active job'
-                  : "Take this job - you can only hold one at a time"
+                  : 'Take this job - you can only hold one at a time'
               }
               onClick={() => props.onAct('take_task')}
             >
@@ -309,8 +350,11 @@ export const QuestBoard = () => {
   const t = STRINGS[data.lang === 'ru' ? 'ru' : 'en'];
   const tasks = data.tasks || [];
   const history = data.history || [];
+  const hasOrders = !!data.orders;
 
-  const [tab, setTab] = useState<'notices' | 'history'>('notices');
+  const [tab, setTab] = useState<
+    'notices' | 'history' | 'orders' | 'commissions'
+  >('notices');
   const [page, setPage] = useState(0);
   const [fading, setFading] = useState(false);
   const [editingRef, setEditingRef] = useState<string | null>(null);
@@ -318,7 +362,10 @@ export const QuestBoard = () => {
 
   const pageCount = Math.max(1, Math.ceil(tasks.length / SLOT_SIZE));
   const safePage = Math.min(page, pageCount - 1);
-  const visible = tasks.slice(safePage * SLOT_SIZE, safePage * SLOT_SIZE + SLOT_SIZE);
+  const visible = tasks.slice(
+    safePage * SLOT_SIZE,
+    safePage * SLOT_SIZE + SLOT_SIZE,
+  );
   const showArrows = tasks.length > SLOT_SIZE;
 
   const changePage = (delta: number) => {
@@ -334,7 +381,11 @@ export const QuestBoard = () => {
 
   const startEdit = (task: BoardTask) => {
     setEditingRef(task.ref);
-    setEditForm({ title: task.title, description: task.description_raw, payment: task.payment });
+    setEditForm({
+      title: task.title,
+      description: task.description_raw,
+      payment: task.payment,
+    });
   };
 
   const editingTask = tasks.find((task) => task.ref === editingRef) || null;
@@ -350,7 +401,7 @@ export const QuestBoard = () => {
         <div className="QuestBoard__Root">
           <div className="QuestBoard__LocationName">{data.location_name}</div>
 
-          {!!data.is_role && (
+          {(!!data.is_role || hasOrders) && (
             <Stack className="QuestBoard__Tabs">
               <Stack.Item>
                 <Button
@@ -360,24 +411,62 @@ export const QuestBoard = () => {
                   {t.tabNotices}
                 </Button>
               </Stack.Item>
-              <Stack.Item>
-                <Button
-                  selected={tab === 'history'}
-                  onClick={() => setTab('history')}
-                >
-                  {t.tabHistory}
-                </Button>
-              </Stack.Item>
+              {hasOrders && (
+                <Stack.Item>
+                  <Button
+                    selected={tab === 'orders'}
+                    onClick={() => setTab('orders')}
+                  >
+                    {t.tabOrders}
+                  </Button>
+                </Stack.Item>
+              )}
+              {!!data.commissions && (
+                <Stack.Item>
+                  <Button
+                    selected={tab === 'commissions'}
+                    onClick={() => setTab('commissions')}
+                  >
+                    {t.tabCommissions}
+                  </Button>
+                </Stack.Item>
+              )}
+              {!!data.is_role && (
+                <Stack.Item>
+                  <Button
+                    selected={tab === 'history'}
+                    onClick={() => setTab('history')}
+                  >
+                    {t.tabHistory}
+                  </Button>
+                </Stack.Item>
+              )}
             </Stack>
           )}
 
-          {tab === 'history' ? (
+          {tab === 'commissions' && !!data.commissions ? (
+            <BoardCommissions
+              lang={data.lang}
+              commissions={data.commissions}
+              catalogue={data.catalogue || []}
+              limits={
+                data.request_limits || { count: 1, reward: 0, portion: 0 }
+              }
+              canGive={data.can_give}
+            />
+          ) : tab === 'orders' && hasOrders ? (
+            <BoardOrders
+              lang={data.lang}
+              orders={data.orders || []}
+              log={data.order_log || []}
+            />
+          ) : tab === 'history' && !!data.is_role ? (
             <div className="QuestBoard__HistoryList">
               {history.length === 0 && (
                 <Box className="QuestBoard__Empty">{t.historyEmpty}</Box>
               )}
-              {history.map((entry, i) => (
-                <HistoryRow key={i} t={t} entry={entry} />
+              {history.map((entry) => (
+                <HistoryRow key={entry.id} t={t} entry={entry} />
               ))}
             </div>
           ) : (
@@ -431,7 +520,8 @@ export const QuestBoard = () => {
                 )}
                 <div
                   className={
-                    'QuestBoard__Grid' + (fading ? ' QuestBoard__Grid--fading' : '')
+                    'QuestBoard__Grid' +
+                    (fading ? ' QuestBoard__Grid--fading' : '')
                   }
                 >
                   {visible.length === 0 && (
@@ -478,9 +568,13 @@ export const QuestBoard = () => {
               </Stack.Item>
               {!!data.staff_label && (
                 <Stack.Item className="QuestBoard__RosterItem">
-                  <span title={`On-duty ${data.staff_label.toLowerCase()}, if any.`}>
+                  <span
+                    title={`On-duty ${data.staff_label.toLowerCase()}, if any.`}
+                  >
                     <b>{data.staff_label}:</b>{' '}
-                    {data.staff_names.length ? data.staff_names.join(', ') : 'None on duty'}
+                    {data.staff_names.length
+                      ? data.staff_names.join(', ')
+                      : 'None on duty'}
                   </span>
                 </Stack.Item>
               )}
