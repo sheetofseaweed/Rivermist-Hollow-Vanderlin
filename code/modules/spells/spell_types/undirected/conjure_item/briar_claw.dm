@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/undirected/conjure_item/briar_claw
 	name = "Briar Claw"
-	desc = "Turns one hand into a wolf's claw for a minute. The minor form lasts half as long."
+	desc = "Turns one hand into a wolf's claw for three minutes. The minor form lasts one."
 	button_icon_state = "dendor"
 	invocation = "Beast-Lord, lend me the claws of a volf."
 	invocation_type = INVOCATION_WHISPER
@@ -8,8 +8,10 @@
 	antimagic_flags = MAGIC_RESISTANCE_HOLY
 	associated_skill = /datum/attribute/skill/magic/holy
 	spell_cost = 15
-	item_duration = 1 MINUTES
+	item_duration = 3 MINUTES
 	cooldown_time = 4 MINUTES
+	attack_cooldown = 0
+	minor_keeps_cooldown = TRUE
 
 	required_form = FORM_EARTH
 	required_technique = TECHNIQUE_CREATION
@@ -42,8 +44,8 @@
 		item_type = /obj/item/weapon/briar_claw/left
 	else
 		item_type = /obj/item/weapon/briar_claw/right
-	// The minor claw withers in half the time.
-	item_duration = is_minor_cast() ? initial(item_duration) / 2 : initial(item_duration)
+	// The minor claw withers sooner.
+	item_duration = is_minor_cast() ? 1 MINUTES : initial(item_duration)
 
 /obj/item/weapon/briar_claw
 	parent_type = /obj/item/weapon/werewolf_claw

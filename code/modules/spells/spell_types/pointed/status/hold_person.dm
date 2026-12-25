@@ -26,6 +26,7 @@
 	required_form = FORM_ARCANE
 	required_technique = TECHNIQUE_ILLUSION
 	required_level = MASTERY_RANK_ADEPT
+	extra_tradition = TRADITION_DIVINE
 	learnable = TRUE
 
 /datum/action/cooldown/spell/status/hold_person/before_cast(atom/cast_on)

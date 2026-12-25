@@ -38,7 +38,7 @@
 	required_technique = TECHNIQUE_CREATION
 	slot_level = 0
 
-	cooldown_time = 3 MINUTES
+	cooldown_time = 1 MINUTES
 
 	hand_path = /obj/item/melee/touch_attack/orison
 	draw_message = "I calm my mind and prepare to draw upon an orison."

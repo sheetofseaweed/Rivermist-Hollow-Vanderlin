@@ -6,7 +6,7 @@
 
 	point_cost = 1
 
-	cooldown_time = 25 SECONDS
+	cooldown_time = 5 SECONDS
 	spell_cost = SPELL_UTILITY_CANTRIP_COST
 
 	choose_target_message = "Choose who to invade the mind of."
@@ -40,6 +40,7 @@
 /datum/action/cooldown/spell/undirected/list_target/encode_thoughts/vampire
 	name = "Vampiric Manipulation"
 	point_cost = 0
+	cooldown_time = 25 SECONDS
 	spell_type = SPELL_BLOOD
 	spell_flags = NONE
 	learnable = FALSE

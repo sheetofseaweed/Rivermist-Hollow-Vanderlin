@@ -43,6 +43,7 @@
 
 	spells = list(
 		/datum/action/cooldown/spell/undirected/touch/orison,
+		/datum/action/cooldown/spell/spare_the_dying,
 		/datum/action/cooldown/spell/status/guidance,
 		/datum/action/cooldown/spell/pointed/silence,
 		/datum/action/cooldown/spell/essence/neutralize/class_granted,

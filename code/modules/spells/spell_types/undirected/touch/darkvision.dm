@@ -1,12 +1,13 @@
 /datum/action/cooldown/spell/undirected/touch/darkvision
 	name = "Darkvision"
-	desc = "Enhance the night vision of a target you touch for half a dae."
+	desc = "Enhance the night vision of a target you touch for half an hour."
 	button_icon_state = "darkvision"
 	can_cast_on_self = TRUE
 
 	point_cost = 2
 	spell_flags = SPELL_RITUOS
 	cooldown_time = 6 MINUTES
+	attack_cooldown = 0
 
 	hand_path = /obj/item/melee/touch_attack/darkvision
 	draw_message = "I prepare to grant Darkvision."
@@ -40,10 +41,10 @@
 	else
 		caster.visible_message("[caster] draws a glyph in the air and touches themselves with an arcane focus.")
 
-	victim.apply_status_effect(/datum/status_effect/buff/darkvision, (10 MINUTES + duration_increase) * hand_duration_multiplier)
+	victim.apply_lasting_effect(/datum/status_effect/buff/darkvision, (30 MINUTES + duration_increase) * hand_duration_multiplier)
 	return TRUE
 
 /obj/item/melee/touch_attack/darkvision
 	name = "\improper arcane focus"
-	desc = "Touch a creature to grant them Darkvision for half a dae."
+	desc = "Touch a creature to grant them Darkvision for half an hour."
 	color = "#3FBAFD"

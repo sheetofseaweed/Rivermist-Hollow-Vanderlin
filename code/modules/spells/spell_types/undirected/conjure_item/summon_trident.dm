@@ -19,7 +19,7 @@
 
 /datum/action/cooldown/spell/undirected/conjure_item/summon_trident/miracle
 	name = "Summon Abyssal Trident"
-	desc = "Summon a trident from Umberlee's domain."
+	desc = "Draws a trident from Umberlee's domain into your hand, fit for fighting and for spearing the larger fish. It turns to water when a throw fails to stick, and calling another takes the first away."
 	button_icon_state = "lightning"
 	sound = 'sound/foley/jumpland/waterland.ogg'
 
@@ -32,6 +32,12 @@
 
 	cooldown_time = 1 MINUTES
 	spell_cost = 45
+	attack_cooldown = 30 SECONDS
+
+	slot_level = 1
+	slot_level_max = 1
+	slot_only = TRUE
+	slot_label = "Abyssal Trident"
 
 	delete_old = TRUE
 	item_type = /obj/item/fishingrod/abyssor_trident

@@ -6,7 +6,7 @@
 	point_cost = 1
 
 	charge_required = FALSE
-	cooldown_time = 1 MINUTES
+	cooldown_time = 10 SECONDS
 	spell_cost = SPELL_CANTRIP_COST
 
 	slot_level = 0

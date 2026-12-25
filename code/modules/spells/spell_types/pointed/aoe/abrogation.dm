@@ -2,7 +2,7 @@
 
 /datum/action/cooldown/spell/aoe/abrogation
 	name = "Abrogation"
-	desc = "Bring forth motes of the Undermaiden to weaken the unliving."
+	desc = "Calls Jergal's motes onto every undead within 7 tiles. For 30 seconds each loses 2 strength, constitution, endurance and speed and burns slowly, the faster the greater your holy skill; a second rite over the first burns harder. The motes let go of anything more than 10 tiles from you. A vampire lord in reach throws you back, stunned."
 	button_icon_state = "necra"
 	sound = 'sound/magic/churn.ogg'
 	charge_sound = 'sound/magic/holycharging.ogg'
@@ -11,15 +11,24 @@
 	antimagic_flags = MAGIC_RESISTANCE_HOLY
 	associated_skill = /datum/attribute/skill/magic/holy
 
-	invocation = "The Undermaiden rejects your presence!"
+	invocation = "Jergal rejects your presence!"
 	invocation_type = INVOCATION_SHOUT
 
 	click_to_activate = FALSE
 	charge_required = FALSE
 	cooldown_time = 30 SECONDS
 	spell_cost = 20
+	attack_cooldown = 20 SECONDS
+
+	slot_level = 1
+	slot_only = TRUE
+	slot_label = "Abrogation"
 
 	aoe_radius = 7
+
+/datum/action/cooldown/spell/aoe/abrogation/get_examine_effects()
+	. = ..()
+	. += "<b>HIGHER SLOT:</b> each level above the first adds half the time"
 
 /datum/action/cooldown/spell/aoe/abrogation/feedback(had_targets)
 	if(!had_targets)
@@ -27,7 +36,7 @@
 		return
 	owner.visible_message(
 		span_warning("A frigid blue glower suddenly erupts in [owner]'s eyes as a whispered prayer summons forth a winding veil of ghostly mists!"),
-		span_notice("I perform the sacred rite of Abrogation, bringing forth Her servants to harry and weaken the unliving!"),
+		span_notice("I perform the sacred rite of Abrogation, bringing forth Jergal's servants to harry and weaken the unliving!"),
 	)
 
 /datum/action/cooldown/spell/aoe/abrogation/is_valid_target(atom/cast_on)
@@ -49,7 +58,8 @@
 			owner.throw_at(get_ranged_target_turf(owner, get_dir(owner, victim), 7), 7, 1, victim, spin = FALSE)
 			return TRUE
 	if((victim.mob_biotypes & MOB_UNDEAD))
-		victim.apply_status_effect(/datum/status_effect/debuff/abrogation, null, owner, clamp(round(GET_MOB_SKILL_VALUE_OLD(owner, associated_skill)), 1 , 3))
+		var/length = /datum/status_effect/debuff/abrogation::duration * get_upcast_duration_multiplier()
+		victim.apply_status_effect(/datum/status_effect/debuff/abrogation, length, owner, clamp(round(GET_MOB_SKILL_VALUE_OLD(owner, associated_skill)), 1 , 3))
 
 /atom/movable/screen/alert/status_effect/debuff/abrogation
 	name = "Churning Essence"

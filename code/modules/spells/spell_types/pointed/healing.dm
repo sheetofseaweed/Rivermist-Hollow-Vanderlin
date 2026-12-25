@@ -142,7 +142,7 @@
 				conditional_buff = TRUE
 
 			if(/datum/patron/faerun/neutral_gods/Jergal)
-				cast_on.visible_message(span_info("A sense of quiet respite radiates from [cast_on]!"), span_notice("I feel the Undermaiden's gaze turn from me for now!"))
+				cast_on.visible_message(span_info("A sense of quiet respite radiates from [cast_on]!"), span_notice("I feel Jergal's gaze turn from me for now!"))
 				if(iscarbon(cast_on))
 					var/mob/living/carbon/C = cast_on
 					// if the cast_on is "close to death" (at or below 25% health)
@@ -284,6 +284,8 @@
 	name = "Corrupt Lesser Miracle"
 	antimagic_flags = MAGIC_RESISTANCE_UNHOLY
 	heretical_spell = TRUE
+	// Only an evil god hands this out.
+	learnable = FALSE
 	required_items = null
 	is_profane = TRUE
 
@@ -312,6 +314,8 @@
 	name = "Corrupt Miracle"
 	antimagic_flags = MAGIC_RESISTANCE_UNHOLY
 	heretical_spell = TRUE
+	// Only an evil god hands this out.
+	learnable = FALSE
 	required_items = null
 	stun_undead = FALSE
 	is_profane = TRUE

@@ -7,6 +7,7 @@
 	point_cost = 1
 	spell_flags = SPELL_RITUOS
 	cooldown_time = 10 MINUTES
+	attack_cooldown = 30 SECONDS
 
 	hand_path = /obj/item/melee/touch_attack/nondetection
 	draw_message = "I prepare to form a magical shroud."

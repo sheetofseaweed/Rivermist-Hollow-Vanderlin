@@ -38,6 +38,7 @@
 
 	spells = list(
 		/datum/action/cooldown/spell/undirected/touch/prestidigitation,
+		/datum/action/cooldown/spell/projectile/arcyne_bolt,
 		/datum/action/cooldown/spell/eyebite,
 		/datum/action/cooldown/spell/chill_touch,
 		/datum/action/cooldown/spell/projectile/sickness,

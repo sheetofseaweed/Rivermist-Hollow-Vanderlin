@@ -2,7 +2,7 @@
 
 /datum/action/cooldown/spell/status/hunters_mark
 	name = "Hunter's Mark"
-	desc = "Mark a quarry you can see for a minute; every blow of yours that gets past its armour bites five deeper. A charge pays for a plain mark, and a higher slot tier spends the slot for a longer one. Concentration, one quarry at a time."
+	desc = "Mark a quarry you can see for three minutes; every blow of yours that gets past its armour bites five deeper. If it dies while marked, your next mark costs nothing and lasts for the time that was left. A charge pays for a plain mark, and a higher slot tier spends the slot for a longer one. Concentration, one quarry at a time."
 	button_icon_state = "dream_mark"
 	sound = 'sound/vo/smokedrag.ogg'
 	self_cast_possible = FALSE
@@ -27,6 +27,11 @@
 	status_effect = /datum/status_effect/hunters_mark
 	duration = HUNTERS_MARK_DURATION
 
+	/// World time a slain quarry's mark would have ended; until then the next mark is free.
+	var/tmp/free_mark_until = 0
+	/// Length of the free mark being cast; zero for a paid one.
+	var/tmp/free_mark_length = 0
+
 /// The quarry must be alive and in the hunter's sight.
 /datum/action/cooldown/spell/status/hunters_mark/is_valid_target(atom/cast_on)
 	. = ..()
@@ -41,8 +46,20 @@
 		return FALSE
 	return TRUE
 
-/// A charge covers a plain mark. An empty pool, or a higher level armed, leaves the slot to pay.
+/// The marked quarry died: the time left on its mark is owed to the next one.
+/datum/action/cooldown/spell/status/hunters_mark/proc/on_quarry_slain(datum/status_effect/hunters_mark/mark)
+	var/time_left = mark.time_left()
+	// Without a price to waive, a shorter mark would be a loss.
+	if(time_left < 1 SECONDS || !uses_spell_slots())
+		return
+	free_mark_until = world.time + time_left
+	to_chat(owner, span_notice("My quarry is dead. For [DisplayTimeText(time_left, 1)] more I can mark another at no cost."))
+	build_all_button_icons(UPDATE_BUTTON_STATUS)
+
+/// A free mark comes first, then a charge; an empty pool or a higher armed level leaves the slot.
 /datum/action/cooldown/spell/status/hunters_mark/get_feature_cost()
+	if(free_mark_until > world.time)
+		return 1
 	var/datum/spell_slots/slots = register_feature()
 	if(!slots || slots.get_feature_charges(feature_id) <= 0)
 		return 0
@@ -64,6 +81,13 @@
 
 /// A spent charge makes this cast free of its slot, stamina cost and casting experience.
 /datum/action/cooldown/spell/status/hunters_mark/spend_feature(amount = 1)
+	if(free_mark_until > world.time)
+		free_mark_length = free_mark_until - world.time
+		free_mark_until = 0
+		free_cast = TRUE
+		cast_slot_level = slot_level
+		owner.balloon_alert(owner, "[get_slot_label()]: free")
+		return TRUE
 	. = ..()
 	if(.)
 		free_cast = TRUE
@@ -73,11 +97,18 @@
 
 /datum/action/cooldown/spell/status/hunters_mark/clear_slot_cast()
 	free_cast = FALSE
+	free_mark_length = 0
 	return ..()
 
 /datum/action/cooldown/spell/status/hunters_mark/cast(mob/living/cast_on)
 	extra_args = list(owner)
+	// A free mark lasts exactly the time it was owed.
+	if(free_mark_length)
+		duration = free_mark_length
+		fixed_duration = TRUE
 	. = ..()
+	duration = initial(duration)
+	fixed_duration = initial(fixed_duration)
 	owner.visible_message(span_warning("[owner] fixes a hunter's stare on [cast_on]."), span_notice("I mark [cast_on] as my quarry."), vision_distance = COMBAT_MESSAGE_RANGE)
 
 /// A second mark or a broken concentration lifts the old mark without the generic unravel text.
@@ -126,11 +157,22 @@
 	if(!. || !hunter_ref?.resolve())
 		return FALSE
 	RegisterSignal(owner, COMSIG_MOB_APPLY_DAMAGE, PROC_REF(on_owner_damaged))
+	RegisterSignal(owner, COMSIG_MOB_DEATH, PROC_REF(on_owner_death))
 	return TRUE
 
 /datum/status_effect/hunters_mark/on_remove()
-	UnregisterSignal(owner, COMSIG_MOB_APPLY_DAMAGE)
+	UnregisterSignal(owner, list(COMSIG_MOB_APPLY_DAMAGE, COMSIG_MOB_DEATH))
 	return ..()
+
+/// One mark owes its hunter one free mark, so a second death of the same quarry adds nothing.
+/datum/status_effect/hunters_mark/proc/on_owner_death(datum/source)
+	SIGNAL_HANDLER
+	UnregisterSignal(owner, COMSIG_MOB_DEATH)
+	var/mob/living/hunter = hunter_ref?.resolve()
+	if(!hunter)
+		return
+	var/datum/action/cooldown/spell/status/hunters_mark/mark_spell = locate() in hunter.actions
+	mark_spell?.on_quarry_slain(src)
 
 /datum/status_effect/hunters_mark/Destroy()
 	hunter_ref = null

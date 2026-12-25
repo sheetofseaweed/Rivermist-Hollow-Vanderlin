@@ -15,11 +15,12 @@
 	charge_drain = 1
 	charge_slowdown = 1.3
 	cooldown_time = 6 MINUTES
+	attack_cooldown = 30 SECONDS
 	spell_cost = 30
 	spell_flags = SPELL_RITUOS
 	summon_type = list(/mob/living/simple_animal/hostile/retaliate/wolf/familiar)
 	summon_radius = 0
-	summon_lifespan = 5 MINUTES
+	summon_lifespan = 10 MINUTES
 	upcast_extra_summons = TRUE
 
 	slot_level = 2

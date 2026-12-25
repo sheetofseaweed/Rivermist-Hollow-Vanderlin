@@ -293,7 +293,7 @@
 
 /datum/spell_node/guidance
 	name = "Guidance"
-	desc = "Provide arcane assistance to aid in both study and combat." //this was "divine assistance" before??? its an arcane spell you wot
+	desc = "Bless one creature with +1 on every roll for a minute."
 	node_x = LEFT_X_TIER_2
 	node_y = LEFT_Y_LEFT
 	prerequisites = list(/datum/spell_node/light)
@@ -397,11 +397,11 @@
 
 /datum/spell_node/eldritch_blast
 	name = "Eldritch Blast"
-	desc = "Let forth a wave of maddening mind-energy."
+	desc = "Loose a crackling bolt of otherworldly force."
 	node_x = UP_X_LEFT
 	node_y = UP_Y_TIER_2
 	prerequisites = list(/datum/spell_node/prestidigitation)
-	spell_type = /datum/action/cooldown/spell/cone/staggered/eldritch_blast
+	spell_type = /datum/action/cooldown/spell/projectile/eldritch_blast
 
 /datum/spell_node/encode_thoughts
 	name = "Encode Thoughts"

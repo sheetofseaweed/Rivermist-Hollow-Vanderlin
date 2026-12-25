@@ -418,8 +418,10 @@
 	var/form = initial(spell_type.required_form)
 	if(!initial(spell_type.learnable) || !form)
 		return "[spell_name] is not a spell a grimoire can hold."
-	if(spell_type in mastery.unlocked_spells)
+	if(mastery.knows_spell(spell_type))
 		return "I already know [spell_name]."
+	if(mastery.god_forbids(spell_type))
+		return "I cannot learn [spell_name]; my god will not have it."
 	// A scroll places no unspent point, so only free points count.
 	var/list/plan = mastery.get_learn_plan(spell_type, guided = TRUE, use_unspent = FALSE)
 	if(!length(plan?["blockers"]))

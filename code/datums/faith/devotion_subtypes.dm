@@ -27,21 +27,32 @@
 		/datum/action/cooldown/spell/undirected/rituos,
 	)
 
-/// Evil gods answer with corrupt forms of the kit's good miracles.
-/datum/devotion/faerun/evil/grant_to(mob/living/carbon/human/holder)
-	. = ..()
-	if(!.)
-		return
+/// Holy miracle to the corrupt form an evil god answers with; the holy one is never learned under such a god.
+/proc/get_corrupted_miracles()
 	var/static/list/corruptions = list(
 		/datum/action/cooldown/spell/healing = /datum/action/cooldown/spell/healing/profane,
 		/datum/action/cooldown/spell/healing/greater = /datum/action/cooldown/spell/healing/greater/profane,
 		/datum/action/cooldown/spell/sacred_flame = /datum/action/cooldown/spell/sacred_flame/oathbreaker,
 	)
-	for(var/good_type in corruptions)
+	return corruptions
+
+/// Evil gods answer with corrupt forms of the kit's good miracles.
+/datum/devotion/faerun/evil/grant_to(mob/living/carbon/human/holder)
+	. = ..()
+	if(!.)
+		return
+	var/list/corruptions = get_corrupted_miracles()
+	var/datum/spell_mastery/mastery = holder_mob.mind?.spell_mastery
+	for(var/datum/action/cooldown/spell/good_type as anything in corruptions)
 		if(!holder_mob.get_spell(good_type, TRUE))
 			continue
+		var/held_points = (good_type in mastery?.unlocked_spells)
 		holder_mob.remove_spell(good_type)
 		holder_mob.add_spell(corruptions[good_type], source = src, mastery_spell = holder_mob.mind?.is_slot_caster())
+		// The points under the good miracle leave with it, so the swap frees none to spend.
+		if(held_points)
+			mastery.adjust_form_mastery_points(-1, specific_form = initial(good_type.required_form))
+			mastery.adjust_technique_mastery_points(-1, specific_technique = initial(good_type.required_technique))
 
 /datum/devotion/faerun/evil/make_templar()
 	. = ..()

@@ -3,6 +3,7 @@
 	desc = "Adds or removes a target from the list of allies exempt from your undead's aggression."
 	button_icon_state = "raiseskele"
 	cooldown_time = 25 SECONDS
+	attack_cooldown = 10 SECONDS
 	spell_cost = SPELL_CANTRIP_COST
 	cast_range = 4
 	charge_required = FALSE

@@ -177,24 +177,29 @@
 	var/list/paths = get_spellcraft_paths()
 	for(var/path_text in paths)
 		var/datum/action/cooldown/spell/spell_path = paths[path_text]
-		var/known = (spell_path in mastery.unlocked_spells)
-		// A craft shows only the forms it may study, besides what it already knows.
-		if(!known && !mastery.form_allowed(initial(spell_path.required_form)))
+		var/studied = (spell_path in mastery.unlocked_spells)
+		// A craft shows only the forms it may study, besides what it already studied.
+		if(!studied && !mastery.form_allowed(initial(spell_path.required_form)))
 			continue
+		// A miracle the caster's god forbids is not offered, but one already held still shows.
+		if(mastery.god_forbids(spell_path) && !mastery.knows_spell(spell_path))
+			continue
+		var/list/plan = studied ? null : mastery.get_learn_plan(spell_path)
+		// A gift from a god or a role is known too, but holds no points and needs no preparing.
+		var/gifted = !studied && !plan
 		var/list/state = list(
-			"known" = known ? 1 : 0,
-			"prepared" = (known && mastery.is_prepared(spell_path)) ? 1 : 0,
-			"needsPreparation" = mastery.needs_preparation(spell_path) ? 1 : 0,
+			"known" = (studied || gifted) ? 1 : 0,
+			"prepared" = (gifted || (studied && mastery.is_prepared(spell_path))) ? 1 : 0,
+			"needsPreparation" = (!gifted && mastery.needs_preparation(spell_path)) ? 1 : 0,
 		)
-		if(known)
-			var/list/paid = mastery.get_paid_cost(spell_path)
+		if(!plan)
+			var/list/paid = gifted ? list(0, 0) : mastery.get_paid_cost(spell_path)
 			state["formCost"] = paid[1]
 			state["techniqueCost"] = paid[2]
 			state["investForm"] = 0
 			state["investTechnique"] = 0
 			state["blockers"] = list()
 		else
-			var/list/plan = mastery.get_learn_plan(spell_path)
 			state["formCost"] = plan["form_cost"]
 			state["techniqueCost"] = plan["technique_cost"]
 			state["investForm"] = plan["invest_form"]

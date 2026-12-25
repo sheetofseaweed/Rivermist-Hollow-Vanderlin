@@ -6,8 +6,9 @@
 
 	point_cost = 1
 
-	charge_time = 4 SECONDS
+	charge_time = 1 SECONDS
 	cooldown_time = 3 MINUTES
+	attack_cooldown = 0
 	spell_cost = 50
 	spell_flags = SPELL_RITUOS
 
@@ -19,8 +20,10 @@
 
 /datum/action/cooldown/spell/undirected/feather_falling/cast(atom/cast_on)
 	. = ..()
-	var/datum/status_effect/status = /datum/status_effect/buff/featherfall
-	var/duration_increase = max(0, get_rank_multiplier() * 90 SECONDS)
-	var/duration = (initial(status.duration) + duration_increase) * get_upcast_duration_multiplier()
+	var/duration = get_feather_duration()
 	for(var/mob/living/L in viewers(1, owner))
-		L.apply_status_effect(status, duration)
+		L.apply_lasting_effect(/datum/status_effect/buff/featherfall, duration)
+
+/// Length of the effect on this cast.
+/datum/action/cooldown/spell/undirected/feather_falling/proc/get_feather_duration()
+	return max(0, get_rank_multiplier() * 10 MINUTES) * get_upcast_duration_multiplier()

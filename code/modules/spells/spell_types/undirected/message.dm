@@ -7,7 +7,7 @@
 
 	charge_required = FALSE
 	spell_cost = SPELL_UTILITY_CANTRIP_COST
-	cooldown_time = 1 MINUTES
+	cooldown_time = 5 SECONDS
 
 	/// Ref to cliented mob we are sending to
 	var/datum/weakref/recipient_ref

@@ -74,6 +74,7 @@
 	spells = list(
 		/datum/action/cooldown/spell/undirected/shapeshift/crow,
 		/datum/action/cooldown/spell/undirected/touch/prestidigitation,
+		/datum/action/cooldown/spell/projectile/arcyne_bolt,
 		/datum/action/cooldown/spell/undirected/conjure_item/light,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/healing/greater,
@@ -167,6 +168,7 @@
 
 	spells = list(
 		/datum/action/cooldown/spell/undirected/touch/prestidigitation,
+		/datum/action/cooldown/spell/projectile/arcyne_bolt,
 		/datum/action/cooldown/spell/undirected/conjure_item/light,
 		/datum/action/cooldown/spell/status/guidance,
 		/datum/action/cooldown/spell/pointed/silence,
@@ -255,12 +257,14 @@
 	spells = list(
 		/datum/action/cooldown/spell/undirected/shapeshift/crow,
 		/datum/action/cooldown/spell/undirected/touch/prestidigitation,
+		/datum/action/cooldown/spell/projectile/arcyne_bolt,
 		/datum/action/cooldown/spell/undirected/conjure_item/light,
 		/datum/action/cooldown/spell/status/guidance,
 		/datum/action/cooldown/spell/pointed/silence,
 		/datum/action/cooldown/spell/essence/neutralize/class_granted,
 		/datum/action/cooldown/spell/find_flaw,
-		/datum/action/cooldown/spell/cone/staggered/eldritch_blast,
+		/datum/action/cooldown/spell/projectile/eldritch_blast,
+		/datum/action/cooldown/spell/cone/staggered/entropic_plume,
 		/datum/action/cooldown/spell/status/infestation,
 		/datum/action/cooldown/spell/mimicry,
 		/datum/action/cooldown/spell/aoe/on_turf/ensnare,
@@ -347,6 +351,7 @@
 	spells = list(
 		/datum/action/cooldown/spell/undirected/shapeshift/crow,
 		/datum/action/cooldown/spell/undirected/touch/prestidigitation,
+		/datum/action/cooldown/spell/projectile/arcyne_bolt,
 		/datum/action/cooldown/spell/undirected/conjure_item/light,
 		/datum/action/cooldown/spell/status/guidance,
 		/datum/action/cooldown/spell/pointed/silence,

@@ -11,7 +11,7 @@
 
 	invocation_type = INVOCATION_NONE
 
-	cooldown_time = 2 MINUTES
+	cooldown_time = 5 SECONDS
 	spell_cost = SPELL_UTILITY_CANTRIP_COST
 
 	delete_old = FALSE
@@ -30,6 +30,7 @@
 	name = "Summon Scroll"
 	desc = "Summon empty papyrus, ready to transcribed upon."
 	sound = 'sound/items/scroll_open.ogg'
+	cooldown_time = 30 SECONDS
 
 	item_type = /obj/item/paper/scroll
 	learnable = FALSE

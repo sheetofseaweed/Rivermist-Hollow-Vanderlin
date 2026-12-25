@@ -121,7 +121,8 @@
 		if(hand_owner)
 			to_chat(hand_owner, drop_message)
 		if(charges < initial(charges))
-			StartCooldown(cooldown_time * (initial(charges) - charges))
+			var/own_cooldown = get_paced_cooldown()
+			StartCooldown((isnull(own_cooldown) ? cooldown_time : own_cooldown) * (initial(charges) - charges))
 		else
 			reset_spell_cooldown()
 	else
@@ -182,10 +183,11 @@
 /datum/action/cooldown/spell/undirected/touch/proc/can_hit_with_hand(atom/victim, mob/caster)
 	if(!is_valid_target(victim))
 		return FALSE
-	if(!can_cast_spell(feedback = TRUE))
-		return FALSE
-
-	return TRUE
+	// The hand was paid for when it was drawn.
+	var/was_paid = cast_paid
+	cast_paid = TRUE
+	. = can_cast_spell(feedback = TRUE)
+	cast_paid = was_paid
 
 /**
  * Calls cast_on_hand_hit() from the caster onto the victim.

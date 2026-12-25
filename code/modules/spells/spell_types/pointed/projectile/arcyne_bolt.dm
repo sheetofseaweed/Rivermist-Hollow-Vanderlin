@@ -1,11 +1,11 @@
 /datum/action/cooldown/spell/projectile/arcyne_bolt
 	name = "Arcane Bolt"
-	desc = "Shoot out rapid bolts of arcane power."
+	desc = "Loose a bolt of arcane force that strikes the first creature in its path. It costs no spell slot and can be cast again as soon as the next one is charged."
 	button_icon_state =  "arcane_bolt"
 	sound = 'sound/magic/vlightning.ogg'
 
 	cast_range = 12
-	point_cost = 2
+	point_cost = 1
 
 	invocation = "MAGIC MISSILE!!!"
 	invocation_type = INVOCATION_SHOUT
@@ -15,41 +15,28 @@
 	charge_drain = 1
 	charge_slowdown = 1.3
 	cooldown_time = 5 SECONDS
-	attack_cooldown = 5 SECONDS
-	minor_at_will = TRUE
-	spell_cost = 20
+	attack_cooldown = 0
+	spell_cost = SPELL_CANTRIP_COST
 	spell_flags = SPELL_RITUOS
 	projectile_type = /obj/projectile/magic/energy/rogue3
 
-	slot_level = 1
-	minor_cost = SPELL_MINOR_COST_DEFAULT
-	slot_label = "Arcane Bolt"
+	slot_level = 0
 	required_form = FORM_ARCANE
+
+	/// Damage before the cantrip multiplier.
+	var/bolt_damage = 10
+
+/datum/action/cooldown/spell/projectile/arcyne_bolt/get_examine_effects()
+	return list("<b>DAMAGE:</b> [round(bolt_damage * get_cantrip_multiplier(), 0.1)] brute")
 
 /datum/action/cooldown/spell/projectile/arcyne_bolt/ready_projectile(obj/projectile/to_fire, atom/target, mob/user, iteration)
 	. = ..()
-	var/level = get_effect_level()
-	if(isnull(level))
+	// A mindless caster fires the projectile at its written strength.
+	if(!owner?.mind)
 		to_fire.damage *= get_rank_multiplier()
 		return
-	if(level == SPELL_SLOT_MINOR)
-		to_fire.damage = 10 * get_cantrip_multiplier()
-		to_fire.armor_penetration = 0
-		return
-	switch(level)
-		if(1)
-			to_fire.damage = 30
-		if(2)
-			to_fire.damage = 38
-		if(3)
-			to_fire.damage = 46
-		if(4)
-			to_fire.damage = 55
-		if(5)
-			to_fire.damage = 65
-	to_fire.damage *= get_rank_multiplier()
-	if(user)
-		to_chat(user, span_notice("The [get_slot_label()] forms at spell level [level]."))
+	to_fire.damage = bolt_damage * get_cantrip_multiplier()
+	to_fire.armor_penetration = 0
 
 /obj/projectile/magic/energy/rogue3
 	name = "arcane bolt"

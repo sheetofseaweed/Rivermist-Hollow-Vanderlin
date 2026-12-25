@@ -55,6 +55,8 @@
 	slot_level = 1
 	slot_only = TRUE
 	slot_label = "Silence"
+	required_form = FORM_HOLY
+	required_technique = TECHNIQUE_ILLUSION
 
 /datum/action/cooldown/spell/pointed/silence/is_valid_target(atom/cast_on)
 	. = ..()

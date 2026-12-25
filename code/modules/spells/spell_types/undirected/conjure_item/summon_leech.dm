@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/undirected/conjure_item/summon_leech
 	name = "Summon Leech"
-	desc = "Summon a leech from the wetlands."
+	desc = "Calls a live leech from the wetlands into your hand. It is a real one and stays until it dies."
 	button_icon_state = "curse2"
 	sound = 'sound/foley/jumpland/waterland.ogg'
 
@@ -13,6 +13,11 @@
 
 	cooldown_time = 1 MINUTES
 	spell_cost = 30
+	attack_cooldown = 30 SECONDS
+
+	slot_level = 0
+	slot_only = TRUE
+	slot_label = "Leech"
 
 	delete_old = FALSE
 	item_type = /obj/item/natural/worms/leech/wild

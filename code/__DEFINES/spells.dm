@@ -62,8 +62,35 @@
 
 #define SHORT_REST_BASE_CHARGES 2
 #define SHORT_REST_ADVANCED_CHARGES 3
-#define SHORT_REST_DURATION (60 SECONDS)
+#define SHORT_REST_DURATION (30 SECONDS)
+// Rest tiers: how many comforts counted, up to three.
+#define REST_TIER_ROUGH 0
+#define REST_TIER_PLAIN 1
+#define REST_TIER_GOOD 2
+#define REST_TIER_FINE 3
+/// Slot levels a plain rest returns; potions and the long rest use it too.
 #define SHORT_REST_BUDGET 8
+#define SHORT_REST_BUDGET_ROUGH 6
+#define SHORT_REST_BUDGET_GOOD 10
+#define SHORT_REST_BUDGET_FINE 12
+/// Share of the body's maximum energy that a good or fine rest restores.
+#define REST_ENERGY_SHARE (1 / 3)
+// Comforts of a short rest, in the order they are counted and named.
+#define REST_COMFORT_WARMTH "warmth"
+#define REST_COMFORT_REFRESHMENT "refreshment"
+#define REST_COMFORT_COMPANY "company"
+#define REST_COMFORT_MUSIC "music"
+#define REST_COMFORT_SEAT "seat"
+/// Tiles within which a lit fire warms a resting body.
+#define REST_WARMTH_RANGE 2
+/// Tiles within which another's talk is company for a resting body.
+#define REST_COMPANY_RANGE 3
+/// Tiles within which played music reaches a body, as for the music mood.
+#define REST_MUSIC_RANGE 7
+/// How often a rest looks again for fires, music and new company.
+#define REST_COMFORT_INTERVAL (1 SECONDS)
+/// Sent to a carbon after it swallows from a holder: (list/amounts by reagent path, atom/vessel).
+#define COMSIG_CARBON_SWALLOWED "carbon_swallowed"
 /// A rest surface at least this comfortable counts as a bed for the long rest.
 #define LONG_REST_BED_QUALITY 0.75
 /// Share of what is still spent that a long rest adds with only food or only a bed.
@@ -72,8 +99,11 @@
 #define LONG_REST_WEARY_SHARE 0.5
 /// Time after a long rest before weariness can earn another.
 #define LONG_REST_WEARY_GAP (15 MINUTES)
-/// Time a pact caster waits between short rests.
+/// Time a pact caster waits after a plain rest; a better rest shortens the wait.
 #define PACT_REST_COOLDOWN (15 MINUTES)
+#define PACT_REST_COOLDOWN_ROUGH (18 MINUTES)
+#define PACT_REST_COOLDOWN_GOOD (12 MINUTES)
+#define PACT_REST_COOLDOWN_FINE (10 MINUTES)
 /// Longest a spell may leave a creature helpless, whatever the slot or metamagic.
 #define SPELL_CONTROL_CAP (5 SECONDS)
 /// Paralysis from a spell's shock when the constitution roll fails.
@@ -99,6 +129,8 @@
 #define CHARGE_BREAK_HEAD_BLOW "head_blow"
 /// A psychic spell that shook the mind tests held charges and concentration.
 #define CHARGE_BREAK_MIND_SHAKEN "mind_shaken"
+/// A jolt of lightning tests held charges and concentration.
+#define CHARGE_BREAK_JOLT "jolt"
 
 // Class feature ids stored on /datum/spell_slots.
 #define FEATURE_ARCANE_RECOVERY "arcane_recovery"
@@ -117,7 +149,7 @@
 /// Rage charges before the Expert and Master bonuses.
 #define RAGE_CHARGES_BASE 2
 /// Extra short-rest budget levels from a bard's Song of Rest.
-#define SONG_OF_REST_BONUS 4
+#define SONG_OF_REST_BONUS 2
 
 // Sorcerer metamagic: armed on the slot datum, paid in sorcery points when a cast uses it.
 #define METAMAGIC_QUICKENED "quickened"
@@ -153,7 +185,7 @@
 /// Divine Smite holy fire per slot level.
 #define DIVINE_SMITE_DAMAGE_PER_LEVEL 15
 /// Hunter's Mark length before upcasting, and the extra brute each of the hunter's hits deals.
-#define HUNTERS_MARK_DURATION (60 SECONDS)
+#define HUNTERS_MARK_DURATION (3 MINUTES)
 #define HUNTERS_MARK_BONUS_DAMAGE 5
 /// Preserve Life mend per holy rank, per ally.
 #define PRESERVE_LIFE_HEAL_PER_RANK 5

@@ -144,7 +144,8 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 	var/tmp/rest_in_progress = FALSE
 	var/tmp/rest_interrupted = FALSE
 	var/tmp/rest_last_health
-	var/tmp/rest_started_at
+	/// Comforts of the rest going on now; null between rests.
+	var/tmp/datum/rest_comforts/comforts
 	/// World time of the last roll to hold charges, so one hit tests a charge at most once.
 	var/tmp/last_charge_check
 
@@ -167,6 +168,7 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 
 /datum/spell_slots/Destroy(force)
 	detach_body()
+	QDEL_NULL(comforts)
 	concentration_ref = null
 	mind = null
 	return ..()
@@ -597,9 +599,9 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 /datum/spell_slots/proc/get_armed_metamagic()
 	return armed_metamagic
 
-/// Short-rest budget plus allies' bonuses, such as a bard's Song of Rest.
-/datum/spell_slots/proc/get_short_rest_budget(mob/living/body)
-	return SHORT_REST_BUDGET + (body ? body.get_rest_budget_bonus() : 0)
+/// Slot levels of a rest of this tier plus allies' bonuses, such as a bard's Song of Rest.
+/datum/spell_slots/proc/get_short_rest_budget(mob/living/body, tier = REST_TIER_PLAIN)
+	return get_rest_tier_budget(tier) + (body ? body.get_rest_budget_bonus() : 0)
 
 /// TRUE when a rest would bring back something kept outside the slot datum; faith overrides this.
 /mob/living/proc/wants_spell_rest()
@@ -650,6 +652,14 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 	check_charges(body, CHARGE_BREAK_MIND_SHAKEN)
 	check_concentration(body, CHARGE_BREAK_MIND_SHAKEN)
 
+/// Lightning jolted the body: charges and concentration are tested as a wound tests them.
+/datum/spell_slots/proc/on_jolted()
+	var/mob/living/body = get_body()
+	if(!body)
+		return
+	check_charges(body, CHARGE_BREAK_JOLT)
+	check_concentration(body, CHARGE_BREAK_JOLT)
+
 /// Concentration holds through a wound or a shaken mind only on a constitution roll.
 /datum/spell_slots/proc/check_concentration(mob/living/body, cause = CHARGE_BREAK_WOUND)
 	var/datum/action/cooldown/spell/current = get_concentration()
@@ -664,7 +674,7 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 		to_chat(body, span_warning("The scream in my skull breaks my concentration on [current.name]!"))
 		break_concentration(CONCENTRATION_SHAKEN)
 		return
-	to_chat(body, span_warning("The wound breaks my concentration on [current.name]!"))
+	to_chat(body, span_warning("The [cause == CHARGE_BREAK_JOLT ? "jolt" : "wound"] breaks my concentration on [current.name]!"))
 	break_concentration(CONCENTRATION_WOUNDED)
 
 /// A hard blow to the head tests slot charges as a wound does; concentration is left alone.
@@ -697,9 +707,9 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 // Rests
 
 /datum/spell_slots/proc/rest_is_valid(mob/living/body)
-	if(rest_interrupted || QDELETED(body) || body.health <= 0 || body.stat == DEAD || body.next_move > rest_started_at)
+	if(rest_interrupted || QDELETED(body) || body.health <= 0 || body.stat == DEAD)
 		return FALSE
-	if(!body.resting || body.incapacitated())
+	if(!body.is_settled_for_rest() || body.incapacitated())
 		return FALSE
 	for(var/datum/action/cooldown/spell/spell in body.actions)
 		if(spell.currently_charging)
@@ -722,7 +732,99 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 		rest_interrupted = TRUE
 	rest_last_health = body.health
 
-/// Runs the one-minute rest. A body that cannot sleep takes a waiting long rest this way.
+/// Getting up ends the rest; moving between a seat and lying down in place does not.
+/datum/spell_slots/proc/rest_posture_changed(mob/living/source)
+	SIGNAL_HANDLER
+	if(!source.is_settled_for_rest())
+		rest_interrupted = TRUE
+
+/// A blow at another ends the rest; an item used on oneself, or one that cannot hurt, does not.
+/datum/spell_slots/proc/rest_item_attack(mob/living/source, mob/living/target, obj/item/weapon)
+	SIGNAL_HANDLER
+	if(target == source || (istype(weapon) && (!weapon.force || (weapon.item_flags & NOBLUDGEON))))
+		return
+	rest_interrupted = TRUE
+
+/// An empty hand laid on another ends the rest unless it means to help.
+/datum/spell_slots/proc/rest_unarmed_attack(mob/living/source, atom/target)
+	SIGNAL_HANDLER
+	if(target == source || !isliving(target) || istype(source.used_intent, INTENT_HELP))
+		return
+	rest_interrupted = TRUE
+
+/// Kicks and bites aimed at another end the rest, even when they miss.
+/datum/spell_slots/proc/rest_special_attack(mob/living/source, atom/target)
+	SIGNAL_HANDLER
+	if(target == source || !isliving(target))
+		return
+	if(istype(source.mmb_intent, INTENT_KICK) || istype(source.mmb_intent, INTENT_BITE))
+		rest_interrupted = TRUE
+
+/// Throwing something at another ends the rest.
+/datum/spell_slots/proc/rest_clicked(mob/living/source, atom/target)
+	SIGNAL_HANDLER
+	if(source.in_throw_mode && target != source && isliving(target))
+		rest_interrupted = TRUE
+
+/// Starts listening for what breaks the rest and for its comforts. end_rest() undoes all of it.
+/datum/spell_slots/proc/begin_rest(mob/living/body)
+	rest_in_progress = TRUE
+	rest_interrupted = FALSE
+	rest_last_health = body.health
+	RegisterSignal(body, list(COMSIG_MOVABLE_MOVED, COMSIG_MOB_BEFORE_SPELL_CAST, COMSIG_MOB_FIRED_GUN, COMSIG_MOB_KICK, COMSIG_LIVING_RESIST), PROC_REF(interrupt_rest))
+	RegisterSignal(body, list(COMSIG_LIVING_SET_RESTING, COMSIG_MOB_UNBUCKLED), PROC_REF(rest_posture_changed))
+	RegisterSignal(body, COMSIG_MOB_ITEM_ATTACK, PROC_REF(rest_item_attack))
+	RegisterSignal(body, COMSIG_HUMAN_EARLY_UNARMED_ATTACK, PROC_REF(rest_unarmed_attack))
+	RegisterSignal(body, COMSIG_MOB_PRE_SPECIAL_MIDDLE, PROC_REF(rest_special_attack))
+	RegisterSignal(body, COMSIG_MOB_CLICKON, PROC_REF(rest_clicked))
+	RegisterSignal(body, COMSIG_MOB_APPLY_DAMAGE, PROC_REF(rest_damage))
+	RegisterSignal(body, COMSIG_LIVING_HEALTH_UPDATE, PROC_REF(rest_health_changed))
+	comforts = new(body)
+	update_hud()
+
+/datum/spell_slots/proc/end_rest(mob/living/body)
+	UnregisterSignal(body, list(
+		COMSIG_MOVABLE_MOVED,
+		COMSIG_MOB_BEFORE_SPELL_CAST,
+		COMSIG_MOB_FIRED_GUN,
+		COMSIG_MOB_KICK,
+		COMSIG_LIVING_RESIST,
+		COMSIG_LIVING_SET_RESTING,
+		COMSIG_MOB_UNBUCKLED,
+		COMSIG_MOB_ITEM_ATTACK,
+		COMSIG_HUMAN_EARLY_UNARMED_ATTACK,
+		COMSIG_MOB_PRE_SPECIAL_MIDDLE,
+		COMSIG_MOB_CLICKON,
+		COMSIG_MOB_APPLY_DAMAGE,
+		COMSIG_LIVING_HEALTH_UPDATE,
+	))
+	QDEL_NULL(comforts)
+	rest_in_progress = FALSE
+	update_hud()
+
+/// Waits the rest out. A do_after here would refuse those of eating, drinking and bandaging meanwhile.
+/datum/spell_slots/proc/wait_out_rest(mob/living/body)
+	var/datum/progressbar/bar = body.client ? new /datum/progressbar(body, SHORT_REST_DURATION, body) : null
+	var/datum/cogbar/cog = new(body)
+	var/started_at = world.time
+	var/next_look = started_at + REST_COMFORT_INTERVAL
+	. = TRUE
+	while(world.time < started_at + SHORT_REST_DURATION)
+		stoplag(1)
+		if(QDELETED(src) || !rest_is_valid(body))
+			. = FALSE
+			break
+		if(!QDELETED(bar))
+			bar.update(world.time - started_at)
+		if(world.time >= next_look)
+			next_look = world.time + REST_COMFORT_INTERVAL
+			comforts?.refresh()
+	if(!QDELETED(bar))
+		bar.end_progress()
+	if(!QDELETED(cog))
+		cog.remove(.)
+
+/// Runs the short rest. A body that cannot sleep takes a waiting long rest this way.
 /datum/spell_slots/proc/use_rest(silent = FALSE)
 	var/mob/living/body = get_body()
 	if(!body)
@@ -734,7 +836,8 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 	if(!has_any_slots() && !length(features) && !body.wants_spell_rest())
 		return FALSE
 	var/priority_level = get_rest_priority()
-	var/list/recovery = get_recovery(priority_level, get_short_rest_budget(body))
+	// Even a rough rest returns something for any spent slot, so its budget answers for every tier.
+	var/list/recovery = get_recovery(priority_level, SHORT_REST_BUDGET_ROUGH)
 	var/night_rest = takes_long_rest_awake(body)
 	if(night_rest)
 		if(!length(recovery) && get_short_rest_current() >= get_short_rest_max() && !features_need_refill(REST_SHORT | REST_LONG) && !body.wants_spell_rest())
@@ -756,70 +859,75 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 				to_chat(body, span_notice("I have nothing a rest would bring back."))
 			return FALSE
 
-	rest_started_at = world.time
+	if(!body.is_settled_for_rest())
+		if(!silent)
+			to_chat(body, span_warning("I must sit on something or lie down before I can rest."))
+		return FALSE
 	rest_interrupted = FALSE
 	if(!rest_is_valid(body))
 		if(!silent)
-			to_chat(body, span_warning("I must lie down and stop fighting or casting before resting."))
+			to_chat(body, span_warning("I cannot rest while I am casting, bound, held or this badly hurt."))
 		return FALSE
 
-	rest_in_progress = TRUE
-	rest_last_health = body.health
-	var/static/list/interrupt_signals = list(
-		COMSIG_MOVABLE_MOVED,
-		COMSIG_MOB_ITEM_ATTACK,
-		COMSIG_MOB_ITEM_AFTERATTACK,
-		COMSIG_HUMAN_EARLY_UNARMED_ATTACK,
-		COMSIG_MOB_ATTACK_RANGED,
-		COMSIG_MOB_BEFORE_SPELL_CAST,
-		COMSIG_LIVING_SET_RESTING,
-	)
-	RegisterSignal(body, interrupt_signals, PROC_REF(interrupt_rest))
-	RegisterSignal(body, COMSIG_MOB_APPLY_DAMAGE, PROC_REF(rest_damage))
-	RegisterSignal(body, COMSIG_LIVING_HEALTH_UPDATE, PROC_REF(rest_health_changed))
-	// Getting up leaves a do_after key behind for two seconds; it must not block a rest.
-	var/rest_flags = IGNORE_SLOWDOWNS | IGNORE_HELD_ITEM | IGNORE_USER_DIR_CHANGE | IGNORE_USER_DOING
+	var/rest_time = DisplayTimeText(SHORT_REST_DURATION)
+	var/rules_text = "I may eat, drink and talk. Moving away, getting up, being hurt, attacking or casting will interrupt it."
 	if(night_rest)
-		to_chat(body, span_notice("I cannot sleep, so I hold still for a minute to take my long rest. Movement, damage or combat will interrupt it."))
+		to_chat(body, span_notice("I cannot sleep, so I settle down for [rest_time] to take my long rest. [rules_text]"))
 	else if(archetype == CASTER_PACT)
-		to_chat(body, span_notice("I begin a one-minute short rest that refills all my pact slots. Movement, damage or combat will interrupt it."))
+		to_chat(body, span_notice("I settle down for [rest_time], a short rest that refills all my pact slots. [rules_text]"))
 	else if(archetype == CASTER_NONE)
-		to_chat(body, span_notice("I begin a one-minute short rest to recover my powers. Movement, damage or combat will interrupt it."))
+		to_chat(body, span_notice("I settle down for [rest_time], a short rest to recover my powers. [rules_text]"))
 	else
-		to_chat(body, span_notice("I begin a one-minute short rest. An armed level comes back first, then the lowest. Movement, damage or combat will interrupt it."))
-	update_hud()
-	var/completed = do_after(body, SHORT_REST_DURATION, target = body, timed_action_flags = rest_flags, extra_checks = CALLBACK(src, PROC_REF(rest_is_valid), body), interaction_key = "spell_rest")
+		to_chat(body, span_notice("I settle down for [rest_time], a short rest. An armed level comes back first, then the lowest. [rules_text]"))
+	begin_rest(body)
+	var/completed = wait_out_rest(body)
 	if(QDELETED(src))
 		return FALSE
-	if(QDELETED(body))
-		rest_in_progress = FALSE
-		return FALSE
-	UnregisterSignal(body, interrupt_signals)
-	UnregisterSignal(body, list(COMSIG_MOB_APPLY_DAMAGE, COMSIG_LIVING_HEALTH_UPDATE))
 	completed = completed && rest_is_valid(body)
-	rest_in_progress = FALSE
-	update_hud()
+	var/tier = completed ? comforts.get_tier() : REST_TIER_ROUGH
+	var/comfort_text = completed ? comforts.describe_rest() : null
+	end_rest(body)
+	if(QDELETED(body))
+		return FALSE
 	if(!completed)
 		if(!silent)
 			to_chat(body, span_warning("My rest was interrupted. No recovery was spent."))
 		return FALSE
 	if(night_rest)
-		return take_long_rest(body)
-	return finish_short_rest(body, priority_level)
+		if(!take_long_rest(body))
+			return FALSE
+		to_chat(body, span_notice("[comfort_text][give_rest_comfort(body, tier)]"))
+		return TRUE
+	. = finish_short_rest(body, priority_level, tier, comfort_text)
+	// A draught drunk during the rest can leave nothing for it to return.
+	if(!. && !silent)
+		to_chat(body, span_notice("I have nothing left for the rest to bring back. It costs me nothing."))
 
-/// Spends a charge only when something actually came back.
-/datum/spell_slots/proc/finish_short_rest(mob/living/body, priority_level)
-	var/list/recovery = get_recovery(priority_level, get_short_rest_budget(body))
+/// Energy for a good rest, a better mood for a fine one. Returns words for what the body gained.
+/datum/spell_slots/proc/give_rest_comfort(mob/living/body, tier)
+	. = ""
+	if(tier < REST_TIER_GOOD)
+		return
+	var/energy_before = body.energy
+	body.adjust_energy(body.max_energy * REST_ENERGY_SHARE)
+	if(body.energy > energy_before)
+		. += " Some of my strength returns."
+	if(tier >= REST_TIER_FINE && body.add_stress(/datum/stress_event/fine_rest))
+		. += " My spirits lift."
+
+/// Spends a charge only when something actually came back. A caller that names no tier gets a plain rest.
+/datum/spell_slots/proc/finish_short_rest(mob/living/body, priority_level, tier = REST_TIER_PLAIN, comfort_text)
 	if(!has_unlimited_short_rests() && get_short_rest_current() <= 0)
 		return FALSE
-	if(!length(recovery) && !features_need_refill(REST_SHORT) && !body.wants_spell_rest())
+	if(!length(get_recovery(priority_level, SHORT_REST_BUDGET_ROUGH)) && !features_need_refill(REST_SHORT) && !body.wants_spell_rest())
 		return FALSE
-	apply_recovery(recovery)
+	apply_recovery(get_recovery(priority_level, get_short_rest_budget(body, tier)))
 	refill_features(REST_SHORT)
+	var/pact_wait = get_rest_tier_pact_wait(tier)
 	if(has_unlimited_short_rests())
-		next_pact_rest = world.time + PACT_REST_COOLDOWN
+		next_pact_rest = world.time + pact_wait
 		// The rest button shows the wait; redraw it when the wait ends.
-		addtimer(CALLBACK(src, PROC_REF(update_hud)), PACT_REST_COOLDOWN + 1, TIMER_UNIQUE | TIMER_OVERRIDE)
+		addtimer(CALLBACK(src, PROC_REF(update_hud)), pact_wait + 1, TIMER_UNIQUE | TIMER_OVERRIDE)
 	else
 		short_rest_current--
 	update_hud()
@@ -828,10 +936,14 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 		rest_text = "My short rest refills my pact slots."
 	else if(archetype == CASTER_NONE)
 		rest_text = "My short rest restores my powers."
+	if(comfort_text)
+		rest_text = "[comfort_text] [rest_text]"
+	rest_text += give_rest_comfort(body, tier)
 	if(has_unlimited_short_rests())
-		to_chat(body, span_notice("[rest_text] I can rest for them again in [DisplayTimeText(PACT_REST_COOLDOWN)]."))
+		to_chat(body, span_notice("[rest_text] I can rest for them again in [DisplayTimeText(pact_wait)]."))
 	else
-		to_chat(body, span_notice("[rest_text] [get_short_rest_current()] short rests remain."))
+		var/rests_left = get_short_rest_current()
+		to_chat(body, span_notice("[rest_text] [rests_left] short rest[rests_left == 1 ? " remains" : "s remain"]."))
 	SEND_SIGNAL(mind, COMSIG_MIND_SPELL_REST, REST_SHORT)
 	SEND_SIGNAL(body, COMSIG_LIVING_SPELL_REST, REST_SHORT)
 	return TRUE

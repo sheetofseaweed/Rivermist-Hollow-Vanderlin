@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/undirected/jaunt/illusory_prop
 	name = "Illusory Prop"
-	desc = "Assume the guise of a nearby coin, statue, or chest."
+	desc = "Gives you the shape of a gold bar, statue, chest or piece of furniture you can see within 10 tiles, or of a random one when there is none. You may creep about in it. A blow, a shot, fire or a hand laid on you breaks it, and using the miracle again drops it at no cost."
 	button_icon_state = "invisibility"
 	jaunt_type = /obj/effect/dummy/bush_disguise
 	sound = 'sound/magic/crystal.ogg'
@@ -11,6 +11,12 @@
 	associated_skill = /datum/attribute/skill/magic/holy
 	cooldown_time = 2 MINUTES
 	spell_cost = 25
+	attack_cooldown = 30 SECONDS
+
+	slot_level = 1
+	slot_level_max = 1
+	slot_only = TRUE
+	slot_label = "Illusory Prop"
 	has_visual_effects = FALSE
 
 	var/obj/effect/dummy/bush_disguise/active_dummy = null
@@ -24,6 +30,13 @@
 		/obj/structure/mannequin, /obj/structure/fluff/statue/tdummy,
 		/obj/item/plate,
 	)
+
+/// Dropping the guise is free and waits for nothing.
+/datum/action/cooldown/spell/undirected/jaunt/illusory_prop/Trigger(trigger_flags, atom/target)
+	if(active_dummy && !QDELETED(active_dummy))
+		end_jaunt(owner)
+		return TRUE
+	return ..()
 
 /datum/action/cooldown/spell/undirected/jaunt/illusory_prop/cast(mob/living/cast_on)
 	if(active_dummy && !QDELETED(active_dummy))
@@ -79,7 +92,7 @@
 	holder.activate(cast_on, temp.appearance, src, temp.name)
 	cast_on.forceMove(holder)
 	cast_on.cancel_camera()
-	to_chat(cast_on, span_notice("Your form shimmers and hardens into an inanimate shape..."))
+	to_chat(cast_on, span_notice("My form shimmers and hardens into an inanimate shape..."))
 	active_dummy = holder
 
 /datum/action/cooldown/spell/undirected/jaunt/illusory_prop/proc/end_jaunt(mob/living/cast_on)
@@ -99,7 +112,7 @@
 		qdel(active_dummy)
 		active_dummy = null
 
-		to_chat(cast_on, span_notice("Your illusion shatters."))
+		to_chat(cast_on, span_notice("My illusion shatters."))
 		new /obj/effect/temp_visual/chronophase_revert(get_turf(cast_on))
 		cast_on.Immobilize(0.7 SECONDS)
 		playsound(cast_on, 'sound/magic/crystal.ogg', 50, TRUE)

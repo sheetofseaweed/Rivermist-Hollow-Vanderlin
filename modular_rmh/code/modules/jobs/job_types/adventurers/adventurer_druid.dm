@@ -35,6 +35,8 @@
 	caster_archetype = CASTER_FULL
 	caster_rank_skill = /datum/attribute/skill/magic/druidic
 	caster_stat = STAT_WISDOM
+	form_points = 6
+	technique_points = 4
 
 	job_subclasses = list(
 		/datum/job/advclass/combat/adventurer_druid/circle_land,
@@ -47,6 +49,8 @@
 	caster_archetype = CASTER_FULL
 	caster_rank_skill = /datum/attribute/skill/magic/druidic
 	caster_stat = STAT_WISDOM
+	form_points = 6
+	technique_points = 4
 
 /datum/job/adventurer_druid/after_spawn(mob/living/carbon/human/spawned, client/player_client)
 	. = ..()

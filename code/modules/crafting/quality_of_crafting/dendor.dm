@@ -213,7 +213,7 @@
 	user.emote("smile")
 	ADD_TRAIT(user, TRAIT_SEED_FINDER, TRAIT_GENERIC)
 	user.add_spell(/datum/action/cooldown/spell/conjure/garden_fae, source = user.cleric)
-	user.grant_borrowed_slot(2)
+	user.grant_borrowed_slot(1)
 	user.apply_status_effect(/datum/status_effect/buff/calm)
 
 /*	.................   Yellow Blessings of Dendor   ................... */

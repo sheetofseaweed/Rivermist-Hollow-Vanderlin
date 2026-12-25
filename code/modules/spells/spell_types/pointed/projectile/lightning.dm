@@ -16,6 +16,7 @@
 	charge_drain = 1
 	charge_slowdown = 0.7
 	cooldown_time = 30 SECONDS
+	attack_cooldown = 20 SECONDS
 	spell_cost = 40
 	spell_flags = SPELL_RITUOS
 	projectile_type = /obj/projectile/magic/lightning
@@ -26,23 +27,20 @@
 	required_form = FORM_LIGHTNING
 	required_technique = TECHNIQUE_DESTRUCTION
 
+	/// Burn damage by slot level, before the rank multiplier.
+	var/static/list/slot_damage = list(25, 35, 45, 60, 75)
+
+/datum/action/cooldown/spell/projectile/lightning/get_examine_effects()
+	if(!uses_spell_slots())
+		return ..()
+	return list("<b>DAMAGE:</b> [slot_damage.Join("/")] burn by slot level")
+
 /datum/action/cooldown/spell/projectile/lightning/ready_projectile(obj/projectile/to_fire, atom/target, mob/user, iteration)
 	. = ..()
 	var/level = get_effect_level()
 	if(isnull(level))
 		return
-	switch(level)
-		if(1)
-			to_fire.damage = 15
-		if(2)
-			to_fire.damage = 25
-		if(3)
-			to_fire.damage = 40
-		if(4)
-			to_fire.damage = 55
-		if(5)
-			to_fire.damage = 70
-	to_fire.damage *= get_rank_multiplier()
+	to_fire.damage = slot_damage[level] * get_rank_multiplier()
 	if(user)
 		to_chat(user, span_notice("The [get_slot_label()] forms at spell level [level]."))
 

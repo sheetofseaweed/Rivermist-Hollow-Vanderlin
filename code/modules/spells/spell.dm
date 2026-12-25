@@ -1030,9 +1030,18 @@
 		if(cost > 0 && cost_name)
 			. += "<b>COST:</b> [round(cost, 0.1)] [cost_name]"
 	var/paced = caster_known && owner.mind && uses_spell_slots()
-	var/shown_cooldown = (paced && !isnull(attack_cooldown)) ? attack_cooldown : cooldown_time
+	var/own_pace = caster_known && owner.mind && !isnull(slot_level) && !isnull(attack_cooldown)
+	var/shown_cooldown = own_pace ? attack_cooldown : cooldown_time
+	var/minor_note = ""
+	if(paced && has_minor_form())
+		if(minor_at_will)
+			minor_note = "; the minor form has none"
+		else if(own_pace && minor_keeps_cooldown && cooldown_time != attack_cooldown)
+			minor_note = "; the minor form waits [DisplayTimeText(cooldown_time)]"
 	if(shown_cooldown > 0)
-		. += "<b>COOLDOWN:</b> [DisplayTimeText(shown_cooldown)][(paced && minor_at_will) ? "; the minor form has none" : ""]"
+		. += "<b>COOLDOWN:</b> [DisplayTimeText(shown_cooldown)][minor_note]"
+	else if(minor_note && !minor_at_will)
+		. += "<b>COOLDOWN:</b> none[minor_note]"
 	if(charge_required)
 		var/charge_level = paced ? get_cast_level() : null
 		var/level_text = charge_level >= SPELL_SLOT_MIN ? " at level [charge_level]" : ""

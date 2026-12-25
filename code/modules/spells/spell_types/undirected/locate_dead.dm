@@ -8,11 +8,11 @@
 	antimagic_flags = MAGIC_RESISTANCE_HOLY
 	associated_skill = /datum/attribute/skill/magic/holy
 
-	invocation = "Undermaiden, guide my hand to those who have lost their way."
+	invocation = "Jergal, guide my hand to those who have lost their way."
 	invocation_type = INVOCATION_WHISPER
 
 	charge_required = FALSE
-	cooldown_time = 30 SECONDS
+	cooldown_time = 5 SECONDS
 	spell_cost = DEVOTION_MINOR_LOCATE_DEAD
 
 	required_form = FORM_HOLY
@@ -46,13 +46,13 @@
 		corpses[corpse_name] = C
 
 	if(!length(corpses))
-		to_chat(owner, span_warning("The Undermaiden's grasp lets slip."))
+		to_chat(owner, span_warning("Jergal's grasp lets slip."))
 		return .
 
 	var/mob/selected = browser_input_list(owner, "Which body shall I seek?", "Available Bodies", corpses)
 
 	if(QDELETED(src) || QDELETED(owner) || QDELETED(corpses[selected]) || !can_cast_spell())
-		to_chat(owner, span_warning("The Undermaiden's grasp lets slip."))
+		to_chat(owner, span_warning("Jergal's grasp lets slip."))
 		return .
 
 	var/corpse = corpses[selected]
@@ -77,4 +77,4 @@
 		if(SOUTHWEST)
 			direction_name = "southwest"
 
-	to_chat(owner, span_notice("The Undermaiden pulls on your hand, guiding you [direction_name]."))
+	to_chat(owner, span_notice("Jergal pulls on your hand, guiding you [direction_name]."))

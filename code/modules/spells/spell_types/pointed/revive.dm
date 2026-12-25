@@ -21,6 +21,8 @@
 	slot_level_max = 3
 	slot_only = TRUE
 	required_level = MASTERY_RANK_EXPERT
+	// Gods and a few callings hand this out; it is never bought with points.
+	learnable = FALSE
 
 	var/obj/structure/fluff/psycross/target_cross
 

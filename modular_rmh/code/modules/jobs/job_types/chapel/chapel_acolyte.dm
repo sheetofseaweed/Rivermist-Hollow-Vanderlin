@@ -85,6 +85,9 @@
 	caster_archetype = CASTER_FULL
 	caster_rank_skill = /datum/attribute/skill/magic/holy
 	caster_stat = STAT_WISDOM
+	prepares_spells = FALSE
+	form_points = 4
+	technique_points = 3
 
 /datum/job/acolyte/after_spawn(mob/living/carbon/human/spawned, client/player_client)
 	. = ..()
@@ -97,11 +100,14 @@
 		devotion.make_acolyte()
 		devotion.grant_to(spawned)
 
-// Shared by every acolyte subclass so re-rolls keep the holy ladder.
+// Shared by every acolyte subclass. Points match the top-level job; the mastery grants them only once.
 /datum/job/advclass/acolyte
 	caster_archetype = CASTER_FULL
 	caster_rank_skill = /datum/attribute/skill/magic/holy
 	caster_stat = STAT_WISDOM
+	prepares_spells = FALSE
+	form_points = 4
+	technique_points = 3
 
 // ─────────────────────────────
 
@@ -131,6 +137,7 @@
 	category_tags = list(CAT_CHAPEL)
 
 	spells = list(/datum/action/cooldown/spell/undirected/touch/orison,
+		/datum/action/cooldown/spell/spare_the_dying,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/diagnose/holy,
 		/datum/action/cooldown/spell/status/guidance,
@@ -208,6 +215,7 @@
 	allowed_patrons = list(/datum/patron/faerun/good_gods/Selune)
 
 	spells = list(/datum/action/cooldown/spell/undirected/touch/orison,
+		/datum/action/cooldown/spell/spare_the_dying,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/diagnose/holy,
 		/datum/action/cooldown/spell/status/guidance,
@@ -285,6 +293,7 @@
 	allowed_patrons = list(/datum/patron/faerun/good_gods/Sune)
 
 	spells = list(/datum/action/cooldown/spell/undirected/touch/orison,
+		/datum/action/cooldown/spell/spare_the_dying,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/healing/greater,
 		/datum/action/cooldown/spell/attach_bodypart,
@@ -368,6 +377,7 @@
 	allowed_sexes = list(FEMALE)
 
 	spells = list(/datum/action/cooldown/spell/undirected/touch/orison,
+		/datum/action/cooldown/spell/spare_the_dying,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/healing/greater,
 		/datum/action/cooldown/spell/attach_bodypart,
@@ -447,6 +457,7 @@
 	allowed_sexes = list(FEMALE)
 
 	spells = list(/datum/action/cooldown/spell/undirected/touch/orison,
+		/datum/action/cooldown/spell/spare_the_dying,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/healing/greater,
 		/datum/action/cooldown/spell/attach_bodypart,
@@ -530,6 +541,7 @@
 	allowed_sexes = list(FEMALE)
 
 	spells = list(/datum/action/cooldown/spell/undirected/touch/orison,
+		/datum/action/cooldown/spell/spare_the_dying,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/status/guidance,
 		/datum/action/cooldown/spell/diagnose/holy,
@@ -620,6 +632,7 @@
 	allowed_sexes = list(FEMALE)
 
 	spells = list(/datum/action/cooldown/spell/undirected/touch/orison,
+		/datum/action/cooldown/spell/spare_the_dying,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/status/guidance,
 		/datum/action/cooldown/spell/essence/healing_spring/class_granted,

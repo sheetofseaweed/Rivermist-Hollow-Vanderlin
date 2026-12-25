@@ -8,6 +8,8 @@
 	associated_skill = /datum/attribute/skill/magic/holy
 
 	cooldown_time = 5 MINUTES
+	attack_cooldown = 30 SECONDS
+	minor_keeps_cooldown = TRUE
 	spell_cost = 15
 
 	required_form = FORM_EARTH

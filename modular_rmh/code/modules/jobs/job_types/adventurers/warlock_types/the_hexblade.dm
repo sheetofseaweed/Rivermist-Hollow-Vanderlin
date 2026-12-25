@@ -39,7 +39,8 @@
 	)
 
 	spells = list(
-		/datum/action/cooldown/spell/cone/staggered/eldritch_blast,
+		/datum/action/cooldown/spell/projectile/eldritch_blast,
+		/datum/action/cooldown/spell/cone/staggered/entropic_plume,
 		/datum/action/cooldown/spell/status/guidance,
 		/datum/action/cooldown/spell/pointed/silence,
 		/datum/action/cooldown/spell/essence/neutralize/class_granted,

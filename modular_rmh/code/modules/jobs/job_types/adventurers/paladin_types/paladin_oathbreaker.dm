@@ -71,6 +71,8 @@
 
 	spells = list(
 		/datum/action/cooldown/spell/undirected/touch/orison,
+		/datum/action/cooldown/spell/spare_the_dying,
+		/datum/action/cooldown/spell/toll_the_dead,
 		/datum/action/cooldown/spell/status/guidance,
 		/datum/action/cooldown/spell/essence/purify_water/class_granted,
 		/datum/action/cooldown/spell/healing,
@@ -142,6 +144,8 @@
 	minor_cost = 0
 	minor_at_will = FALSE
 	button_icon_state = "hellfire"
+	// Only an evil god or a broken oath gives this.
+	learnable = FALSE
 
 	spell_type = SPELL_MIRACLE
 	antimagic_flags = MAGIC_RESISTANCE_UNHOLY

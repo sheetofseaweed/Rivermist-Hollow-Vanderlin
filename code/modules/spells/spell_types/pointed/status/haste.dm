@@ -10,6 +10,7 @@
 	charge_time = 2 SECONDS
 	charge_slowdown = 0.3
 	cooldown_time = 3 MINUTES
+	attack_cooldown = 30 SECONDS
 	spell_cost = 40
 	spell_flags = SPELL_RITUOS
 	status_effect = /datum/status_effect/buff/haste

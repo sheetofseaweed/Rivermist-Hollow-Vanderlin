@@ -1,11 +1,21 @@
 // Spell traditions: arcane, divine, primal and occult. A caster buys spells of its own traditions at the plain price.
 
 /datum/action/cooldown/spell
-	/// TRADITION_* define naming this spell's only tradition. Null derives them from the form and spell type.
+	/// TRADITION_* define that replaces the traditions read from the form and spell type. Null derives them.
 	var/tradition
+	/// TRADITION_* define this spell belongs to on top of its own traditions.
+	var/extra_tradition
 
-/// The traditions a spell belongs to: its written tag alone, else a list read from its form and spell type.
+/// Every tradition a spell belongs to: its own, then the extra one.
 /proc/get_spell_traditions(datum/action/cooldown/spell/spell_path)
+	var/list/found = get_own_traditions(spell_path)
+	var/extra = initial(spell_path.extra_tradition)
+	if(extra)
+		found |= extra
+	return found
+
+/// A spell's own traditions: its written tag alone, else a list read from its form and spell type.
+/proc/get_own_traditions(datum/action/cooldown/spell/spell_path)
 	var/written = initial(spell_path.tradition)
 	if(written)
 		return list(written)

@@ -43,6 +43,7 @@
 	technique_points = 1
 	spells = list(
 		/datum/action/cooldown/spell/undirected/touch/prestidigitation,
+		/datum/action/cooldown/spell/projectile/arcyne_bolt,
 		/datum/action/cooldown/spell/undirected/conjure_item/light,
 	)
 

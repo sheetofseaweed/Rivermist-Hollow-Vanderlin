@@ -42,6 +42,9 @@
 	)
 
 	spells = list(
+		/datum/action/cooldown/spell/projectile/water_bolt,
+		/datum/action/cooldown/spell/projectile/thorn_whip,
+		/datum/action/cooldown/spell/spare_the_dying,
 		/datum/action/cooldown/spell/undirected/touch/entangler,
 		/datum/action/cooldown/spell/conjure/garden_fae,
 		/datum/action/cooldown/spell/conjure/kneestingers,

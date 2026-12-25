@@ -8,7 +8,7 @@
 	point_cost = 2
 	school = SCHOOL_TRANSMUTATION
 	charge_required = FALSE
-	cooldown_time = 2 MINUTES
+	cooldown_time = 5 SECONDS
 	spell_cost = 0
 
 	invocation = "Manus arcana."
@@ -29,7 +29,7 @@
 	name = "Scrying Mage Hand"
 	desc = "Project Mage Hand through a scrying vision."
 	spell_cost = 0
-	cooldown_time = 0
+	cooldown_time = 5 SECONDS
 	learnable = FALSE
 
 /datum/action/cooldown/spell/mage_hand/is_valid_target(atom/cast_on)

@@ -132,8 +132,10 @@
 		return "[student] is in no state to learn."
 	if(!teacher.Adjacent(student))
 		return "[student] must stand beside me."
-	if(spell_path in student_mastery.unlocked_spells)
+	if(student_mastery.knows_spell(spell_path))
 		return "[student] already knows [spell_name]."
+	if(student_mastery.god_forbids(spell_path))
+		return "I cannot teach [student] [spell_name]; [student.p_their()] god will not have it."
 	if(!student_mastery.form_allowed(form))
 		return "[student]'s craft does not reach [form]; [spell_name] is beyond [student.p_them()]."
 	// A lesson places none of the student's unspent points, so only free points count.

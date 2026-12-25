@@ -5,10 +5,12 @@
 	var/spell_recovery_until = 0
 
 /datum/action/cooldown/spell
-	/// Own cooldown when a slot paid for this attack spell; null keeps cooldown_time.
+	/// Own cooldown of a mind's cantrip or slot cast; null keeps cooldown_time. Mindless casters always use cooldown_time.
 	var/attack_cooldown
 	/// The Minor form has no cooldown of its own; the shared recovery paces it.
 	var/minor_at_will = FALSE
+	/// The Minor form waits the written cooldown whatever the slot cast takes.
+	var/minor_keeps_cooldown = FALSE
 	/// This spell neither waits for the shared recovery nor starts it.
 	var/ignores_recovery = FALSE
 	/// Level of the last cast that was paid for; it picks the cooldown when that starts late.
@@ -80,6 +82,8 @@
 		self_message = "The blow to my head breaks my casting of [name]!"
 	else if(cause == CHARGE_BREAK_MIND_SHAKEN)
 		self_message = "The scream in my skull breaks my casting of [name]!"
+	else if(cause == CHARGE_BREAK_JOLT)
+		self_message = "The jolt breaks my casting of [name]!"
 	caster.visible_message(
 		span_warning("[caster] flinches, and the spell in [caster.p_their()] hands falls apart!"),
 		span_userdanger(self_message),
@@ -97,6 +101,14 @@
 	if(!slots)
 		return FALSE
 	slots.on_mind_shaken()
+	return TRUE
+
+/// Lightning jolted this body: its slot charges and concentration are tested as a wound tests them.
+/mob/living/proc/jolt_casting()
+	var/datum/spell_slots/slots = mind?.spell_slots
+	if(!slots)
+		return FALSE
+	slots.on_jolted()
 	return TRUE
 
 /// Starts the shared recovery after a cast: shorter after a cantrip or a Minor form.
@@ -123,13 +135,18 @@
 	for(var/datum/action/cooldown/spell/spell in actions)
 		spell.build_all_button_icons(UPDATE_BUTTON_STATUS)
 
-/// Own cooldown of the cast just paid for; null keeps the written one. Slots and the recovery ration attack spells.
+/// Own cooldown of the cast just paid for; null keeps the written one. Cantrips and slot casts take attack_cooldown.
 /datum/action/cooldown/spell/proc/get_paced_cooldown()
 	var/mob/living/caster = owner
-	if(!istype(caster) || !caster.mind || !uses_spell_slots())
+	if(!istype(caster) || !caster.mind || isnull(slot_level))
 		return null
-	if(last_paid_level == SPELL_SLOT_MINOR && minor_at_will)
-		return 0
+	if(slot_level == 0)
+		return attack_cooldown
+	if(last_paid_level == SPELL_SLOT_MINOR)
+		if(minor_at_will)
+			return 0
+		if(minor_keeps_cooldown)
+			return null
 	return attack_cooldown
 
 /datum/action/cooldown/spell/StartCooldown(override_cooldown_time)

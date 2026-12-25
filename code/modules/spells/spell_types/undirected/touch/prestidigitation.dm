@@ -12,7 +12,7 @@
 	point_cost = 1
 	school = SCHOOL_TRANSMUTATION
 
-	cooldown_time = 1 MINUTES
+	cooldown_time = 5 SECONDS
 
 	slot_level = 0
 	required_form = FORM_ARCANE

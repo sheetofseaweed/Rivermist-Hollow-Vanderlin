@@ -44,6 +44,9 @@ GLOBAL_LIST_EMPTY(paladin_evil_subclasses)
 	caster_archetype = CASTER_HALF
 	caster_rank_skill = /datum/attribute/skill/magic/holy
 	caster_stat = STAT_CHARISMA
+	prepares_spells = FALSE
+	form_points = 3
+	technique_points = 2
 
 	job_subclasses = list(
 		/datum/job/advclass/combat/adventurer_paladin/immortal,
@@ -62,11 +65,14 @@ GLOBAL_LIST_EMPTY(paladin_evil_subclasses)
 	spawned.add_spell(/datum/action/cooldown/spell/healing/lay_on_hands, source = src)
 	spawned.add_spell(/datum/action/cooldown/spell/undirected/divine_smite, source = src)
 
-// Shared by every oath; the oath hook grants devotion once.
+// Shared by every oath. Points match the top-level job; the mastery grants them only once.
 /datum/job/advclass/combat/adventurer_paladin
 	caster_archetype = CASTER_HALF
 	caster_rank_skill = /datum/attribute/skill/magic/holy
 	caster_stat = STAT_CHARISMA
+	prepares_spells = FALSE
+	form_points = 3
+	technique_points = 2
 
 
 /datum/job/advclass/combat/adventurer_paladin/check_requirements(mob/living/carbon/human/to_check)

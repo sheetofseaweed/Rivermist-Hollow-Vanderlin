@@ -391,6 +391,14 @@
 		if((C.m_intent == MOVE_INTENT_RUN || HAS_TRAIT(C, TRAIT_STUMBLE)) && C.body_position == STANDING_UP && C.sprinted_tiles > 0)
 			C.Knockdown(knockdown)
 
+/// Off the legs by any hand, the net stops slowing; a net still on the legs keeps its hold.
+/obj/item/rope/net/dropped(mob/user, silent = FALSE)
+	if(iscarbon(user))
+		var/mob/living/carbon/freed = user
+		if(freed.legcuffed == src || !istype(freed.legcuffed, /obj/item/rope/net))
+			freed.remove_status_effect(/datum/status_effect/debuff/netted)
+	return ..()
+
 // Failsafe in case the item somehow ends up being destroyed
 /obj/item/rope/net/Destroy()
 	if(iscarbon(loc))

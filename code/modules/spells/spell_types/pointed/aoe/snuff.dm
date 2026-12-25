@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/aoe/snuff
 	name = "Snuff"
-	desc = "Snuff the light around you"
+	desc = "Puts out the lights, flames and burning creatures within 2 tiles of you, and a tile further for each rank of holy skill."
 	button_icon_state = "light"
 	sound = 'sound/magic/soulsteal.ogg'
 	spell_type = SPELL_MIRACLE
@@ -10,7 +10,13 @@
 	invocation_type = INVOCATION_WHISPER
 	charge_required = FALSE
 	cooldown_time = 1 MINUTES
-	spell_cost = 20
+	spell_cost = SPELL_CANTRIP_COST
+	attack_cooldown = 15 SECONDS
+
+	slot_level = 0
+	slot_only = TRUE
+	slot_label = "Snuff"
+
 	aoe_radius = 2
 
 /datum/action/cooldown/spell/aoe/snuff/is_valid_target(atom/cast_on)

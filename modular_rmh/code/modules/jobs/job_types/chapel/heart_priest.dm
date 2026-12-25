@@ -63,10 +63,14 @@
 	caster_archetype = CASTER_FULL
 	caster_rank_skill = /datum/attribute/skill/magic/holy
 	caster_stat = STAT_WISDOM
+	prepares_spells = FALSE
+	form_points = 6
+	technique_points = 4
 
 	spells = list(/datum/action/cooldown/spell/undirected/list_target/convert_role/chapel_acolyte,
 		/datum/action/cooldown/spell/undirected/call_bird/priest,
 		/datum/action/cooldown/spell/undirected/touch/orison,
+		/datum/action/cooldown/spell/spare_the_dying,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/healing/greater,
 		/datum/action/cooldown/spell/revive,

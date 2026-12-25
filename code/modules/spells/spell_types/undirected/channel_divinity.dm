@@ -262,6 +262,7 @@
 	learnable = FALSE
 	slot_label = "Sacred Weapon"
 	feature_id = FEATURE_CHANNEL_OATH
+	ward_duration = 1 MINUTES
 
 /datum/action/cooldown/spell/pointed/silence/channel_oath
 	name = "Channel Oath: Champion's Silence"

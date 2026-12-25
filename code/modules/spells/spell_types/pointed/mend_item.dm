@@ -7,12 +7,13 @@
 	spell_flags = SPELL_RITUOS
 
 	charge_time = 3 SECONDS
-	cooldown_time = 30 SECONDS
+	cooldown_time = 5 SECONDS
 	spell_cost = SPELL_UTILITY_CANTRIP_COST
 
 	slot_level = 0
 	required_form = FORM_LIFE
 	required_technique = TECHNIQUE_ALTERATION
+	extra_tradition = TRADITION_DIVINE
 
 	/// Amount to repair by
 	var/repair_percent = 0.25

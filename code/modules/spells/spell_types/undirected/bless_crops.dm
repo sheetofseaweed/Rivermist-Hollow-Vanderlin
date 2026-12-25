@@ -13,7 +13,7 @@
 
 	charge_required = FALSE
 	cooldown_time = 30 SECONDS
-	spell_cost = 20
+	spell_cost = SPELL_CANTRIP_COST
 
 	required_form = FORM_LIFE
 	required_technique = TECHNIQUE_CREATION

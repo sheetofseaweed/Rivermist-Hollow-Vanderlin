@@ -282,10 +282,38 @@
 			return blocker
 	return null
 
-/// Costs, investments and blockers between this caster and spell_path; null for a non-spell or a known spell.
+/// Whether spell_path is studied, or held from a god or a role; an item only lends its spells.
+/datum/spell_mastery/proc/knows_spell(spell_path)
+	if(spell_path in unlocked_spells)
+		return TRUE
+	var/mob/living/body = get_body()
+	if(!istype(body))
+		return FALSE
+	var/datum/action/cooldown/spell/held = body.get_spell(spell_path, TRUE)
+	return held && !isitem(held.target)
+
+/// The devotion type behind this caster's faith; without devotion, only a divine caster's patron counts.
+/datum/spell_mastery/proc/get_faith_type()
+	var/mob/living/body = get_body()
+	if(!istype(body))
+		return null
+	if(ishuman(body))
+		var/mob/living/carbon/human/believer = body
+		if(believer.cleric)
+			return believer.cleric.type
+	if(!(TRADITION_DIVINE in traditions))
+		return null
+	var/datum/patron/god = body.patron
+	return istype(god) ? god.devotion_holder : null
+
+/// Whether spell_path is a holy miracle this caster's evil god answers only in its corrupt form.
+/datum/spell_mastery/proc/god_forbids(spell_path)
+	return (spell_path in get_corrupted_miracles()) && ispath(get_faith_type(), /datum/devotion/faerun/evil)
+
+/// Costs, investments and blockers to learn spell_path; null for a non-spell, a known or a forbidden spell.
 /// use_unspent counts unspent points as placeable; only the window places them. level_grace lowers the rank needed.
 /datum/spell_mastery/proc/get_learn_plan(datum/action/cooldown/spell/spell_path, level_grace = 0, guided = FALSE, use_unspent = TRUE)
-	if(!ispath(spell_path, /datum/action/cooldown/spell) || (spell_path in unlocked_spells))
+	if(!ispath(spell_path, /datum/action/cooldown/spell) || knows_spell(spell_path) || god_forbids(spell_path))
 		return null
 	var/form = initial(spell_path.required_form)
 	var/technique = initial(spell_path.required_technique)
@@ -313,7 +341,7 @@
 	if(!isnull(highest_slot) && isnum(slot_level) && slot_level >= SPELL_SLOT_MIN && highest_slot < slot_level)
 		add_learn_blocker(plan, "slot", slot_level)
 	for(var/prereq_path in get_spell_prerequisites(spell_path))
-		if(!(prereq_path in unlocked_spells))
+		if(!knows_spell(prereq_path))
 			add_learn_blocker(plan, "prerequisite")
 			break
 

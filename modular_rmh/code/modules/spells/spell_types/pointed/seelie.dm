@@ -204,6 +204,7 @@
 	charge_time = 1.5 SECONDS
 	charge_drain = 1
 	cooldown_time = 15 SECONDS
+	attack_cooldown = 0
 	spell_cost = SPELL_CANTRIP_COST
 	spell_flags = SPELL_RITUOS
 
@@ -219,7 +220,8 @@
 
 /datum/action/cooldown/spell/projectile/water_bolt/ready_projectile(obj/projectile/to_fire, atom/target, mob/user, iteration)
 	. = ..()
-	to_fire.damage *= get_rank_multiplier()
+	// A mindless caster keeps the skill scaling.
+	to_fire.damage *= owner?.mind ? get_cantrip_multiplier() : get_rank_multiplier()
 
 /obj/projectile/magic/waterbolt
 	name = "water bolt"

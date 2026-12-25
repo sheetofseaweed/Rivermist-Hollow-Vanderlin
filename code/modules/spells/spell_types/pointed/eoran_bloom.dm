@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/eoran_bloom
-	name = "Sharess' Bloom"
-	desc = "Grows an Sharess' bud on the target. They roll constitution: on a failure the bud blooms on their head and they cannot fight until it is taken off; on a success it fails to take."
+	name = "Sune's Bloom"
+	desc = "Grows a Sune bud on a bare head. They roll constitution: on a failure the bud blooms and they cannot fight until it is taken off; on a success it fails to take. A covered head stops it, and on open ground it leaves a bud to pick up. A higher slot adds nothing."
 	button_icon_state = "pflower"
 	sound = 'sound/magic/magnet.ogg'
 
@@ -8,7 +8,7 @@
 	antimagic_flags = MAGIC_RESISTANCE_HOLY
 	associated_skill = /datum/attribute/skill/magic/holy
 
-	invocation = "Be at peace with Sharess."
+	invocation = "Be at peace with Sune."
 	invocation_type = INVOCATION_SHOUT
 
 	cast_range = 3
@@ -16,6 +16,12 @@
 	charge_time = 3 SECONDS
 	cooldown_time = 60 SECONDS
 	spell_cost = 65
+	attack_cooldown = 20 SECONDS
+
+	slot_level = 2
+	slot_level_max = 2
+	slot_only = TRUE
+	slot_label = "Sune's Bloom"
 
 /datum/action/cooldown/spell/eoran_bloom/is_hostile_to(atom/cast_on)
 	return TRUE
@@ -35,25 +41,25 @@
 		if(!spawn_on.density)
 			new /obj/item/clothing/head/peaceflower(cast_on)
 		else
-			to_chat(owner, span_warning("The targeted location is blocked. The flowers of Sharess refuse to bloom."))
+			to_chat(owner, span_warning("The targeted location is blocked. The flowers of Sune refuse to bloom."))
 		return
 
 	if(owner?.spares_ally(to_pacify))
 		return
 
 	if(to_pacify.get_item_by_slot(ITEM_SLOT_HEAD))
-		to_chat(owner, span_warning("The target's head is covered. The flowers of Sharess need an open space to bloom."))
+		to_chat(owner, span_warning("The target's head is covered. The flowers of Sune need an open space to bloom."))
 		return
 
 	// A passed constitution roll keeps the bud from taking root.
 	if(target_resists(to_pacify, STAT_CONSTITUTION, DICE_CONTEXT_MENTAL))
-		to_chat(owner, span_warning("The bloom of Sharess fails to take on [to_pacify]."))
+		to_chat(owner, span_warning("The bloom of Sune fails to take on [to_pacify]."))
 		to_chat(to_pacify, span_notice("Something soft stirs in my hair and withers away."))
 		return
 
 	var/obj/item/clothing/head/peaceflower/F = new(get_turf(to_pacify))
 	to_pacify.equip_to_slot_if_possible(F, ITEM_SLOT_HEAD, TRUE, TRUE)
-	to_chat(to_pacify, span_info("<b style='color:pink'>A flower of Sharess blooms on my head, I feel at peace.</b>"))
+	to_chat(to_pacify, span_info("<b style='color:pink'>A flower of Sune blooms on my head, I feel at peace.</b>"))
 
 /obj/item/clothing/head/peaceflower
 	name = "Sune bud"

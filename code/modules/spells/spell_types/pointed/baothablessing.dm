@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/baothablessings
-	name = "Sharess's Blessings"
-	desc = "Reverses overdose effect on a target and soothe their mood.."
+	name = "Blissara's Blessings"
+	desc = "Leaves the target in a holy haze for 2 minutes. No drug can overdose them, their mood lifts, and they gain 4 intelligence and 2 speed but lose 5 fortune. Followers of Helm feel nothing."
 	button_icon_state = "lesserheal"
 	sound = 'sound/magic/heal.ogg'
 	charge_sound = 'sound/magic/holycharging.ogg'
@@ -8,13 +8,18 @@
 	spell_type = SPELL_MIRACLE
 	antimagic_flags = MAGIC_RESISTANCE_HOLY
 	associated_skill = /datum/attribute/skill/magic/holy
-	invocation = "Receive Boatha's Gift."
+	invocation = "Receive Blissara's gift."
 	invocation_type = INVOCATION_WHISPER
 
 	cast_range = 4
 	charge_required = FALSE
 	cooldown_time = 10 SECONDS
 	spell_cost = 10
+	attack_cooldown = 10 SECONDS
+
+	slot_level = 0
+	slot_only = TRUE
+	slot_label = "Blissara's Blessings"
 
 /datum/action/cooldown/spell/baothablessings/is_valid_target(atom/cast_on)
 	. = ..()

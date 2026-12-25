@@ -8,6 +8,8 @@
 	charge_time = 2.5 SECONDS
 	charge_drain = 1
 	cooldown_time = 20 SECONDS
+	attack_cooldown = SPELL_AREA_ATTACK_COOLDOWN
+	minor_keeps_cooldown = TRUE
 	spell_cost = 30
 
 	invocation = "Chill!"

@@ -8,7 +8,7 @@
 	antimagic_flags = MAGIC_RESISTANCE_HOLY
 	associated_skill = /datum/attribute/skill/magic/holy
 
-	invocation = "Undermaiden grant thee passage forth and spare the trials of the forgotten."
+	invocation = "Jergal grant thee passage forth and spare the trials of the forgotten."
 	invocation_type = INVOCATION_WHISPER
 
 	charge_required = FALSE

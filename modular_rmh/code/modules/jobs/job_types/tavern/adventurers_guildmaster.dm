@@ -180,6 +180,8 @@
 	spells = list(
 		/datum/action/cooldown/spell/projectile/acid_splash,
 		/datum/action/cooldown/spell/projectile/arcyne_bolt,
+		/datum/action/cooldown/spell/projectile/magic_missile,
+		/datum/action/cooldown/spell/shocking_grasp,
 		/datum/action/cooldown/spell/undirected/blade_ward
 	)
 

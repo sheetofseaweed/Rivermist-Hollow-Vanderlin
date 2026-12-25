@@ -58,8 +58,13 @@
 	caster_archetype = CASTER_FULL
 	caster_rank_skill = /datum/attribute/skill/magic/druidic
 	caster_stat = STAT_WISDOM
+	form_points = 6
+	technique_points = 4
 
 	spells = list(
+		/datum/action/cooldown/spell/projectile/water_bolt,
+		/datum/action/cooldown/spell/projectile/thorn_whip,
+		/datum/action/cooldown/spell/spare_the_dying,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/healing/greater,
 		/datum/action/cooldown/spell/essence/toxic_cleanse/class_granted,

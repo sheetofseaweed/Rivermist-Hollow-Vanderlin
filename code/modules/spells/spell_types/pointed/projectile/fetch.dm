@@ -14,7 +14,7 @@
 	charge_time = 1.5 SECONDS
 	charge_drain = 2
 	charge_slowdown = 0.3
-	cooldown_time = 20 SECONDS
+	cooldown_time = 5 SECONDS
 	spell_cost = SPELL_UTILITY_CANTRIP_COST
 	spell_flags = SPELL_RITUOS
 	projectile_type = /obj/projectile/magic/fetch

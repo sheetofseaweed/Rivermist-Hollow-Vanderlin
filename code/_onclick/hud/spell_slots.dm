@@ -240,7 +240,7 @@
 
 /atom/movable/screen/spell_rest_hud
 	name = "Short Rest"
-	desc = "Lie down and click for a one-minute short rest. Sleep takes a waiting long rest."
+	desc = "Sit or lie down and click for a short rest. Sleep takes a waiting long rest."
 	icon = 'icons/mob/actions/dnd_spell_slots.dmi'
 	icon_state = "dnd_short_rest_2"
 	mouse_opacity = MOUSE_OPACITY_ICON
@@ -280,18 +280,18 @@
 	var/datum/devotion/faith = owner_mob.cleric
 	if(faith)
 		feature_text += " Devotion: [faith.devotion]/[faith.max_devotion], half back on a short rest; the long rest returns it as it returns slots."
-	var/recovery_text = "recovering up to [SHORT_REST_BUDGET] spell levels: an armed level first, then the lowest."
+	var/recovery_text = "recovering [SHORT_REST_BUDGET_ROUGH] to [SHORT_REST_BUDGET_FINE] spell levels by how well I rest: an armed level first, then the lowest."
 	if(slots.archetype == CASTER_PACT)
 		recovery_text = "which refills all pact slots."
 	else if(slots.archetype == CASTER_NONE)
 		recovery_text = "which restores my rest-bound powers."
 	var/charges_desc = "Charges: [current]/[maximum]."
 	if(unlimited)
-		charges_desc = pact_wait > 0 ? "I can rest for my pact slots again in [DisplayTimeText(pact_wait)]." : "A pact rest is ready; the next comes [DisplayTimeText(PACT_REST_COOLDOWN)] after it."
-	desc = "Lie down and click to rest for 60 seconds, [recovery_text] Movement, damage and combat interrupt it. [charges_desc] [long_rest_text][feature_text]"
+		charges_desc = pact_wait > 0 ? "I can rest for my pact slots again in [DisplayTimeText(pact_wait)]." : "A pact rest is ready; the next comes [DisplayTimeText(PACT_REST_COOLDOWN_FINE)] to [DisplayTimeText(PACT_REST_COOLDOWN_ROUGH)] after it, sooner the better I rest."
+	desc = "Sit or lie down and click to rest for [DisplayTimeText(SHORT_REST_DURATION)], [recovery_text] I may eat, drink and talk; moving away, getting up, damage, attacks and casting interrupt it. [slots.describe_rest_now(owner_mob)] [charges_desc] [long_rest_text][feature_text]"
 	return TRUE
 
-/// Food and the bed under the body change without a slot update, so the text is rebuilt when read.
+/// Food, the seat and nearby fires change without a slot update, so the text is rebuilt when read.
 /atom/movable/screen/spell_rest_hud/examine_ui(mob/user)
 	refresh_rest_hud()
 	return ..()

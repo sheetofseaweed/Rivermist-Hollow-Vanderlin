@@ -14,6 +14,7 @@
 	charge_time = 4 SECONDS
 	charge_drain = 1
 	cooldown_time = 5 MINUTES
+	attack_cooldown = 30 SECONDS
 	spell_cost = 20
 
 	slot_level = 1
@@ -58,7 +59,7 @@
 		return FALSE
 	return ishuman(cast_on)
 
-/// A worn face can be put down after a moment; the long wait follows the return to the caster's own.
+/// A worn face can be put down after a moment; the full wait follows the return to the caster's own.
 /datum/action/cooldown/spell/mimicry/StartCooldown(override_cooldown_time)
 	if(transformed && isnull(override_cooldown_time))
 		override_cooldown_time = 10 SECONDS

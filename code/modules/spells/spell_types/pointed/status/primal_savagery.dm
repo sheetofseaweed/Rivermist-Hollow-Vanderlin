@@ -11,6 +11,7 @@
 
 	charge_required = FALSE
 	cooldown_time = 60 SECONDS
+	attack_cooldown = 20 SECONDS
 	spell_cost = SPELL_CANTRIP_COST
 	spell_flags = SPELL_RITUOS
 	status_effect = /datum/status_effect/buff/primal_savagery

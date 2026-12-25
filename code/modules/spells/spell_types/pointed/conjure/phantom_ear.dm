@@ -9,6 +9,7 @@
 	has_visual_effects = FALSE
 	charge_required = FALSE
 	cooldown_time = 2 MINUTES
+	attack_cooldown = 30 SECONDS
 	spell_cost = 60
 	spell_flags = SPELL_RITUOS
 	invocation = "Lend me thine ear."

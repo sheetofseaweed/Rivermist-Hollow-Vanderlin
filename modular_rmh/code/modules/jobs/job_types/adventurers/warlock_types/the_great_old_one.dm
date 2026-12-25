@@ -29,7 +29,8 @@
 	)
 
 	spells = list(
-		/datum/action/cooldown/spell/cone/staggered/eldritch_blast,
+		/datum/action/cooldown/spell/projectile/eldritch_blast,
+		/datum/action/cooldown/spell/cone/staggered/entropic_plume,
 		/datum/action/cooldown/spell/awakened_mind,
 		/datum/action/cooldown/spell/undirected/list_target/encode_thoughts,
 		/datum/action/cooldown/spell/mage_hand,

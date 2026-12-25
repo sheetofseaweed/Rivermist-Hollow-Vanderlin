@@ -42,6 +42,8 @@
 
 	spells = list(
 		/datum/action/cooldown/spell/undirected/touch/orison,
+		/datum/action/cooldown/spell/spare_the_dying,
+		/datum/action/cooldown/spell/toll_the_dead,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/essence/toxic_cleanse/class_granted,
 		/datum/action/cooldown/spell/chill_touch,

@@ -8,20 +8,18 @@
 
 /datum/action/cooldown/spell/undirected/touch/searing_palm
 	name = "Searing Palm"
-	desc = "Wreathe your hand in clinging flame, able to sear a permanent mark into flesh or leave a burning print with a slap."
+	desc = "Wreathe your hand in clinging flame. It can sear a permanent mark into the flesh of someone held still, or slap for 5 burn and leave a print for 3 minutes. The flame lasts until you brand or let it go, and a brand spends it for 30 seconds."
 	button_icon_state = "fireball_greater"
 	sound = 'sound/magic/fireball.ogg'
 
-	point_cost = 3
+	point_cost = 1
 	school = SCHOOL_EVOCATION
 
-	cooldown_time = 10 MINUTES
-	spell_cost = 100
+	cooldown_time = 30 SECONDS
+	spell_cost = SPELL_UTILITY_CANTRIP_COST
 	infinite_use = TRUE
 
-	slot_level = 1
-	slot_only = TRUE
-	slot_label = "Searing Palm"
+	slot_level = 0
 	required_form = FORM_FIRE
 
 	hand_path = /obj/item/melee/touch_attack/searing_palm
@@ -199,7 +197,6 @@
 /datum/spell_node/searing_palm
 	name = "Searing Palm"
 	desc = "Wreathe your hand in flame to brand flesh or leave a burning print."
-	cost = 3
 	node_x = RIGHT_X_TIER_1
 	node_y = RIGHT_Y_RIGHT + 50
 	prerequisites = list(/datum/spell_node/create_bonfire)

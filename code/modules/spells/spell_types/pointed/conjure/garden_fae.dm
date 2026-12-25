@@ -14,7 +14,7 @@
 
 	required_form = FORM_LIFE
 	required_technique = TECHNIQUE_SUMMONING
-	slot_level = 2
+	slot_level = 1
 	slot_level_max = 4
 	slot_only = TRUE
 	required_level = MASTERY_RANK_ADEPT

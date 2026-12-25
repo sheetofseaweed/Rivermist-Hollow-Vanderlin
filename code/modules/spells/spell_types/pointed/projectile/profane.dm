@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/projectile/profane
 	name = "Profane"
-	desc = "Fire forth a splinter of unholy bone, tearing flesh and causing bleeding. If you hold pieces of bone in your other hand, you will coax a much stronger lance of bone into being."
+	desc = "Hurls a splinter of unholy bone up to 8 tiles. It pierces flesh and one time in ten lodges a shard there. With bone in your active hand, a piece of it is spent and the splinter becomes a lance: 35 damage before your skill, and nearly one time in three it lodges. Each slot level above the first adds a quarter more damage."
 	button_icon_state = "profane"
 	sound = 'sound/misc/stings/generic.ogg'
 	charge_sound = 'sound/magic/vlightning.ogg'
@@ -16,11 +16,19 @@
 	charge_slowdown = 0.3
 	cooldown_time = 10 SECONDS
 	spell_cost = 35
+	attack_cooldown = SPELL_ATTACK_COOLDOWN
+
+	slot_level = 1
+	slot_only = TRUE
+	slot_label = "Profane"
+
 	projectile_type = /obj/projectile/magic/profane
 
 	required_form = FORM_HOLY
 	required_technique = TECHNIQUE_DESTRUCTION
 	heretical_spell = TRUE
+	// Only an evil god hands this out.
+	learnable = FALSE
 
 /datum/action/cooldown/spell/projectile/profane/before_cast(mob/living/cast_on)
 	. = ..()

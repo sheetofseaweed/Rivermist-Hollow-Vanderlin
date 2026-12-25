@@ -10,10 +10,11 @@
 	invocation = "Be still!"
 	invocation_type = INVOCATION_SHOUT
 
-	charge_time = 3 SECONDS
+	charge_time = 1.5 SECONDS
 	charge_drain = 1
 	charge_slowdown = 1.3
 	cooldown_time = 30 SECONDS
+	attack_cooldown = 10 SECONDS
 	spell_cost = SPELL_CANTRIP_COST
 
 	status_effect = /datum/status_effect/debuff/booming_blade
@@ -24,7 +25,7 @@
 
 /datum/action/cooldown/spell/status/booming_blade/cast(mob/living/cast_on)
 	// The parent applies the status, so its strength must be set first.
-	extra_args = list(get_rank_multiplier())
+	extra_args = list(owner?.mind ? get_cantrip_multiplier() : get_rank_multiplier())
 	return ..()
 
 /datum/status_effect/debuff/booming_blade

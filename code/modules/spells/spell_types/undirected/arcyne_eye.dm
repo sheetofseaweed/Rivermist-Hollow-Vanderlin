@@ -7,7 +7,7 @@
 	point_cost = 0
 
 	charge_required = FALSE
-	cooldown_time = 15 SECONDS
+	cooldown_time = 5 SECONDS
 	spell_cost = 0
 
 	slot_level = 0

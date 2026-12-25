@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/heat_metal
 	name = "Heat Metal"
-	desc = ""
+	desc = "Heats metal within 2 tiles. Aimed at a person, it burns them through the metal worn on the body part you target, 30 burn to each part it covers, or sears a metal item out of their hand for 10. Aimed at ore, or at a metal item you hold, it melts it down into an ingot; tongs and anvils glow hot for 30 seconds. Each slot level above the second adds a quarter more burn."
 	button_icon_state = "heatmetal"
 	sound = 'sound/items/bsmithfail.ogg'
 
@@ -16,6 +16,11 @@
 	charge_slowdown = 1.3
 	cooldown_time = 2 MINUTES
 	spell_cost = 40
+	attack_cooldown = SPELL_ATTACK_COOLDOWN
+
+	slot_level = 2
+	slot_only = TRUE
+	slot_label = "Heat Metal"
 
 /datum/action/cooldown/spell/heat_metal/is_hostile_to(atom/cast_on)
 	return TRUE
@@ -85,7 +90,7 @@
 	if(!targeteditem.smeltresult || targeteditem.smeltresult == /obj/item/fertilizer/ash)
 		owner.visible_message(
 			"<font color='yellow'>After their incantation, [owner] points at [target], but nothing happens.</font>",
-			"<font color='yellow'>After your incantation, you point at [target], but nothing happens.</font>"
+			"<font color='yellow'>After my incantation, I point at [target], but nothing happens.</font>"
 		)
 		return
 
@@ -96,7 +101,7 @@
 			handle_heating_equipped(target, targeteditem)
 
 /datum/action/cooldown/spell/heat_metal/proc/handle_heating_in_hand(mob/living/carbon/target, obj/item/targeteditem)
-	var/adth_damage_to_apply = 10 //How much damage should burning your hand before dropping the item do.
+	var/adth_damage_to_apply = 10 * get_upcast_multiplier() //How much damage should burning your hand before dropping the item do.
 	var/obj/item/bodypart/affecting
 	var/hand_index = target.get_held_index_of_item(targeteditem)
 	switch(hand_index)
@@ -108,7 +113,7 @@
 		return
 	affecting.receive_damage(burn = adth_damage_to_apply)
 	target.dropItemToGround(targeteditem)
-	target.visible_message("<font color='yellow'>[target]'s [targeteditem.name] glows brightly and sears their flesh!</font>", "<font color='yellow'>Your [targeteditem.name] glows brightly, burning your hand!</font>")
+	target.visible_message("<font color='yellow'>[target]'s [targeteditem.name] glows brightly and sears their flesh!</font>", "<font color='yellow'>My [targeteditem.name] glows brightly, burning my hand!</font>")
 	target.emote("painscream")
 	playsound(target, 'sound/misc/frying.ogg', 80, FALSE, -1)
 	var/datum/effect_system/spark_spread/sparks = new()
@@ -116,7 +121,7 @@
 	sparks.start()
 
 /datum/action/cooldown/spell/heat_metal/proc/handle_heating_equipped(mob/living/carbon/target, obj/item/clothing/targeteditem)
-	var/damage_to_apply = 30 // How much damage should your armor burning you should do.
+	var/damage_to_apply = 30 * get_upcast_multiplier() // How much damage should your armor burning you should do.
 	var/part_bitflags = targeteditem.body_parts_covered
 	var/list/body_zones = cover_flags2body_zones(part_bitflags) //list of precise and main body zones
 	if(!length(body_zones))

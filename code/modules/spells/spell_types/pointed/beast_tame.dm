@@ -16,6 +16,7 @@
 
 	charge_required = FALSE
 	cooldown_time = 6 MINUTES
+	attack_cooldown = 30 SECONDS
 	spell_cost = 60
 
 	required_form = FORM_LIFE

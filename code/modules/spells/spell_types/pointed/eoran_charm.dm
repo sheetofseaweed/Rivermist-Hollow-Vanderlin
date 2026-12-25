@@ -41,13 +41,19 @@
 
 /datum/action/cooldown/spell/charm/eoran
 	name = "Sunean Charm"
-	desc = "Captivate a target. They roll intelligence: on a failure they cannot fight for 5 seconds and are rooted in place for 4; on a success the charm slides off."
+	desc = "Captivate a target. They roll intelligence: on a failure they cannot fight for 5 seconds and are rooted in place for 4, with 2 less strength, speed, perception and fortune; on a success the charm slides off. A higher slot adds nothing."
 	spell_type = SPELL_MIRACLE
 	antimagic_flags = MAGIC_RESISTANCE_HOLY
 	associated_skill = /datum/attribute/skill/magic/holy
 
 	invocation = "Experiamur vim amoris!"
 	invocation_type = INVOCATION_SHOUT
+	attack_cooldown = 20 SECONDS
+
+	slot_level = 1
+	slot_level_max = 1
+	slot_only = TRUE
+	slot_label = "Sunean Charm"
 
 /datum/action/cooldown/spell/charm/eoran/do_charm(mob/living/cast_on)
 	if(charm_slides_off(cast_on))

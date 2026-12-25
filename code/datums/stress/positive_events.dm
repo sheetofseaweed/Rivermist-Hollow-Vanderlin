@@ -390,6 +390,11 @@
 	desc = span_green("Sleeping on a tidy bed is so much better!")
 	timer = 5 MINUTES
 
+/datum/stress_event/fine_rest
+	stress_change = -2
+	desc = span_green("I rested well, with every comfort I could ask for.")
+	timer = 10 MINUTES
+
 /datum/stress_event/washed_cloth
 	stress_change = -2
 	desc = span_green("This cloth was washed and dried, it smells better.")

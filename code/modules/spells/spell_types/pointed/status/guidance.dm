@@ -1,29 +1,48 @@
 /datum/action/cooldown/spell/status/guidance
 	name = "Arcane Guidance"
-	desc = "Blesses your target with arcane luck, improving their ability in combat."
+	desc = "Bless a creature with arcane luck for 1 minute: +1 on every roll it makes. I can guide only one creature at a time; a new blessing ends the last."
 	button_icon_state = "guidance"
 	sound = 'sound/magic/haste.ogg'
 
 	point_cost = 2
 	school = SCHOOL_TRANSMUTATION
 
-	charge_time = 4 SECONDS
+	charge_time = 1.5 SECONDS
 	charge_drain = 1
 	charge_slowdown = 0.7
-	cooldown_time = 5 MINUTES
+	cooldown_time = 10 SECONDS
 	spell_cost = SPELL_CANTRIP_COST
 	spell_flags = SPELL_RITUOS
 	status_effect = /datum/status_effect/buff/guidance
-	duration_scaling = TRUE
-	duration_modification = 30 SECONDS
+	// The length is fixed, so Extended has nothing to lengthen.
+	fixed_duration = TRUE
+	extendable = FALSE
+	// One creature at a time, so a second target would only end the first.
+	twinnable = FALSE
 
-	// A cantrip again: reserve cost, no slot and no concentration seat.
 	slot_level = 0
 	slot_label = "Guidance"
 	required_form = FORM_EARTH
+	extra_tradition = TRADITION_DIVINE
+
+	/// The blessing this caster holds on a creature now.
+	var/datum/weakref/guidance_effect_ref
+
+/datum/action/cooldown/spell/status/guidance/Destroy()
+	guidance_effect_ref = null
+	return ..()
+
+/datum/action/cooldown/spell/status/guidance/get_examine_effects()
+	. = ..()
+	. += "<b>GUIDANCE:</b> +1 on every roll for [DisplayTimeText(initial(status_effect.duration))], one creature at a time"
 
 /datum/action/cooldown/spell/status/guidance/cast(mob/living/cast_on)
+	var/datum/status_effect/last_blessing = guidance_effect_ref?.resolve()
+	if(!QDELETED(last_blessing))
+		qdel(last_blessing)
 	. = ..()
+	var/datum/status_effect/blessing = cast_on.has_status_effect(/datum/status_effect/buff/guidance)
+	guidance_effect_ref = blessing ? WEAKREF(blessing) : null
 	if(cast_on != owner)
 		owner.visible_message("[owner] mutters an incantation and [cast_on] briefly shines orange.")
 	else
@@ -33,7 +52,9 @@
 	id = "guidance"
 	alert_type = /atom/movable/screen/alert/status_effect/buff/guidance
 	duration = 1 MINUTES
-	effectedstats = list(STAT_INTELLIGENCE = 2)
+	tick_interval = STATUS_EFFECT_NO_TICK
+	// Each blessing belongs to the caster who gave it, so a second caster's takes the first one's place.
+	status_type = STATUS_EFFECT_REPLACE
 	var/static/mutable_appearance/guided = mutable_appearance('icons/effects/effects.dmi', "blessed")
 
 /datum/status_effect/buff/guidance/on_apply()
@@ -50,5 +71,5 @@
 
 /atom/movable/screen/alert/status_effect/buff/guidance
 	name = "Guidance"
-	desc = span_nicegreen("Arcane assistance guides my senses in combat.")
+	desc = span_nicegreen("Arcane luck guides my hand and mind: +1 on every roll.")
 	icon_state = "buff"

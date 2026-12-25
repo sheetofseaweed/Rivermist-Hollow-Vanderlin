@@ -10,6 +10,7 @@
 	spell_flags = SPELL_RITUOS
 	charge_required = FALSE
 	cooldown_time = 2 MINUTES
+	attack_cooldown = 20 SECONDS
 	spell_cost = 30
 
 	slot_level = 1
@@ -17,6 +18,7 @@
 	slot_label = "Blindness"
 	required_form = FORM_ARCANE
 	required_technique = TECHNIQUE_ILLUSION
+	extra_tradition = TRADITION_DIVINE
 
 /datum/action/cooldown/spell/blindness/is_hostile_to(atom/cast_on)
 	return TRUE
@@ -34,8 +36,9 @@
 
 /datum/action/cooldown/spell/blindness/miracle
 	name = "Mystra's Blindness"
+	desc = "Blinds the creature you point at for 6 seconds. Each slot level above the first adds half the time."
 	learnable = FALSE
-	slot_level = null
+	slot_label = "Mystra's Blindness"
 	charge_sound = 'sound/magic/holycharging.ogg'
 
 	spell_type = SPELL_MIRACLE

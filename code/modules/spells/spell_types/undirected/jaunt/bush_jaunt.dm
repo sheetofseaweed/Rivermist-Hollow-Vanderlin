@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/undirected/jaunt/bush_jaunt
 	name = "Nature's Concealment"
-	desc = "Disguise yourself as a nearby bush. The minor form copies a bush within two tiles and fades after half a minute."
+	desc = "Disguise yourself as a nearby bush. The minor form copies a bush within two tiles and fades after half a minute. Using the miracle again drops the disguise at no cost."
 	button_icon_state = "bush_jaunt"
 	jaunt_type = /obj/effect/dummy/bush_disguise
 	sound = 'sound/magic/fleshtostone.ogg'
@@ -10,6 +10,8 @@
 	antimagic_flags = MAGIC_RESISTANCE_HOLY
 	associated_skill = /datum/attribute/skill/magic/holy
 	cooldown_time = 2 MINUTES
+	attack_cooldown = 30 SECONDS
+	minor_keeps_cooldown = TRUE
 	spell_cost = 20
 
 	required_form = FORM_EARTH
@@ -27,6 +29,13 @@
 		/obj/structure/flora/grass/bush_meagre,
 		/obj/structure/innocent_bush,
 	)
+
+/// Leaving the bush is free and waits for nothing.
+/datum/action/cooldown/spell/undirected/jaunt/bush_jaunt/Trigger(trigger_flags, atom/target)
+	if(active_dummy && !QDELETED(active_dummy))
+		end_jaunt(owner)
+		return TRUE
+	return ..()
 
 /datum/action/cooldown/spell/undirected/jaunt/bush_jaunt/cast(mob/living/cast_on)
 	if(active_dummy && !QDELETED(active_dummy))
@@ -83,7 +92,7 @@
 	holder.activate(cast_on, temp.appearance, src, temp.name)
 	cast_on.forceMove(holder)
 	cast_on.cancel_camera()
-	to_chat(cast_on, span_notice("You blend into your surroundings..."))
+	to_chat(cast_on, span_notice("I blend into my surroundings..."))
 	active_dummy = holder
 	if(minor_jaunt)
 		addtimer(CALLBACK(src, PROC_REF(end_jaunt), cast_on), 30 SECONDS)
@@ -105,7 +114,7 @@
 		qdel(active_dummy)
 		active_dummy = null
 
-		to_chat(cast_on, span_notice("Your disguise fades away."))
+		to_chat(cast_on, span_notice("My disguise fades away."))
 		new /obj/effect/temp_visual/emp/bush(get_turf(cast_on))
 		playsound(cast_on, 'sound/misc/woodhit.ogg', 80, TRUE)
 
