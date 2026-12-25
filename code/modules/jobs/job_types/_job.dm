@@ -371,6 +371,9 @@
 
 /datum/job/proc/after_spawn(mob/living/carbon/human/spawned, client/player_client, clear_job_stats = TRUE)
 	SHOULD_CALL_PARENT(TRUE)
+	// The codex reads what is below from the job itself, and none of it may happen to a recorder.
+	if(istype(spawned, /mob/living/carbon/human/dummy/class_codex))
+		return
 	SEND_GLOBAL_SIGNAL(COMSIG_GLOB_JOB_AFTER_SPAWN, src, spawned, player_client)
 	apply_alt_title_preferences(spawned, player_client?.prefs)
 

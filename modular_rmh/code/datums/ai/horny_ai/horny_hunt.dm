@@ -731,10 +731,7 @@
 	var/speed = temper >= HORNY_TEMPER_ROUGH ? SEX_SPEED_MAX : rand(SEX_SPEED_MID, SEX_SPEED_MAX)
 	scene_controller.set_current_force(force)
 	scene_controller.set_current_speed(speed)
-	if(target_living.gender == MALE)
-		target_living.apply_status_effect(/datum/status_effect/debuff/mob_fucked/male)
-	else
-		target_living.apply_status_effect(/datum/status_effect/debuff/mob_fucked)
+	target_living.apply_ridden_hard()
 	try_heal_horny_action_bleeding(controller, target_living)
 	return TRUE
 
@@ -901,6 +898,10 @@
 		return FALSE
 
 	if(current_horny_target && targetting_datum.is_horny_target_now_hostile(basic_mob, current_horny_target))
+		return TRUE
+
+	// Someone armed or ready to fight stepped in: stop and fight them first.
+	if(horny_ai_handle_danger(controller, current_horny_target))
 		return TRUE
 
 	var/atom/current_target = controller.blackboard[BB_BASIC_MOB_CURRENT_TARGET]

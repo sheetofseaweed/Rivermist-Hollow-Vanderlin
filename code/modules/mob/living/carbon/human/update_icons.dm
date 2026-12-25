@@ -95,6 +95,8 @@ GLOBAL_PROTECT(no_child_icons)
 
 	var/list/offsets = get_offset_features()
 	var/limb_icon = get_damage_icon()
+	var/own_blood_tint = get_blood_tint()
+	var/list/brute_tint = own_blood_tint ? blood_tint_matrix(own_blood_tint) : null
 
 	var/hidechest = TRUE
 	if(get_body_cut() == BODY_CUT_FEMININE)
@@ -123,10 +125,13 @@ GLOBAL_PROTECT(no_child_icons)
 		if(!BP.skeletonized)
 			if(BP.brutestate)
 				var/mutable_appearance/damage_overlay = mutable_appearance(limb_icon, "[BP.body_zone]_[BP.brutestate]0", -DAMAGE_LAYER)
+				damage_overlay.color = brute_tint
 				damage_overlays += damage_overlay
 				var/mutable_appearance/legdam_overlay = mutable_appearance(limb_icon, "legdam_[BP.body_zone]_[BP.brutestate]0", -LEG_DAMAGE_LAYER)
+				legdam_overlay.color = brute_tint
 				legdam_overlays += legdam_overlay
 				var/mutable_appearance/armdam_overlay = mutable_appearance(limb_icon, "armdam_[BP.body_zone]_[BP.brutestate]0", -ARM_DAMAGE_LAYER)
+				armdam_overlay.color = brute_tint
 				armdam_overlays += armdam_overlay
 			if(BP.burnstate)
 				var/mutable_appearance/damage_overlay = mutable_appearance(limb_icon, "[BP.body_zone]_0[BP.burnstate]", -DAMAGE_LAYER)
@@ -175,10 +180,13 @@ GLOBAL_PROTECT(no_child_icons)
 			if(!BP.skeletonized)
 				if(BP.brutestate)
 					var/mutable_appearance/damage_overlay = mutable_appearance(limb_icon, "[BP.aux_zone]_[BP.brutestate]0", -DAMAGE_LAYER)
+					damage_overlay.color = brute_tint
 					damage_overlays += damage_overlay
 					var/mutable_appearance/legdam_overlay = mutable_appearance(limb_icon, "legdam_[BP.aux_zone]_[BP.brutestate]0", -LEG_DAMAGE_LAYER)
+					legdam_overlay.color = brute_tint
 					legdam_overlays += legdam_overlay
 					var/mutable_appearance/armdam_overlay = mutable_appearance(limb_icon, "armdam_[BP.aux_zone]_[BP.brutestate]0", -ARM_DAMAGE_LAYER)
+					armdam_overlay.color = brute_tint
 					armdam_overlays += armdam_overlay
 				if(BP.burnstate)
 					var/mutable_appearance/damage_overlay = mutable_appearance(limb_icon, "[BP.aux_zone]_0[BP.burnstate]", -DAMAGE_LAYER)
@@ -217,6 +225,8 @@ GLOBAL_PROTECT(no_child_icons)
 				armdam_overlay.color = BP.bandage.color
 				armdam_overlays += armdam_overlay
 
+		BP.trim_to_harpy_leg(damage_overlays)
+		BP.trim_to_harpy_leg(legdam_overlays)
 		var/used_offset = BP.offset
 		for(var/mutable_appearance/M as anything in damage_overlays)
 			if(used_offset in offsets)
@@ -448,6 +458,10 @@ GLOBAL_PROTECT(no_child_icons)
 		if(get_body_cut() == BODY_CUT_FEMININE)
 			bloody_overlay.icon_state += "_f"
 
+		var/hands_blood_tint = get_blood_dna_tint()
+		if(hands_blood_tint)
+			bloody_overlay.color = blood_tint_matrix(hands_blood_tint, 1.3)
+
 		overlays_standing[GLOVESLEEVE_LAYER] = bloody_overlay
 
 	if(gloves)
@@ -575,6 +589,11 @@ GLOBAL_PROTECT(no_child_icons)
 		update_observer_view(shoes,1)
 
 		var/datum/species/species = dna?.species
+		var/list/talon_overlays = species?.get_talon_overlays(src, shoes)
+		if(talon_overlays)
+			overlays_standing[SHOES_LAYER] = talon_overlays
+			apply_overlay(SHOES_LAYER)
+			return
 		var/footindex = get_limbloss_index(LEG_RIGHT, LEG_LEFT)
 
 		var/use_female_sprites = get_worn_cut()
@@ -1164,6 +1183,7 @@ GLOBAL_PROTECT(no_child_icons)
 		var/list/sleeves = list()
 		if(!wear_armor.ignore_sleeves_code && wear_armor.sleeved && armsindex > 0)
 			sleeves = get_sleeves_layer(wear_armor,armsindex,ARMORSLEEVE_LAYER)
+		wear_armor.add_cosmetic_sleeves(src, sleeves, armsindex)
 
 		if(sleeves)
 			for(var/mutable_appearance/S as anything in sleeves)
@@ -1188,7 +1208,8 @@ GLOBAL_PROTECT(no_child_icons)
 	remove_overlay(LEGSLEEVE_LAYER)
 
 	var/obj/item/bodypart/taur/taur = get_taur_tail()
-	var/icon/c_mask = taur?.clip_mask
+	var/icon/trouser_mask = dna?.species?.get_trouser_mask()
+	var/icon/c_mask = taur?.clip_mask || trouser_mask
 	var/obj/item/bodypart/taur/T = get_bodypart(BODY_ZONE_TAUR)
 
 	if(client && hud_used)
@@ -1231,6 +1252,8 @@ GLOBAL_PROTECT(no_child_icons)
 			sleeves += overleg
 		if(sleeves)
 			for(var/mutable_appearance/S as anything in sleeves)
+				if(trouser_mask)
+					S.filters += filter(type = "alpha", icon = trouser_mask)
 				if(LAZYACCESS(offsets, OFFSET_PANTS))
 					S.pixel_x += offsets[OFFSET_PANTS][1]
 					S.pixel_y += offsets[OFFSET_PANTS][2]
@@ -1302,7 +1325,7 @@ GLOBAL_PROTECT(no_child_icons)
 	remove_overlay(LEGWEAR_LAYER)
 
 	var/obj/item/bodypart/taur/taur = get_taur_tail()
-	var/icon/c_mask = taur?.clip_mask
+	var/icon/c_mask = taur?.clip_mask || dna?.species?.get_trouser_mask()
 
 	if(legwear_socks)
 		var/datum/species/species = dna?.species
@@ -1823,6 +1846,9 @@ generate/load female uniform sprites matching all previously decided variables
 			clothing_icon.Blend(icon(bloody_icon, bloody_icon_state), ICON_MULTIPLY) //adds blood and the remaining white areas become transparant
 			bloody_onmob["[index][(coom == "f") ? "_boob" : ""]"] = fcopy_rsc(clothing_icon)
 		var/mutable_appearance/pic = mutable_appearance(clothing_icon, -layer2use)
+		var/worn_blood_tint = get_blood_dna_tint()
+		if(worn_blood_tint)
+			pic.color = blood_tint_matrix(worn_blood_tint, 1.3)
 		standing.overlays.Add(pic)
 
 	standing = center_image(standing, isinhands ? inhand_x_dimension : worn_x_dimension, isinhands ? inhand_y_dimension : worn_y_dimension)
@@ -1902,6 +1928,9 @@ generate/load female uniform sprites matching all previously decided variables
 				blood_overlay.Blend(icon(I.bloody_icon, I.bloody_icon_state), ICON_MULTIPLY) //adds blood and the remaining white areas become transparant
 				bloody_r["[used][I.sleeved]"] = fcopy_rsc(blood_overlay)
 			var/mutable_appearance/pic = mutable_appearance(blood_overlay, layer=-layer2use)
+			var/sleeve_blood_tint = I.get_blood_dna_tint()
+			if(sleeve_blood_tint)
+				pic.color = blood_tint_matrix(sleeve_blood_tint, 1.3)
 			sleeves += pic
 
 	if(sleeveindex == 3 || sleeveindex == 4 || !sleeveindex)
@@ -1929,6 +1958,9 @@ generate/load female uniform sprites matching all previously decided variables
 				blood_overlay.Blend(icon(I.bloody_icon, I.bloody_icon_state), ICON_MULTIPLY) //adds blood and the remaining white areas become transparant
 				bloody_l["[used][I.sleeved]"] = fcopy_rsc(blood_overlay)
 			var/mutable_appearance/pic = mutable_appearance(blood_overlay, layer=-layer2use)
+			var/sleeve_blood_tint = I.get_blood_dna_tint()
+			if(sleeve_blood_tint)
+				pic.color = blood_tint_matrix(sleeve_blood_tint, 1.3)
 			sleeves += pic
 
 	return sleeves

@@ -15,6 +15,8 @@
 
 	var/blood_timer
 	var/glows = FALSE
+	/// Colour of greyscale blood shown on this stain, null for the red sprites.
+	var/blood_tint
 
 
 /obj/effect/decal/cleanable/blood/add_blood_DNA(list/blood_DNA_to_add, no_visuals = FALSE)
@@ -29,8 +31,36 @@
 		if(initial(blood_reagent?.glows))
 			glows = TRUE
 
+	update_blood_tint()
 	update_appearance(UPDATE_OVERLAYS)
 	return TRUE
+
+/// Tints the stain with the newest blood's colour, or goes back to the red sprites.
+/obj/effect/decal/cleanable/blood/proc/update_blood_tint()
+	var/new_tint = get_blood_dna_tint()
+	if(!new_tint)
+		if(blood_tint)
+			blood_tint = null
+			icon = initial(icon)
+		return
+	blood_tint = new_tint
+	apply_blood_tint(new_tint)
+
+/// Shows the stain in this tint: the greyscale sprite if one exists, else a colour matrix on the red sprite.
+/obj/effect/decal/cleanable/blood/proc/apply_blood_tint(tint)
+	if(greyscale_blood_state_exists(icon_state))
+		icon = 'icons/effects/blood_greyscale.dmi'
+		color = tint
+		return
+	icon = initial(icon)
+	color = blood_tint_matrix(tint, 1.5)
+
+/// Takes over the tint of the stain this one grew from.
+/obj/effect/decal/cleanable/blood/proc/copy_blood_tint(obj/effect/decal/cleanable/blood/source)
+	if(!source?.blood_tint)
+		return
+	blood_tint = source.blood_tint
+	apply_blood_tint(blood_tint)
 
 /obj/effect/decal/cleanable/blood/update_overlays()
 	. = ..()
@@ -64,7 +94,10 @@
 		return
 	qdel(reagents)
 	name = "dry [initial(name)]"
-	color = "#967c69"
+	if(blood_tint)
+		apply_blood_tint(dried_blood_tint(blood_tint))
+	else
+		color = "#967c69"
 	bloodiness = 0
 
 /obj/effect/decal/cleanable/blood/lazy_init_reagents()
@@ -91,7 +124,11 @@
 		C.wash_precent = 0
 		C.bloodiness = initial(bloodiness)
 		C.name = initial(name)
-		C.color = initial(color)
+		var/obj/effect/decal/cleanable/blood/merged = C
+		if(merged.blood_tint)
+			merged.apply_blood_tint(merged.blood_tint)
+		else
+			C.color = initial(color)
 
 /obj/effect/decal/cleanable/blood/Destroy()
 	deltimer(blood_timer)
@@ -121,7 +158,8 @@
 		if(P.drips > 2)
 			var/turf/T = loc
 			if(istype(T))
-				new /obj/effect/decal/cleanable/blood(T)
+				var/obj/effect/decal/cleanable/blood/pooled = new(T)
+				pooled.copy_blood_tint(P)
 				qdel(P)
 		return TRUE
 
@@ -253,6 +291,7 @@
 			if(!PUD)
 				PUD = new(T)
 				PUD.blood_vol = blood_vol
+				PUD.copy_blood_tint(src)
 
 /obj/effect/decal/cleanable/blood/drip/replace_decal(obj/effect/decal/cleanable/C) // Returns true if we should give up in favor of the pre-existing decal
 	if(..())
@@ -263,6 +302,7 @@
 			if(istype(T))
 				var/obj/effect/decal/cleanable/blood/puddle/PUD = new(T)
 				PUD.blood_vol = blood_vol
+				PUD.copy_blood_tint(P)
 				qdel(P)
 		else
 			P.update_appearance(UPDATE_ICON_STATE)
@@ -345,7 +385,7 @@
 	if(ishuman(O))
 		var/mob/living/carbon/human/H = O
 		var/obj/item/clothing/shoes/S = H.shoes
-		if(S && S.bloody_shoes[blood_state])
+		if(istype(S) && S.bloody_shoes[blood_state])
 			S.bloody_shoes[blood_state] = max(S.bloody_shoes[blood_state] - BLOOD_LOSS_PER_STEP, 0)
 			shoe_types |= S.type
 			if (!(entered_dirs & H.dir))
@@ -357,7 +397,7 @@
 	if(ishuman(O))
 		var/mob/living/carbon/human/H = O
 		var/obj/item/clothing/shoes/S = H.shoes
-		if(S && S.bloody_shoes[blood_state])
+		if(istype(S) && S.bloody_shoes[blood_state])
 			S.bloody_shoes[blood_state] = max(S.bloody_shoes[blood_state] - BLOOD_LOSS_PER_STEP, 0)
 			shoe_types  |= S.type
 			if (!(exited_dirs & H.dir))
