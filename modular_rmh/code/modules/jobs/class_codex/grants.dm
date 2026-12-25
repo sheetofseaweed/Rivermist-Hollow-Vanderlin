@@ -92,6 +92,29 @@
 	var/list/rows = groups[section]
 	rows += list(list("id" = "[section]-[length(rows) + 1]", "name" = codex_text(label), "value" = value, "desc" = codex_text(description), "sprite" = sprite, "kind" = kind, "quantity" = quantity, "rank" = rank, "short" = shorthand))
 
+/// A caster class's kind, casting stat, traditions and learning points.
+/datum/class_catalog/proc/add_caster_facts(list/groups, datum/job/job)
+	var/static/list/kinds = list(
+		CASTER_FULL = "Full caster",
+		CASTER_HALF = "Half caster",
+		CASTER_THIRD = "Third caster",
+		CASTER_PACT = "Pact caster",
+	)
+	codex_fact(groups, "Magic", "Spellcasting", kinds[job.caster_archetype], "Casts from spell slots, which rests restore.")
+	var/datum/attribute/stat/casting_stat = job.caster_stat ? GET_ATTRIBUTE_DATUM(job.caster_stat) : null
+	if(casting_stat)
+		codex_fact(groups, "Magic", "Casting stat", casting_stat.name)
+	var/list/traditions = job.caster_tradition
+	if(!traditions)
+		traditions = get_caster_traditions(job.caster_archetype, job.caster_rank_skill)
+	else if(!islist(traditions))
+		traditions = list(traditions)
+	codex_fact(groups, "Magic", "Traditions", get_traditions_text(traditions))
+	if(job.form_points || job.technique_points)
+		codex_fact(groups, "Magic", "Learning points", "[job.form_points] form, [job.technique_points] technique", "Spent in Spellcraft to learn new spells.")
+	if(job.prepares_spells)
+		codex_fact(groups, "Magic", "Grimoire", "Prepares spells", "Opens Spellcraft through a bound grimoire and prepares spells from it.")
+
 /datum/class_catalog/proc/describe_job(datum/job/job, age)
 	var/list/assets = list()
 	var/list/groups = list()
@@ -138,7 +161,10 @@
 		codex_fact(groups, "Mind traits", trait, null, GLOB.roguetraits[trait], kind = "trait")
 	for(var/datum/language/lang as anything in job.languages)
 		codex_fact(groups, "Languages", initial(lang.name))
-	if(job.spell_points)
+	// A slot caster's old spell points buy nothing, so its casting is described instead.
+	if(job.is_slot_caster())
+		add_caster_facts(groups, job)
+	else if(job.spell_points)
 		codex_fact(groups, "Magic", "Spell points", "[job.spell_points]")
 	for(var/datum/action/cooldown/spell/spell as anything in job.spells)
 		add_spell_card(groups, assets, "Magic", spell)

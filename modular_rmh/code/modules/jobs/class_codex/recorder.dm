@@ -235,7 +235,7 @@
 	for(var/stat in changes)
 		note("stat", stat, "[changes[stat] > 0 ? "+" : ""][changes[stat]]")
 
-/mob/living/carbon/human/dummy/class_codex/add_spell(datum/action/cooldown/spell/spell_type, silent = TRUE, source, override = FALSE)
+/mob/living/carbon/human/dummy/class_codex/add_spell(datum/action/cooldown/spell/spell_type, silent = TRUE, source, override = FALSE, mastery_spell = FALSE)
 	if(!recording)
 		return ..()
 	note("spell", ispath(spell_type) ? spell_type : spell_type.type)

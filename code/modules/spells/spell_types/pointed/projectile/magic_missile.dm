@@ -92,7 +92,6 @@
 	nodamage = FALSE
 	speed = 1.5
 	range = 20
-	dodgeable = FALSE
 	guard_deflectable = FALSE
 	homing_turn_speed = 30
 

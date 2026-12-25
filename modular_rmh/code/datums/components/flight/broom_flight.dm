@@ -59,7 +59,7 @@
 	if(bond?.owner)
 		. += bond.owner == user ? span_notice("It answers to me.") : span_notice("It seems to listen for someone else.")
 	if(can_ride(user))
-		. += span_info("I can use it in hand to mount it, and again to land. Rest or a mana potion restores its power.")
+		. += span_info("I can use it in hand to mount it, and again to land. Rest or a Potion of Vitality restores its power.")
 		if(bond?.owner != user)
 			. += span_info("A right click in hand starts a short rite that binds it to me, so that it comes when I call.")
 	. += span_info("A lantern, bells, a feather, an amulet or a strip of cloth can be tied to it, and a right click with an empty hand unties them.")
@@ -100,7 +100,7 @@
 		return
 	recount_charge()
 	if(charge <= max_charge * 0.05)
-		to_chat(rider, span_warning("[src] barely stirs. It needs rest, or a mana potion."))
+		to_chat(rider, span_warning("[src] barely stirs. It needs rest, or a Potion of Vitality."))
 		return
 	if(!check_takeoff(rider))
 		return
