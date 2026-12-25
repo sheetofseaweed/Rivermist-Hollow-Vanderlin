@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/status/wheel
 	name = "Wheel of Fortune"
-	desc = "Roll the dice for something nice..."
+	desc = "Tymora spins the target's fate for 2 minutes: one attribute rises by 1 to 5 and another falls by 1 to 5, and one time in four fortune rises by 2 as well. While the wheel turns it cannot be spun again. Each slot level above the first adds half the time."
 	sound = 'sound/misc/letsgogambling.ogg'
 
 	spell_type = SPELL_MIRACLE
@@ -10,14 +10,19 @@
 	charge_required = FALSE
 	spell_cost = 35
 	cooldown_time = 2 MINUTES
+	attack_cooldown = 0
+
+	slot_level = 1
+	slot_only = TRUE
+	slot_label = "Wheel of Fortune"
 
 	status_effect = /datum/status_effect/wheel
 
-//Xylix Gambling
+//Tymora's gamble
 /datum/status_effect/wheel
 	id = "wheel"
 	status_type = STATUS_EFFECT_UNIQUE
-	duration = 2 MINUTES //keep same as spell charge cooldown
+	duration = 2 MINUTES
 	alert_type = /atom/movable/screen/alert/status_effect/buff/wheel
 
 /datum/status_effect/wheel/on_creation(mob/living/new_owner, duration_override, ...)
@@ -42,5 +47,5 @@
 
 /atom/movable/screen/alert/status_effect/buff/wheel
 	name = "The Wheel"
-	desc = "Tymora has spun your fate. You feel disorientated as if you had been rotated.\n"
+	desc = "Tymora has spun my fate. I feel dizzy, as if I had been turned about.\n"
 	icon_state = "acid"

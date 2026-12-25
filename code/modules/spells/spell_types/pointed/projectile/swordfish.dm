@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/projectile/swordfish
 	name = "Umberlee's Rage"
-	desc = "Throw a swordfish from Umberlee's domain."
+	desc = "Hurls a swordfish from Umberlee's domain up to 10 tiles. It stabs what it hits and may stay stuck there; the fish itself drops where it lands. Each slot level above the first adds a quarter more damage."
 	button_icon_state = "curse2"
 	sound = 'sound/magic/whiteflame.ogg'
 
@@ -14,6 +14,11 @@
 	charge_time = 2 SECONDS
 	cooldown_time = 15 SECONDS
 	spell_cost = 35
+	attack_cooldown = SPELL_ATTACK_COOLDOWN
+
+	slot_level = 1
+	slot_only = TRUE
+	slot_label = "Umberlee's Rage"
 
 	projectile_type = /obj/projectile/magic/swordfish
 

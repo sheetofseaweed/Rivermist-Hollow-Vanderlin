@@ -446,7 +446,7 @@
 
 /atom/movable/screen/alert/status_effect/buff/trollshape
 	name = "Troll Shape"
-	desc = span_nicegreen("I AM STRONG! DENDOR'S ENEMIES WILL DIE!")
+	desc = span_nicegreen("I AM STRONG! MY ENEMIES WILL DIE!")
 	icon_state = "trollshape"
 /datum/status_effect/buff/trollshape/on_apply()
 	. = ..()
@@ -463,11 +463,14 @@
 		var/mob/living/carbon/human/C = owner
 		C.emote("pain", forced = TRUE)
 		playsound(C, 'sound/gore/flesh_eat_03.ogg', 100, TRUE)
-		to_chat(C, span_warning("Dendor's transformation fades, flesh shrinking back. My body aches..."))
+		to_chat(C, span_warning("The transformation fades, flesh shrinking back. My body aches..."))
 		C.adjustBruteLoss(10, damage_type = BCLASS_BLUNT)
 		C.apply_status_effect(/datum/status_effect/debuff/barbfalter)
 		C.resize = (1/1.2)
 		C.update_transform()
+		// A deleting body takes no new elements.
+		if(QDELING(C))
+			return
 		C.RemoveElement(/datum/element/footstep, FOOTSTEP_MOB_HEAVY, 1, -2)
 		C.AddElement(/datum/element/footstep, C.footstep_type, 1, -6)
 
@@ -479,7 +482,7 @@
 	duration = -1
 
 /atom/movable/screen/alert/status_effect/buff/barbrage/briarrage
-	name = "Dendor's frenzy"
+	name = "Silvanus's frenzy"
 	desc = span_nicegreen("EMBRACE WILDERNESS")
 	icon_state = "bestialsense"
 
@@ -613,8 +616,11 @@
 	var/healing_on_tick = 1
 	var/outline_colour = "#c42424"
 
-/datum/status_effect/buff/matthioshealing/on_creation(mob/living/new_owner, new_healing_on_tick)
-	healing_on_tick = new_healing_on_tick
+// apply_status_effect passes the duration override second, so the healing comes third.
+/datum/status_effect/buff/matthioshealing/on_creation(mob/living/new_owner, duration_override, new_healing_on_tick)
+	// A bare apply keeps the type's own healing.
+	if(!isnull(new_healing_on_tick))
+		healing_on_tick = new_healing_on_tick
 	return ..()
 
 /datum/status_effect/buff/matthioshealing/on_apply()
@@ -675,7 +681,7 @@
 
 /atom/movable/screen/alert/status_effect/buff/churnernegative
 	name = "Magick Distorted"
-	desc = "That infernal contraption is sapping my very arcyne essence!"
+	desc = "That infernal contraption is sapping my very arcane essence!"
 	icon_state = "buff"
 
 
@@ -688,14 +694,14 @@
 /datum/status_effect/buff/churnernegative/on_apply()
 	. = ..()
 	ADD_TRAIT(owner, TRAIT_ANTIMAGIC, TRAIT_STATUS_EFFECT(id))
-	to_chat(owner, span_warning("I feel as if my connection to the Arcyne disappears entirely. The air feels still..."))
-	owner.visible_message("[owner]'s arcyne aura seems to fade.")
+	to_chat(owner, span_warning("I feel as if my connection to the Arcane disappears entirely. The air feels still..."))
+	owner.visible_message("[owner]'s arcane aura seems to fade.")
 
 /datum/status_effect/buff/churnernegative/on_remove()
 	. = ..()
 	REMOVE_TRAIT(owner, TRAIT_ANTIMAGIC, TRAIT_STATUS_EFFECT(id))
-	to_chat(owner, span_warning("I feel my connection to the arcyne surround me once more."))
-	owner.visible_message("[owner]'s arcyne aura seems to return once more.")
+	to_chat(owner, span_warning("I feel my connection to the arcane surround me once more."))
+	owner.visible_message("[owner]'s arcane aura seems to return once more.")
 
 /datum/status_effect/buff/lux_drank/baothavitae
 	tick_interval = STATUS_EFFECT_NO_TICK

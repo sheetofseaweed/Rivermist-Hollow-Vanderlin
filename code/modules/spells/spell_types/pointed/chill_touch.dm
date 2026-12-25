@@ -1,15 +1,11 @@
 // TODO make this a projectile jesus
 /datum/action/cooldown/spell/chill_touch
 	name = "Chill Touch"
-	desc = "A skeletal hand grips your target, the targeted zone changes the effect."
+	desc = "A skeletal hand grips your target, the targeted zone changes the effect. I can keep only one hand at a time; a new one ends the last."
 	sound = 'sound/magic/whiteflame.ogg'
 	self_cast_possible = FALSE
 
 	point_cost = 2
-	attunements = list(
-		/datum/attunement/ice = 0.3,
-		/datum/attunement/death = 0.2,
-	)
 
 	invocation = "Death grip you!"
 	invocation_type = INVOCATION_SHOUT
@@ -18,7 +14,18 @@
 	charge_drain = 0
 	charge_slowdown = 0.3
 	cooldown_time = 60 SECONDS
-	spell_cost = 50
+	attack_cooldown = 20 SECONDS
+	spell_cost = SPELL_CANTRIP_COST
+
+	slot_level = 0
+	required_form = FORM_ICE
+
+	/// The hand this caster has out now.
+	var/datum/weakref/hand_ref
+
+/datum/action/cooldown/spell/chill_touch/Destroy()
+	hand_ref = null
+	return ..()
 
 /datum/action/cooldown/spell/chill_touch/is_hostile_to(atom/cast_on)
 	return TRUE
@@ -34,7 +41,11 @@
 	var/obj/item/bodypart/bodypart = cast_on.get_bodypart(owner.zone_selected)
 	if(!bodypart)
 		return
+	var/obj/item/chilltouch/last_hand = hand_ref?.resolve()
+	if(!QDELETED(last_hand))
+		qdel(last_hand)
 	var/obj/item/chilltouch/hand = new(get_turf(cast_on))
+	hand_ref = WEAKREF(hand)
 	hand.attach_target(cast_on, bodypart)
 	cast_on.visible_message(
 		span_warning("A skeletal hand grips [cast_on]'s [bodypart]!"),

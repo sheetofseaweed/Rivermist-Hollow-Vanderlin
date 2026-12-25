@@ -74,18 +74,53 @@
 	owner.cure_blind(id)
 	owner.cut_overlay(mob_overlay)
 
-/datum/action/cooldown/spell/cone/staggered/eldritch_blast
+/datum/action/cooldown/spell/projectile/eldritch_blast
 	name = "Eldritch Blast"
-	desc = "A plume of crackling energy streaks toward a target, causing moderate damage."
+	desc = "Loose a crackling bolt of otherworldly force that strikes the first creature in its path. It costs no spell slot and can be cast again as soon as the next one is charged."
 	button_icon_state = "eldritch_blast"
 	sound = 'sound/magic/whiteflame.ogg'
 
+	cast_range = 12
 	point_cost = 1
-	attunements = list(
-		/datum/attunement/dark = 0.3,
-	)
 
 	invocation = "Eldritch blast!"
+	invocation_type = INVOCATION_SHOUT
+
+	charge_time = 1 SECONDS
+	charge_drain = 1
+	charge_slowdown = 0.7
+	cooldown_time = 6 SECONDS
+	attack_cooldown = 0
+	spell_cost = SPELL_CANTRIP_COST
+	spell_flags = SPELL_RITUOS
+	projectile_type = /obj/projectile/magic/energy/rogue3/eldritch
+
+	slot_level = 0
+	required_form = FORM_DEATH
+	required_technique = TECHNIQUE_DESTRUCTION
+
+/datum/action/cooldown/spell/projectile/eldritch_blast/get_examine_effects()
+	return list("<b>DAMAGE:</b> [round(initial(projectile_type.damage) * get_cantrip_multiplier(), 0.1)] brute")
+
+/datum/action/cooldown/spell/projectile/eldritch_blast/ready_projectile(obj/projectile/to_fire, atom/target, mob/user, iteration)
+	. = ..()
+	to_fire.damage *= get_cantrip_multiplier()
+
+/obj/projectile/magic/energy/rogue3/eldritch
+	name = "eldritch blast"
+	color = "#7ec850"
+	damage = 12
+	armor_penetration = 0
+
+/datum/action/cooldown/spell/cone/staggered/entropic_plume
+	name = "Entropic Plume"
+	desc = "A plume of unravelling energy rolls out in a cone. Everyone inside is poisoned and briefly blinded, and rolls intelligence: on a failure they attack whoever is near for 5 seconds. Each slot level above the first strengthens the poison by a quarter."
+	button_icon_state = "wither"
+	sound = 'sound/magic/whiteflame.ogg'
+
+	point_cost = 1
+
+	invocation = "Come undone before the dark between stars!"
 	invocation_type = INVOCATION_SHOUT
 
 	cone_levels = 5
@@ -95,27 +130,42 @@
 	charge_drain = 1
 	charge_slowdown = 0.7
 	cooldown_time = 30 SECONDS
-	spell_cost = 25
+	spell_cost = SPELL_CANTRIP_COST
 	spell_flags = SPELL_RITUOS
 
-/datum/action/cooldown/spell/cone/staggered/eldritch_blast/get_examine_effects()
+	slot_level = 1
+	slot_only = TRUE
+	slot_label = "Entropic Plume"
+	required_form = FORM_DEATH
+	required_technique = TECHNIQUE_DESTRUCTION
+
+	/// Rank and slot level of the last cast, captured then because the layers land after it; mindless casters keep 1.
+	var/dose_multiplier = 1
+
+/datum/action/cooldown/spell/cone/staggered/entropic_plume/get_examine_effects()
 	. = ..()
 	. += "<b>DAMAGE:</b> eldritch poison over time (toxin, burn, suffocation), stronger up close"
 	. += "<b>BLIND:</b> 1 to [cone_levels] seconds, longer at the far end"
-	var/datum/status_effect/amok/amok_type = /datum/status_effect/amok
-	. += "<b>AMOK:</b> [DisplayTimeText(initial(amok_type.duration))] of attacking whoever is near"
+	. += "<b>AMOK:</b> [DisplayTimeText(SPELL_CONTROL_CAP)] of attacking whoever is near, on a failed intelligence roll"
 
-/datum/action/cooldown/spell/cone/staggered/eldritch_blast/cast(atom/cast_on)
+/datum/action/cooldown/spell/cone/staggered/entropic_plume/cast(atom/cast_on)
+	dose_multiplier = uses_spell_slots() ? get_rank_multiplier() * get_upcast_multiplier() : 1
 	. = ..()
 	new /obj/effect/temp_visual/dir_setting/entropic(get_step(cast_on, cast_on.dir), cast_on.dir)
 
 
-/datum/action/cooldown/spell/cone/staggered/eldritch_blast/do_mob_cone_effect(mob/living/victim, atom/caster, level)
+/datum/action/cooldown/spell/cone/staggered/entropic_plume/do_mob_cone_effect(mob/living/victim, atom/caster, level)
 	if(victim.can_block_magic(antimagic_flags) || victim == caster)
 		return
-	victim.apply_status_effect(/datum/status_effect/amok)
+	// A passed intelligence roll keeps the mind clear; the blindness lands either way.
+	if(!target_resists(victim, STAT_INTELLIGENCE, DICE_CONTEXT_MENTAL))
+		victim.apply_status_effect(/datum/status_effect/amok, SPELL_CONTROL_CAP)
 	victim.apply_status_effect(/datum/status_effect/cloudstruck, level * 1 SECONDS)
-	victim.reagents?.add_reagent(/datum/reagent/eldritch, max(1, 6 - level))
+	victim.reagents?.add_reagent(/datum/reagent/eldritch, get_essence_dose(level))
+
+/// Essence per cone layer, scaled by the strength of the cast that made the plume.
+/datum/action/cooldown/spell/cone/staggered/entropic_plume/proc/get_essence_dose(level)
+	return max(1, 6 - level) * dose_multiplier
 
 
 /obj/effect/temp_visual/dir_setting/entropic

@@ -35,8 +35,8 @@
 	)
 
 /datum/attribute/skill/magic/arcane
-	name = "Arcyne Magic"
-	desc = "Represents your character's ability to perform arcyne magic. The higher your skill in Arcyne Magic, the more powerful your arcyne magic will be and you'll have access to more spells."
+	name = "Arcane Magic"
+	desc = "Represents your character's ability to perform arcane magic. The higher your skill in Arcane Magic, the more powerful your arcane magic will be and you'll have access to more spells."
 	governing_attribute = STAT_INTELLIGENCE
 	default_attributes = list(
 		STAT_INTELLIGENCE = -8,
@@ -46,6 +46,9 @@
 	)
 
 /datum/attribute/skill/magic/arcane/on_level_change(mob/owner, new_level, old_level)
+	// Slot casters grow through the slot ladder, not the old tree.
+	if(owner?.mind?.is_slot_caster())
+		return
 	var/old_tier = floor(old_level / 10)
 	var/new_tier = floor(new_level / 10)
 	if(new_tier > old_tier)

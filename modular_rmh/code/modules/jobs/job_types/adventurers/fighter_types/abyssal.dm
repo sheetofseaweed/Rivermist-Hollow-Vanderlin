@@ -13,7 +13,7 @@
 
 /datum/job/advclass/combat/adventurer_fighter/abyssal
 	title = "Abyssal Guard"
-	tutorial = "Amphibious warriors from the depths, the Abyss Guard is a legion of triton mercenaries forged in the seas, the males are trained in the arcyne whilst the females take the vanguard with their imposing physique."
+	tutorial = "Amphibious warriors from the depths, the Abyss Guard is a legion of triton mercenaries forged in the seas, the males are trained in the arcane whilst the females take the vanguard with their imposing physique."
 
 	allowed_races = list(SPEC_ID_TRITON)
 	outfit = /datum/outfit/adventurer_fighter/abyssal
@@ -21,6 +21,7 @@
 	give_bank_account = TRUE
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_fighter/abyssal
+	class_level = 3
 
 	traits = list(
 		TRAIT_MEDIUMARMOR
@@ -43,7 +44,7 @@
 		spawned.adjust_stat_modifier(STATMOD_JOB, STATKEY_PER, 2)
 		spawned.adjust_stat_modifier(STATMOD_JOB, STATKEY_INT, -1)
 	if(spawned.gender == MALE)
-		// Male: arcyne trident wielder
+		// Male: arcane trident wielder
 		spawned.add_spell(/datum/action/cooldown/spell/undirected/conjure_item/summon_trident)
 		spawned.add_spell(/datum/action/cooldown/spell/pressure)
 		spawned.mana_pool?.set_intrinsic_recharge(MANA_ALL_LEYLINES)

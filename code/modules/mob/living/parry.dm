@@ -75,6 +75,8 @@
 
 	if(body_position == LYING_DOWN)
 		parry_modifier -= 2
+	parry_modifier += get_enmity_penalty(user)
+	parry_modifier += get_divine_defense_modifier()
 
 	var/attacker_opposition = floor(attacker_skill / 4)
 

@@ -14,7 +14,7 @@
 	if(confirm != CHOICE_CONFIRM)
 		return
 
-	owner.say("NECRA, I AM READY!", forced = "necra_ritual")
+	owner.say("JERGAL, I AM READY!", forced = "necra_ritual")
 
 	owner.visible_message(
 		span_warning("[owner] begins chanting Jergal's last rites!"), \
@@ -28,7 +28,7 @@
 	if(QDELETED(src) || QDELETED(owner))
 		return
 
-	owner.say("NECRA, EMBRACE ME!", forced = "necra_ritual")
+	owner.say("JERGAL, EMBRACE ME!", forced = "necra_ritual")
 	playsound(owner, 'sound/magic/churn.ogg', 80)
 	ADD_TRAIT(owner, TRAIT_NECRA_CURSE, "necra_ritual")
 	ADD_TRAIT(owner, TRAIT_BURIED_COIN_GIVEN, "necra_ritual")

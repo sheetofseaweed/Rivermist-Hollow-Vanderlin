@@ -55,6 +55,7 @@
 	)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_paladin/oathbreaker
+	class_level = 6
 
 
 	traits = list(
@@ -70,14 +71,15 @@
 
 	spells = list(
 		/datum/action/cooldown/spell/undirected/touch/orison,
+		/datum/action/cooldown/spell/spare_the_dying,
+		/datum/action/cooldown/spell/toll_the_dead,
 		/datum/action/cooldown/spell/status/guidance,
 		/datum/action/cooldown/spell/essence/purify_water/class_granted,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/sacred_flame/oathbreaker,
 		/datum/action/cooldown/spell/conjure/raise_lesser_undead/necromancer,
 		/datum/action/cooldown/spell/gravemark,
-		/datum/action/cooldown/spell/control_undead,
-
+		/datum/action/cooldown/spell/aoe/hellfire_burst,
 	)
 
 /datum/job/advclass/combat/adventurer_paladin/oathbreaker/after_spawn(mob/living/carbon/human/spawned, client/player_client)
@@ -138,7 +140,12 @@
 	name = "Hellfire"
 	desc = "Burn the target with infernal flames."
 	cooldown_time = EVIL_COLDOWN
+	// Hellfire always kindles, so it has no minor form.
+	minor_cost = 0
+	minor_at_will = FALSE
 	button_icon_state = "hellfire"
+	// Only an evil god or a broken oath gives this.
+	learnable = FALSE
 
 	spell_type = SPELL_MIRACLE
 	antimagic_flags = MAGIC_RESISTANCE_UNHOLY

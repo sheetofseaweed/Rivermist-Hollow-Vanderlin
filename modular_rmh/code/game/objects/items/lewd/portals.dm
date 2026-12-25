@@ -1116,7 +1116,7 @@
 /**
  * CRAFT AND SUPPLY
 */
-// Both halves are arcyne work; the pair links by touching the light to the smallclothes.
+// Both halves are arcane work; the pair links by touching the light to the smallclothes.
 /datum/repeatable_crafting_recipe/arcyne/portal_light
 	name = "portal light"
 	reagent_requirements = list()

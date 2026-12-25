@@ -56,7 +56,7 @@
 			if(!performer.get_active_held_item())
 				return "I need something to treasure in my active hand."
 		if("fsalute")
-			if(!performer.patron || istype(performer.patron, /datum/patron/godless) || HAS_TRAIT(performer, TRAIT_ATHEISM_CURSE))
+			if(!performer.patron || istype(performer.patron, /datum/patron/faerun/godless) || HAS_TRAIT(performer, TRAIT_ATHEISM_CURSE))
 				return "I have no patron to salute."
 
 /datum/emote/living/social/can_run_emote(mob/user, status_check = TRUE, intentional = FALSE)

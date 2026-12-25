@@ -10,14 +10,23 @@
 
 	spell_type = SPELL_MIRACLE
 	antimagic_flags = MAGIC_RESISTANCE_HOLY
-	associated_skill = /datum/skill/magic/holy
+	associated_skill = /datum/attribute/skill/magic/holy
 
 	invocation = "By divine will, evil and good shall not touch me!"
 	invocation_type = INVOCATION_SHOUT
 
 	charge_required = FALSE
 	cooldown_time = 5 MINUTES
+	attack_cooldown = 0
 	spell_cost = 30
+
+	required_form = FORM_HOLY
+	required_technique = TECHNIQUE_ALTERATION
+	slot_level = 1
+	slot_only = TRUE
+
+	/// How long the ward holds.
+	var/ward_duration = 5 MINUTES
 
 /datum/action/cooldown/spell/undirected/protection_evil_good/can_cast_spell(feedback)
 	. = ..()
@@ -27,7 +36,11 @@
 
 /datum/action/cooldown/spell/undirected/protection_evil_good/cast(mob/living/cast_on)
 	. = ..()
-	cast_on.apply_status_effect(/datum/status_effect/buff/protection_evil_good)
+	// A slot renews a ward that still holds; any other cast leaves it to run out.
+	if(uses_spell_slots())
+		cast_on.apply_lasting_effect(/datum/status_effect/buff/protection_evil_good, ward_duration)
+	else
+		cast_on.apply_status_effect(/datum/status_effect/buff/protection_evil_good, ward_duration)
 
 // Status effect
 /datum/status_effect/buff/protection_evil_good
@@ -47,7 +60,7 @@
 
 /datum/status_effect/buff/protection_evil_good/on_apply()
 	. = ..()
-	is_inhumen = istype(owner.patron, /datum/patron/inhumen) || istype(owner.patron, /datum/patron/faerun/evil_gods)
+	is_inhumen = istype(owner.patron, /datum/patron/faerun/evil_gods)
 	ADD_TRAIT(owner, TRAIT_PROTECTION_EVIL_GOOD, TRAIT_STATUS_EFFECT(id))
 	ADD_TRAIT(owner, TRAIT_FEARLESS, TRAIT_STATUS_EFFECT(id))
 	owner.add_overlay(ward_overlay)

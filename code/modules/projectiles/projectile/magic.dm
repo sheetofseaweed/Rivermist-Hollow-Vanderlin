@@ -10,6 +10,8 @@
 	chest_bias = 60
 	/// determines what type of antimagic can block the spell projectile
 	var/antimagic_flags = MAGIC_RESISTANCE
+	/// Points off a victim's roll against this bolt's effect; the spell that fires it sets this.
+	var/save_penalty = 0
 	/// determines the drain cost on the antimagic item
 	var/antimagic_charge_cost = 1
 	guard_deflectable = TRUE

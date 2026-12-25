@@ -7,7 +7,7 @@
  */
 
 /obj/item/restraints/arcyne
-	name = "arcyne shackles"
+	name = "arcane shackles"
 	desc = "Bands of hard blue light, shut fast around flesh. They do not seem to be attached to anything."
 	gender = PLURAL
 	icon = MAGE_HAND_OVERLAY_ICON
@@ -55,7 +55,7 @@
 		wearer.remove_movespeed_modifier(MOVESPEED_ID_LEGCUFF_SLOWDOWN, TRUE)
 
 /obj/item/arcyne_binders
-	name = "arcyne binders"
+	name = "arcane binders"
 	desc = "The near end of a conjured binding, humming cold against the palm. Let go and it unravels."
 	gender = PLURAL
 	icon = MAGE_HAND_OVERLAY_ICON

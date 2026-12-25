@@ -23,6 +23,7 @@
 	give_bank_account = TRUE
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_paladin/immortal
+	class_level = 2
 
 
 	traits = list(
@@ -34,12 +35,14 @@
 
 	spells = list(
 		/datum/action/cooldown/spell/undirected/touch/orison,
+		/datum/action/cooldown/spell/spare_the_dying,
 		/datum/action/cooldown/spell/status/guidance,
 		/datum/action/cooldown/spell/pointed/silence,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/diagnose/holy,
 		/datum/action/cooldown/spell/essence/neutralize/class_granted,
 		/datum/action/cooldown/spell/sacred_flame,
+		/datum/action/cooldown/spell/undirected/undying_sentinel,
 	)
 
 /datum/job/advclass/combat/adventurer_paladin/immortal/after_spawn(mob/living/carbon/human/spawned, client/player_client)
@@ -48,6 +51,12 @@
 		spawned.adjust_skillrank(/datum/skill/combat/polearms, 4, TRUE)
 	else
 		spawned.adjust_skillrank(/datum/skill/combat/swords, 4, TRUE)
+
+	var/holder = spawned.patron?.devotion_holder
+	if(holder)
+		var/datum/devotion/devotion = new holder()
+		devotion.make_templar()
+		devotion.grant_to(spawned)
 
 /datum/outfit/adventurer_paladin/immortal
 	name = "Immortal"

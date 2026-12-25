@@ -1091,7 +1091,7 @@
 	priest_job?.assign_honorary_titles(M)
 	M.mind.set_assigned_role(/datum/job/moon_priest)
 	M.job = "Priest"
-	M.set_patron(/datum/patron/divine/astrata)
+	M.set_patron(/datum/patron/faerun/good_gods/Selune)
 	var/holder = M.patron?.devotion_holder
 	if(holder)
 		var/datum/devotion/devotion = new holder()
@@ -1103,6 +1103,110 @@
 	add_verb(M, /mob/living/carbon/human/proc/churchannouncement)
 	removeomen(OMEN_NOPRIEST)
 	priority_announce("[M.real_name] has beed assigned as the new head of the Temple!", title = "Gods be praised!", sound = 'sound/misc/bell.ogg')
+
+#define DEVOTION_GRANT_REMOVE "Remove devotion"
+#define DEVOTION_GRANT_KEEP_SLOTS "Keep current slots"
+#define DEVOTION_GRANT_CLERIC_SLOTS "Cleric slots"
+#define DEVOTION_GRANT_DEFAULT_LEVEL 7
+
+/// Makes a character a cleric-style caster: full caster slots on holy magic and Wisdom, plus the patron's devotion.
+/datum/admins/proc/grant_devotion(mob/living/carbon/human/target in GLOB.human_list)
+	set category = "GameMaster.Interactions"
+	set name = "Grant Devotion"
+	set popup_menu = FALSE // reached through the GM... right-click entry and View Variables
+	set desc = "Give a character a cleric's devotion and spell slots, or take their devotion away."
+
+	if(!check_rights(R_ADMIN))
+		return
+	if(!istype(target) || QDELETED(target))
+		return
+
+	var/datum/devotion/current = target.cleric
+	var/list/tier_choices = list("Acolyte", "Cleric", "Templar", "Priest")
+	if(current)
+		tier_choices += DEVOTION_GRANT_REMOVE
+	var/state_text = current ? "Devotion now: [current.devotion]/[current.max_devotion][current.forsaken ? ", forsaken" : ""]." : "No devotion now."
+	var/tier = browser_input_list(usr, "Devotion tier for [target.real_name]. [state_text] Caps: Acolyte [DEVOTION_CAP_ACOLYTE], Templar [DEVOTION_CAP_PALADIN] with the miracles of the first three tiers only, Cleric [DEVOTION_CAP_CLERIC], Priest [DEVOTION_CAP_PRIEST] with the priest's extra miracles. A new grant replaces the old one.", "Grant Devotion", tier_choices)
+	if(!tier || QDELETED(target))
+		return
+
+	if(tier == DEVOTION_GRANT_REMOVE)
+		if(target.cleric != current)
+			return
+		target.clear_devotion_bar()
+		current.remove()
+		qdel(current)
+		target.update_spell_slot_hud()
+		message_admins("[key_name_admin(usr)] removed [key_name_admin(target)]'s devotion.")
+		log_admin("[key_name(usr)] removed [key_name(target)]'s devotion.")
+		return
+
+	// The patron decides the devotion type and its miracles.
+	var/datum/patron/patron = target.patron
+	if(!patron?.devotion_holder)
+		var/list/patron_choices = list()
+		for(var/patron_type in GLOB.patron_list)
+			var/datum/patron/option = GLOB.patron_list[patron_type]
+			if(option.devotion_holder)
+				patron_choices[option.name] = patron_type
+		var/patron_name = browser_input_list(usr, "[target.real_name]'s patron ([patron ? patron.name : "none"]) grants no devotion. Choose a new patron.", "Grant Devotion", sortList(patron_choices))
+		if(!patron_name || QDELETED(target))
+			return
+		target.set_patron(patron_choices[patron_name])
+		patron = target.patron
+
+	// Slots before devotion, so miracles land on a body whose slots are already set up.
+	var/slot_text = "slots unchanged"
+	if(target.mind)
+		var/datum/spell_slots/slots = target.mind.spell_slots
+		var/now_text = target.mind.is_slot_caster() ? "[slots.archetype] caster at level [slots.get_class_level()]" : "no spell slots"
+		var/slot_choice = browser_input_list(usr, "[target.real_name] has [now_text]. Cleric slots are full caster slots on holy magic and Wisdom.", "Grant Devotion", list(DEVOTION_GRANT_CLERIC_SLOTS, DEVOTION_GRANT_KEEP_SLOTS), DEVOTION_GRANT_CLERIC_SLOTS)
+		if(!slot_choice || QDELETED(target))
+			return
+		if(slot_choice == DEVOTION_GRANT_CLERIC_SLOTS)
+			var/default_level = target.mind.is_slot_caster() ? slots.get_class_level() : DEVOTION_GRANT_DEFAULT_LEVEL
+			var/level = tgui_input_number(usr, "Class level, 0 to [CLASS_LEVEL_MAX]", "Grant Devotion", default_level, CLASS_LEVEL_MAX, 0)
+			if(isnull(level) || QDELETED(target) || !target.mind)
+				return
+			var/was_caster = target.mind.is_slot_caster()
+			slots = target.mind.setup_spell_slots(CASTER_FULL, /datum/attribute/skill/magic/holy, STAT_WISDOM, level)
+			// A fresh caster starts rested; a re-archetyped one keeps what it has spent.
+			if(!was_caster)
+				slots.restore_all_slots()
+			target.grant_spell_slot_hud()
+			slot_text = "full caster slots at level [slots.get_class_level()]"
+
+	var/devotion_type = patron.devotion_holder
+	var/datum/devotion/devotion = new devotion_type()
+	switch(tier)
+		if("Acolyte")
+			devotion.make_acolyte()
+		if("Cleric")
+			devotion.make_cleric()
+		if("Templar")
+			devotion.make_templar()
+		if("Priest")
+			devotion.make_priest()
+	// grant_to() builds a new devotion bar; the old datum's bar goes first so the screen keeps one.
+	if(target.cleric)
+		target.clear_devotion_bar()
+	devotion.grant_to(target)
+	target.update_spell_slot_hud()
+
+	to_chat(target, span_notice("I feel [patron.name]'s favour settle upon me."))
+	message_admins("[key_name_admin(usr)] granted [key_name_admin(target)] [tier] devotion of [patron.name], [slot_text].")
+	log_admin("[key_name(usr)] granted [key_name(target)] [tier] devotion of [patron.name], [slot_text].")
+
+#undef DEVOTION_GRANT_REMOVE
+#undef DEVOTION_GRANT_KEEP_SLOTS
+#undef DEVOTION_GRANT_CLERIC_SLOTS
+#undef DEVOTION_GRANT_DEFAULT_LEVEL
+
+/// Drops the HUD bar while it shows devotion. Vampire, rage and steam bars share the slot and are left alone.
+/mob/living/carbon/human/proc/clear_devotion_bar()
+	var/atom/movable/screen/bloodpool/bar = hud_used?.bloodpool
+	if(bar && findtext(bar.name, "Devotion") == 1)
+		hud_used.shutdown_bloodpool()
 
 /datum/admins/proc/fix_death_area()
 	set category = "GameMaster"

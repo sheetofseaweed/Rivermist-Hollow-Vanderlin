@@ -2,7 +2,7 @@
 
 /datum/action/cooldown/spell/beam/equalize
 	name = "Equalize"
-	desc = "Weaken someone to the difference between me and them."
+	desc = "Draws strength out of a person whose attributes outweigh yours. The wider the gap, the more moves, up to 2 points from every attribute, theirs to you, for 1 minute. Against an equal or a weaker body it does nothing. Each slot level above the second adds half the time."
 	button_icon_state = "equalize"
 
 	spell_type = SPELL_MIRACLE
@@ -15,6 +15,11 @@
 	charge_slowdown = 1.3
 	cooldown_time = 2 MINUTES
 	spell_cost = 20
+	attack_cooldown = 20 SECONDS
+
+	slot_level = 2
+	slot_only = TRUE
+	slot_label = "Equalize"
 
 	beam_icon_state = "nzcrentrs_power"
 	beam_type = /obj/effect/ebeam
@@ -32,7 +37,7 @@
 
 /datum/action/cooldown/spell/beam/equalize/get_examine_effects()
 	. = ..()
-	. += "<b>EFFECT:</b> takes up to [max_stat_shift] points from each stat of a stronger target and gives them to you for [DisplayTimeText(link_duration)]"
+	. += "<b>EFFECT:</b> takes up to [max_stat_shift] points from each stat of a stronger target and gives them to you for [DisplayTimeText(link_duration)] from a slot of its own level"
 
 /datum/action/cooldown/spell/beam/equalize/is_valid_target(atom/cast_on)
 	. = ..()
@@ -84,8 +89,10 @@
 		for(var/stat_key in statsmod)
 			victim.set_stat_modifier(STATMOD_EQUALIZE, stat_key, -totalstatshift)
 			C.set_stat_modifier(STATMOD_EQUALIZE, stat_key, totalstatshift)
-		addtimer(CALLBACK(src, PROC_REF(returnstatstarget), victim), link_duration) // 2 timers incase only one guy gets deleted or smthing
-		addtimer(CALLBACK(src, PROC_REF(returnstatsuser), C), link_duration)
+		// A new link may start before the old one ends; each body's timer restarts with it.
+		var/length = link_duration * get_upcast_duration_multiplier()
+		addtimer(CALLBACK(src, PROC_REF(returnstatstarget), victim), length, TIMER_UNIQUE|TIMER_OVERRIDE)
+		addtimer(CALLBACK(src, PROC_REF(returnstatsuser), C), length, TIMER_UNIQUE|TIMER_OVERRIDE)
 
 
 /datum/action/cooldown/spell/beam/equalize/proc/returnstatstarget(mob/living/target)

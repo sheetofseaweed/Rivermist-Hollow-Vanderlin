@@ -5,8 +5,9 @@
 	button_icon = 'icons/effects/effects.dmi'
 	cast_range = 2
 	point_cost = 8
-	attunements = list(/datum/attunement/life, /datum/attunement/blood)
 	essences = list(/datum/thaumaturgical_essence/life, /datum/thaumaturgical_essence/water)
+	/// How long a spring flows before it dries up.
+	var/spring_lifetime = 600 SECONDS
 
 /datum/action/cooldown/spell/essence/healing_spring/cast(atom/cast_on)
 	. = ..()
@@ -14,9 +15,13 @@
 	if(!target_turf)
 		return FALSE
 	owner.visible_message(span_notice("[owner] causes a healing spring to bubble forth from the ground."))
+	make_spring(target_turf)
 
+/// Raises the spring on a turf and sets it to dry up.
+/datum/action/cooldown/spell/essence/healing_spring/proc/make_spring(turf/target_turf)
 	var/obj/structure/healing_spring/spring = new(target_turf)
-	QDEL_IN(spring, 600 SECONDS)
+	QDEL_IN(spring, spring_lifetime)
+	return spring
 
 /obj/structure/healing_spring
 	name = "healing spring"

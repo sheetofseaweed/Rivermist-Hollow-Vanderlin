@@ -27,6 +27,7 @@
 	give_bank_account = TRUE
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_cleric/light_domain
+	class_level = 5
 
 
 	traits = list(
@@ -39,6 +40,7 @@
 
 	spells = list(
 		/datum/action/cooldown/spell/undirected/touch/orison,
+		/datum/action/cooldown/spell/spare_the_dying,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/status/guidance,
 		/datum/action/cooldown/spell/sacred_flame,
@@ -46,6 +48,7 @@
 		/datum/action/cooldown/spell/essence/purify_water/class_granted,
 		/datum/action/cooldown/spell/essence/neutralize/class_granted,
 		/datum/action/cooldown/spell/undirected/conjure_item/light,
+		/datum/action/cooldown/spell/aoe/preserve_life,
 	)
 
 /datum/job/advclass/combat/adventurer_cleric/light_domain/after_spawn(mob/living/carbon/human/spawned, client/player_client)

@@ -36,6 +36,7 @@
 			list("Bless", /datum/admins/proc/admin_bless, /mob/living/carbon/human),
 			list("Curse", /datum/admins/proc/admin_curse, /mob/living/carbon/human),
 			list("Anoint New Priest", /datum/admins/proc/anoint_priest, /mob/living/carbon/human),
+			list("Grant Devotion", /datum/admins/proc/grant_devotion, /mob/living/carbon/human),
 			list("Trigger Subclass Menu", /datum/admins/proc/prompt_subclass, /mob/living),
 			list("Select Equipment", /client/proc/cmd_admin_dress, /mob),
 			list("Make Simple Animal", /client/proc/cmd_admin_animalize, /mob),
@@ -120,6 +121,7 @@ CLASSIC_ADMIN_CONTEXT_VERB(status_effect_panel, "Status Effects", mob/living/tar
 CLASSIC_ADMIN_CONTEXT_VERB(admin_bless, "Bless", mob/living/carbon/human/target in view(), /datum/admins/proc/admin_bless)
 CLASSIC_ADMIN_CONTEXT_VERB(admin_curse, "Curse", mob/living/carbon/human/target in view(), /datum/admins/proc/admin_curse)
 CLASSIC_ADMIN_CONTEXT_VERB(anoint_priest, "Anoint New Priest", mob/living/carbon/human/target in view(), /datum/admins/proc/anoint_priest)
+CLASSIC_ADMIN_CONTEXT_VERB(grant_devotion, "Grant Devotion", mob/living/carbon/human/target in view(), /datum/admins/proc/grant_devotion)
 CLASSIC_ADMIN_CONTEXT_VERB(prompt_subclass, "Trigger Subclass Menu", mob/living/target in view(), /datum/admins/proc/prompt_subclass)
 CLASSIC_ADMIN_CONTEXT_VERB(cmd_admin_dress, "Select Equipment", mob/target in view(), /client/proc/cmd_admin_dress)
 CLASSIC_ADMIN_CONTEXT_VERB(cmd_admin_animalize, "Make Simple Animal", mob/target in view(), /client/proc/cmd_admin_animalize)

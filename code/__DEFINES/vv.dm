@@ -127,6 +127,8 @@
 #define VV_HK_SET_SPECIES "setspecies"
 #define VV_HK_CORONATE "coronate"
 #define VV_HK_CHANGE_TITLE "change_title"
+#define VV_HK_GRANT_DEVOTION "grant_devotion"
+#define VV_HK_GRANT_SPELL_SLOTS "grant_spell_slots"
 #define VV_HK_BREAST_TEST_PANEL "breast_test_panel"
 
 // misc

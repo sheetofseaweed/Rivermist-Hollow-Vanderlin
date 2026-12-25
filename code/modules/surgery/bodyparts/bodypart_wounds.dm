@@ -102,6 +102,9 @@
 		COOLDOWN_START(owner, adrenaline_burst, 45 SECONDS)
 		owner.reagents?.add_reagent(/datum/reagent/adrenaline, 12)
 	consider_processing()
+	// Applying the wound can kill or dismember, leaving the limb without an owner.
+	if(owner)
+		SEND_SIGNAL(owner, COMSIG_LIVING_WOUND_GAINED, wound)
 	return wound
 
 /// Removes a wound from this bodypart, removing any associated effects

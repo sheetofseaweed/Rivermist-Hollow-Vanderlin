@@ -11,7 +11,7 @@
 
 	charge_time = 1 SECONDS
 	cooldown_time = 60 SECONDS
-	spell_cost = 20
+	spell_cost = 10
 
 /datum/action/cooldown/spell/pressure/is_hostile_to(atom/cast_on)
 	return TRUE

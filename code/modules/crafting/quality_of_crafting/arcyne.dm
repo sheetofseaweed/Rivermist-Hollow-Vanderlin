@@ -151,7 +151,7 @@
 	craftdiff = 2
 
 /datum/repeatable_crafting_recipe/arcyne/sigil
-	name = "arcyne sigil"
+	name = "arcane sigil"
 	reagent_requirements = list()
 	tool_usage = list()
 	requirements = list(

@@ -81,7 +81,7 @@
 		injury.adjust_germ_level(-5)
 	bodypart.disinfect_limb(20 SECONDS)
 
-// Weak Mana/Stamina Potions (based on hypericum/benedictus/mentha)
+// Weak energy/stamina potions (based on hypericum/benedictus/mentha)
 /datum/reagent/medicine/herbal/hypericum_tonic
 	parent_type = /datum/reagent/medicine/herbal/decoction
 	name = "Hypericum Tonic"
@@ -93,10 +93,9 @@
 
 /datum/reagent/medicine/herbal/hypericum_tonic/on_mob_life(mob/living/carbon/M, efficiency)
 	if(volume > 0.99)
-		if(M.mana_pool)
-			M.mana_pool.adjust_mana(1.5 * get_herbal_potency() * efficiency)
 		if(!HAS_TRAIT(M,TRAIT_NOSTAMINA))
 			M.adjust_stamina(-0.5 * get_herbal_potency() * efficiency, internal_regen = FALSE)
+		M.adjust_energy(3 * get_herbal_potency() * efficiency)
 	..()
 
 /datum/reagent/medicine/herbal/mentha_tea
@@ -111,8 +110,7 @@
 /datum/reagent/medicine/herbal/mentha_tea/on_mob_life(mob/living/carbon/M, efficiency)
 	if(volume > 0.99)
 		M.add_nausea(-get_herbal_potency() * efficiency)
-		if(M.mana_pool)
-			M.mana_pool.adjust_mana(get_herbal_potency() * efficiency)
+		M.adjust_energy(2 * get_herbal_potency() * efficiency)
 	..()
 
 // Mild Buff Potions (based on salvia/artemisia)

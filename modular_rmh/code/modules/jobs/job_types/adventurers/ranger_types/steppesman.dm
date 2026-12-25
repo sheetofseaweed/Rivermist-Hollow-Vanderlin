@@ -35,6 +35,7 @@
 
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_ranger/steppesman
+	class_level = 3
 
 
 	traits = list(

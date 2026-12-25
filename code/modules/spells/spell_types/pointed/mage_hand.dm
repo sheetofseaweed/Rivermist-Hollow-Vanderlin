@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/mage_hand
 	name = "Mage Hand"
-	desc = "Shape an arcyne hand that can touch a visible living target from afar, or yourself. Cast on a loose object, it holds the object for you to float about or work from afar."
+	desc = "Shape an arcane hand that can touch a visible living target from afar, or yourself. Cast on a loose object, it holds the object for you to float about or work from afar."
 	button_icon_state = "prestidigitation"
 	self_cast_possible = TRUE
 	cast_range = 14
@@ -8,14 +8,17 @@
 	point_cost = 2
 	school = SCHOOL_TRANSMUTATION
 	charge_required = FALSE
-	cooldown_time = 2 MINUTES
-	spell_cost = 50
+	cooldown_time = 5 SECONDS
+	spell_cost = 0
 
-	invocation = "Manus arcyne."
+	invocation = "Manus arcana."
 	invocation_type = INVOCATION_WHISPER
-	attunements = list(
-		/datum/attunement/arcyne = 0.2,
-	)
+
+	slot_level = 0
+	// Each grab is a cast, so the hand stands outside the shared recovery.
+	ignores_recovery = TRUE
+	required_form = FORM_ARCANE
+	required_technique = TECHNIQUE_ALTERATION
 
 	var/tether_duration = 2 MINUTES
 	var/can_scrying = FALSE
@@ -26,7 +29,8 @@
 	name = "Scrying Mage Hand"
 	desc = "Project Mage Hand through a scrying vision."
 	spell_cost = 0
-	cooldown_time = 0
+	cooldown_time = 5 SECONDS
+	learnable = FALSE
 
 /datum/action/cooldown/spell/mage_hand/is_valid_target(atom/cast_on)
 	. = ..()
@@ -78,6 +82,9 @@
 		return
 	// Grabs pay their own smaller cost in cast() and leave the cooldown to tethers.
 	if(isobj(cast_on))
+		// The grab cost is paid outside the usual check, so it is checked here.
+		if(!check_cost(grab_cost))
+			return . | SPELL_CANCEL_CAST
 		. |= SPELL_NO_IMMEDIATE_COOLDOWN | SPELL_NO_IMMEDIATE_COST
 
 /datum/action/cooldown/spell/mage_hand/cast(atom/cast_on)

@@ -9,6 +9,7 @@
 		/datum/attribute/skill/combat/wrestling = 10,
 		/datum/attribute/skill/misc/athletics = 20,
 		/datum/attribute/skill/magic/holy = 30,
+		/datum/attribute/skill/magic/druidic = 30,
 		/datum/attribute/skill/labor/taming = 40,
 		/datum/attribute/skill/craft/tanning = 20,
 		/datum/attribute/skill/misc/riding = 10,
@@ -30,6 +31,7 @@
 	total_positions = 2
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_druid/troll_skin
+	class_level = 5
 
 
 	traits = list(
@@ -40,6 +42,9 @@
 	)
 
 	spells = list(
+		/datum/action/cooldown/spell/projectile/water_bolt,
+		/datum/action/cooldown/spell/projectile/thorn_whip,
+		/datum/action/cooldown/spell/spare_the_dying,
 		/datum/action/cooldown/spell/undirected/touch/entangler,
 		/datum/action/cooldown/spell/conjure/garden_fae,
 		/datum/action/cooldown/spell/conjure/kneestingers,

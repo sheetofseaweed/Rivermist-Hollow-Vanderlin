@@ -6,15 +6,11 @@
 	cast_range = 1
 
 	associated_skill = /datum/attribute/skill/magic/arcane
-	attunements = list(
-		/datum/attunement/dark = 0.3,
-		/datum/attunement/polymorph = 1.0,
-	)
 
 	charge_time = 3 SECONDS
 	charge_drain = 1
 	cooldown_time = 4 MINUTES
-	spell_cost = 15
+	spell_cost = 10
 
 	var/datum/weakref/dna_ref
 	var/old_hair

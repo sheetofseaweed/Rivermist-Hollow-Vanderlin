@@ -380,9 +380,11 @@ GLOBAL_LIST_INIT(dodge_rough_footing, typecacheof(list(
 	dodge_modifier += floor(rmb_intent?.def_bonus / 10)
 
 	if(user.attributes?.has_diceroll_modifier(/datum/diceroll_modifier/guidance))
-		dodge_modifier -= 2
+		dodge_modifier -= 1
 	if(user.attributes?.has_diceroll_modifier(/datum/diceroll_modifier/fervor))
 		dodge_modifier -= 1
+	dodge_modifier += get_enmity_penalty(user)
+	dodge_modifier += get_divine_defense_modifier()
 
 	//knowing how an attack works helps dodge it
 	if(attacking_item)

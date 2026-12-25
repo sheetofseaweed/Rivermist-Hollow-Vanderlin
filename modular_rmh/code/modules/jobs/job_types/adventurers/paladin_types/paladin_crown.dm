@@ -31,6 +31,7 @@
 
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_paladin/crown
+	class_level = 3
 
 
 	traits = list(
@@ -42,14 +43,16 @@
 
 	spells = list(
 		/datum/action/cooldown/spell/undirected/touch/orison,
+		/datum/action/cooldown/spell/spare_the_dying,
 		/datum/action/cooldown/spell/status/guidance,
 		/datum/action/cooldown/spell/pointed/silence,
 		/datum/action/cooldown/spell/essence/neutralize/class_granted,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/sacred_flame,
+		/datum/action/cooldown/spell/pointed/silence/channel_oath,
 	)
 
-/datum/job/advclass/combat/adventurer_paladin/devotion/after_spawn(mob/living/carbon/human/spawned, client/player_client)
+/datum/job/advclass/combat/adventurer_paladin/crown/after_spawn(mob/living/carbon/human/spawned, client/player_client)
 	. = ..()
 	spawned.grant_language(/datum/language/celestial)
 
