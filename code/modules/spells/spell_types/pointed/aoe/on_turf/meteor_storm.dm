@@ -16,6 +16,8 @@
 
 	aoe_radius = 5
 	max_targets = 16
+	// Without this the sixteen tiles are always the area's southern edge.
+	shuffle_targets_list = TRUE
 	respect_LOS = FALSE
 
 	invocation = "METEOR STORM!!!"
