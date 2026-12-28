@@ -19,7 +19,7 @@
 	var/obj/item/grabbing/arm_grab = check_arm_grabbed(active_hand_index)
 	if(arm_grab)
 		// to_chat(src, span_warning("Someone is grabbing my arm!"))
-		resist_grab()
+		auto_resist_grab()
 		return TRUE
 
 	// Special glove functions:
@@ -114,7 +114,17 @@
 	if(user.cmode)
 		return SECONDARY_ATTACK_CALL_NORMAL // Punch
 
-	if(!ishuman(user) || user == src)
+	if(!ishuman(user))
+		return
+
+	if(!user.get_active_held_item() && user.zone_selected == BODY_ZONE_CHEST)
+		var/mob/living/partner = user
+		if(user != src && (toggle_front_carry(partner, partner) || partner.toggle_front_carry(src, partner)))
+			return SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
+		if(try_remove_taur_gear(partner))
+			return SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
+
+	if(user == src)
 		return
 
 	if(istype(user.rmb_intent, /datum/rmb_intent/weak))
@@ -544,7 +554,7 @@
 		return
 
 	if(HAS_TRAIT(src, TRAIT_DEFEAT_NO_JUMP))
-		to_chat(src, span_warning("My injured leg won't let me jump."))
+		to_chat(src, span_warning("My legs won't let me jump."))
 		return
 
 	if(A == src || A == loc)
@@ -555,7 +565,7 @@
 
 	if(pulledby && pulledby != src)
 		to_chat(src, span_warning("I'm being grabbed."))
-		resist_grab()
+		auto_resist_grab()
 		return
 
 	if(IsOffBalanced())

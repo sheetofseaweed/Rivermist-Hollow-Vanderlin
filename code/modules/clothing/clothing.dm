@@ -158,6 +158,8 @@
 			. += line
 
 /obj/item/clothing/MiddleClick(mob/living/user, list/modifiers)
+	if(!LAZYACCESS(modifiers, ALT_CLICKED) && adjust_taur_fit(user))
+		return TRUE
 	..()
 	if(!istype(user))
 		return
@@ -260,7 +262,7 @@
 	if(!..())
 		return FALSE
 
-	if(!(slot_flags & slot))
+	if(!(slot_flags & slot) && !fits_talons(M, slot))
 		return FALSE
 
 	if(!(M.gender in allowed_sex))

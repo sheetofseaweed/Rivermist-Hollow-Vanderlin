@@ -1,5 +1,7 @@
 /// How many items a character's loadout holds; presets hold the same number.
 #define LOADOUT_SLOT_COUNT 20
+/// Points a character's loadout items may cost in total.
+#define LOADOUT_POINT_BUDGET 20
 
 GLOBAL_LIST_EMPTY(preferences_datums)
 
@@ -1152,7 +1154,7 @@ GLOBAL_LIST_INIT(name_adjustments, list())
 			return TRUE
 		var/color_pref_key = smallclothes_category["color_pref"]
 		var/list/smallclothes_preferences = read_preference(/datum/preference/list_type/smallclothes_preferences)
-		var/color_choice = input(user, "Choose a color.", "[smallclothes_category["name"]] Colour") as null|anything in GLOB.colorlist
+		var/color_choice = tgui_input_list(user, "Choose a color.", "[smallclothes_category["name"]] Colour", GLOB.colorlist)
 		if(color_choice)
 			if(GLOB.colorlist[color_choice] == "CUSTOM_RGB")
 				var/current_color = smallclothes_preferences[color_pref_key] || "#FFFFFF"
@@ -1176,14 +1178,17 @@ GLOBAL_LIST_INIT(name_adjustments, list())
 	else if(href_list["preference"] == "character_setup_loadout")
 		return character_setup_handle_loadout_link(user, href_list)
 	else if(href_list["preference"] == "character_setup_taur_body")
-		if(!pref_species?.forced_taur || !LAZYLEN(pref_species.allowed_taur_types))
+		if(!LAZYLEN(pref_species?.allowed_taur_types))
 			return TRUE
 		var/list/taur_choices = list()
+		var/datum/species/choosing_for = pref_species
+		if(!pref_species.forced_taur)
+			taur_choices["None"] = null
 		for(var/obj/item/bodypart/taur/taur_type_path as anything in pref_species.allowed_taur_types)
 			taur_choices[taur_type_path::name] = taur_type_path
 		var/obj/item/bodypart/taur/current_taur = read_preference(/datum/preference/choiced/taur_type)
-		var/taur_choice = tgui_input_list(user, "Choose your taur body:", "Taur Body", taur_choices, ispath(current_taur) ? current_taur::name : null)
-		if(taur_choice)
+		var/taur_choice = tgui_input_list(user, "Choose your taur body:", "Taur Body", taur_choices, ispath(current_taur) ? current_taur::name : "None")
+		if(pref_species == choosing_for && (taur_choice in taur_choices))
 			write_preference(/datum/preference/choiced/taur_type, taur_choices[taur_choice])
 			save_character()
 		update_menu_data(user)
@@ -1538,7 +1543,7 @@ GLOBAL_LIST_INIT(name_adjustments, list())
 				write_preference(/datum/preference/text/selected_title, new_title)
 			return TRUE
 		if("nsfw_headshot")
-			var/new_nsfw_headshot = tgui_input_text(user, "Input the NSFW headshot link (https, hosts: [get_image_host_names(TRUE)]):", "NSFW Headshot", read_preference(/datum/preference/text/nsfw_headshot_link), encode = FALSE)
+			var/new_nsfw_headshot = tgui_input_text(user, "Input the NSFW headshot link (https, hosts: [get_image_host_names(TRUE)]). Leave blank to remove it.", "NSFW Headshot", read_preference(/datum/preference/text/nsfw_headshot_link), encode = FALSE)
 			if(!isnull(new_nsfw_headshot))
 				new_nsfw_headshot = trim(new_nsfw_headshot)
 				if(!length(new_nsfw_headshot) || is_valid_nsfw_headshot_link(user, new_nsfw_headshot, FALSE))
@@ -2246,7 +2251,7 @@ GLOBAL_LIST_INIT(name_adjustments, list())
 	character.cache_erp_preferences_from_prefs(src)
 	character.cache_defeat_preferences_from_prefs(src)
 
-	var/taur_type = read_preference(/datum/preference/choiced/taur_type)
+	var/taur_type = selected_taur_body()
 	if(taur_type)
 		var/taur_color = read_preference(/datum/preference/color/taur_color)
 		var/taur_markings = read_preference(/datum/preference/color/taur_markings)

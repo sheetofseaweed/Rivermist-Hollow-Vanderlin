@@ -6,6 +6,8 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 	var/name
 	/// Fluff description given when selecting this species
 	var/desc
+	/// Scent cues used by keen-nosed species
+	var/list/desc_scent
 	/// Internal ID of this species used for job checks, etc.
 	var/id
 	// Since an unique ID is required, but subspecies probably should have the same restrictions
@@ -1661,7 +1663,9 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 		if(!target.lying_attack_check(user))
 			return 0
 
-		var/armor_block = target.run_armor_check(selzone, "blunt", blade_dulling = user.used_intent.blade_class)
+		// Talons turn the punch into a slash.
+		var/armor_type = istype(user.used_intent, INTENT_HARM) ? user.used_intent.item_damage_type : "blunt"
+		var/armor_block = target.run_armor_check(selzone, armor_type, blade_dulling = user.used_intent.blade_class)
 
 		target.set_damage_attack_context(user)
 		user.dna.species.spec_unarmedattacked(user, target)
@@ -1870,7 +1874,7 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 			return
 		else															//If only one leg is grabbed
 			to_chat(user, span_notice("I can't move my leg!"))
-			user.resist_grab()
+			user.auto_resist_grab()
 		return
 
 	if(user.stamina >= user.maximum_stamina)
@@ -2221,6 +2225,8 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 	hit_percent = (hit_percent * (100-H.physiology.damage_resistance))/100
 	if(!damage || (!forced && hit_percent <= 0))
 		return 0
+	// Limb damage skips the base adjust procs that record it, and a knockout reads the record as the blow lands.
+	H.record_recent_damage_source(damagetype, damage)
 
 	var/obj/item/bodypart/BP = null
 	if(!spread_damage)
@@ -2353,6 +2359,7 @@ GLOBAL_LIST_EMPTY(roundstart_species)
 			// Just natural regulation in comfort zone
 			H.adjust_bodytemperature(natural_adjustment)
 			H.bodytemperature_trend = natural_adjustment //RMH EDITED
+		H.bodytemperature_trend += H.handle_body_warmth_sources() //RMH EDITED
 
 	// Apply temperature damage and effects
 	handle_temperature_effects(H)

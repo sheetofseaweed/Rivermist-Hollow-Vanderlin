@@ -189,9 +189,6 @@
 	return FALSE
 
 /mob/living/bullet_act(obj/projectile/P, def_zone = BODY_ZONE_CHEST)
-	if(dodge_projectile(P))
-		return BULLET_ACT_FORCE_PIERCE
-
 	// Also hooked in /mob/living/carbon/human/bullet_act so deflection outranks
 	// species/martial-art/reflect handling there; safe to run twice.
 	if(guard_deflect_projectile(P))
@@ -343,7 +340,7 @@
 		return
 
 //proc to upgrade a simple pull into a more aggressive grab.
-/mob/living/proc/grippedby(mob/living/carbon/user, instant = FALSE)
+/mob/living/proc/grippedby(mob/living/carbon/user, instant = FALSE, show_balloon = TRUE)
 	user.changeNext_move(CLICK_CD_GRABBING)
 	var/skill_diff = 0
 	var/combat_modifier = 1
@@ -402,15 +399,18 @@
 		var/sound_to_play = 'sound/foley/grab.ogg'
 		playsound(src, sound_to_play, 100, FALSE, -1)
 
+	var/obj/item/grabbing/grip = user.get_active_held_item()
+	if(!istype(grip) || grip.grabbed != src)
+		grip = user.r_grab?.grabbed == src ? user.r_grab : user.l_grab
 	user.setGrabState(GRAB_AGGRESSIVE)
-	if(user.active_hand_index == 1)
-		var/obj/item/grabbing/grab_to_update = user.r_grab || user.l_grab
-		grab_to_update?.grab_state = GRAB_AGGRESSIVE
-		grab_to_update?.update_grab_intents()
-	if(user.active_hand_index == 2)
-		var/obj/item/grabbing/grab_to_update = user.l_grab || user.r_grab
-		grab_to_update?.grab_state = GRAB_AGGRESSIVE
-		grab_to_update?.update_grab_intents()
+	if(!QDELETED(grip) && grip.grabbed == src)
+		var/was_passive = grip.grab_state < GRAB_AGGRESSIVE
+		grip.grab_state = GRAB_AGGRESSIVE
+		grip.update_grab_intents()
+		if(was_passive && show_balloon)
+			grip.show_grab_balloon()
+		if(was_passive && active_partner_dance)
+			qdel(active_partner_dance)
 
 	var/add_log = ""
 	if(HAS_TRAIT(user, TRAIT_PACIFISM))

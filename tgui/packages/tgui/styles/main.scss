@@ -29,6 +29,7 @@
 @include meta.load-css('./interfaces/BuildMode.scss');
 @include meta.load-css('./interfaces/Changelog.scss');
 @include meta.load-css('./interfaces/CharacterCreator.scss');
+@include meta.load-css('./interfaces/ClassCodex.scss');
 @include meta.load-css('./interfaces/BottleKit.scss');
 @include meta.load-css('./interfaces/ColorPicker.scss');
 @include meta.load-css('./interfaces/ContestResponse.scss');
@@ -37,6 +38,7 @@
 @include meta.load-css('./interfaces/Orbit.scss');
 @include meta.load-css('./interfaces/QuestBoard.scss');
 @include meta.load-css('./interfaces/RecipeBook.scss');
+@include meta.load-css('./interfaces/RoundControl.scss');
 @include meta.load-css('./interfaces/TradeTooltip.scss');
 
 // Layouts

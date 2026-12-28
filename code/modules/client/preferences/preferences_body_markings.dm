@@ -8,12 +8,12 @@
 /datum/preferences/proc/handle_body_markings_topic(mob/user, href_list)
 	switch(href_list["preference"])
 		if("use_preset")
-			var/action = alert(usr, "Are you sure you want to use a preset (This will clear your existing markings)?", "Markings Preset", "Yes", "No")
-			if(action && action == "Yes")
+			var/action = tgui_alert(user, "Are you sure you want to use a preset (This will clear your existing markings)?", "Markings Preset", list("Yes", "No"))
+			if(action == "Yes")
 				var/list/candidates = marking_sets_for_species(pref_species)
 				if(length(candidates) == 0)
 					return
-				var/desired_set = input(user, "Choose your new body markings:", "Character Preference") as null|anything in candidates
+				var/desired_set = tgui_input_list(user, "Choose your new body markings:", "Character Preference", candidates)
 				if(desired_set)
 					var/datum/body_marking_set/BMS = GLOB.body_marking_sets[desired_set]
 					body_markings = assemble_body_markings_from_set(BMS, features, pref_species)
@@ -61,7 +61,7 @@
 			var/zone = href_list["key"]
 			if(!GLOB.body_markings_per_limb[zone])
 				return
-			var/list/possible_candidates = marking_list_of_zone_for_species(zone, pref_species)
+			var/list/possible_candidates = marking_list_of_zone_for_species(zone, pref_species, selected_taur_body())
 			if(body_markings[zone])
 				//To prevent exploiting hrefs to bypass the marking limit
 				if(body_markings[zone].len >= MAXIMUM_MARKINGS_PER_LIMB)
@@ -71,7 +71,7 @@
 					possible_candidates -= keyed_name
 			if(possible_candidates.len == 0)
 				return
-			var/desired_marking = input(user, "Choose your new marking to add:", "Character Preference") as null|anything in possible_candidates
+			var/desired_marking = tgui_input_list(user, "Choose your new marking to add:", "Character Preference", possible_candidates)
 			if(desired_marking)
 				var/datum/body_marking/BD = GLOB.body_markings[desired_marking]
 				if(!body_markings[zone])
@@ -88,14 +88,14 @@
 		if("change_marking")
 			var/zone = href_list["key"]
 			var/changing_name = href_list["name"]
-			var/list/possible_candidates = marking_list_of_zone_for_species(zone, pref_species)
+			var/list/possible_candidates = marking_list_of_zone_for_species(zone, pref_species, selected_taur_body())
 			if(body_markings[zone])
 				//Remove already used markings from the candidates
 				for(var/keyed_name in body_markings[zone])
 					possible_candidates -= keyed_name
 			if(possible_candidates.len == 0)
 				return
-			var/desired_marking = input(user, "Choose a marking to change the current one to:", "Character Preference") as null|anything in possible_candidates
+			var/desired_marking = tgui_input_list(user, "Choose a marking to change the current one to:", "Character Preference", possible_candidates)
 			if(desired_marking)
 				if(!body_markings[zone] || !body_markings[zone][changing_name])
 					return

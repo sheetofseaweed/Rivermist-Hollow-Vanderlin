@@ -557,6 +557,7 @@
 			log_combat(src, M, "tried grabbing", addition="passive grab")
 			stop_pulling()
 			return
+		var/obj/item/grabbing/new_grab
 		log_combat(src, M, "grabbed", addition="passive grab")
 		playsound(src, 'sound/combat/shove.ogg', 50, TRUE, -1)
 		if(iscarbon(M))
@@ -577,9 +578,10 @@
 			O.icon_state = zone_selected
 			put_in_hands(O)
 			O.update_hands(src)
+			new_grab = O
 			if(state > GRAB_PASSIVE || (HAS_TRAIT(src, TRAIT_STRONG_GRABBER) && cmode) || item_override)
 				suppress_message = TRUE
-				C.grippedby(src)
+				C.grippedby(src, show_balloon = FALSE)
 			if(!suppress_message)
 				send_pull_message(M)
 		else
@@ -593,13 +595,16 @@
 				O.sublimb_grabbed = M.simple_limb_hit(zone_selected)
 			put_in_hands(O)
 			O.update_hands(src)
+			new_grab = O
 			if(state > GRAB_PASSIVE || (HAS_TRAIT(src, TRAIT_STRONG_GRABBER) && cmode) || item_override)
 				suppress_message = TRUE
-				M.grippedby(src)
+				M.grippedby(src, show_balloon = FALSE)
 			if(!suppress_message)
 				send_pull_message(M)
 		update_pull_movespeed()
 		set_pull_offsets(M, max(state, grab_state))
+		if(!QDELETED(new_grab) && pulling == M && M.pulledby == src)
+			new_grab.show_grab_balloon()
 	else
 		if(!suppress_message)
 			var/sound_to_play = 'sound/combat/shove.ogg'
@@ -867,6 +872,9 @@
 	if(pulledby)
 		to_chat(src, span_warning("I'm grabbed!"))
 		return
+	if(HAS_TRAIT(src, TRAIT_ON_THE_WING) && isopenspace(loc))
+		balloon_alert(src, "not in mid-air!")
+		return
 	if(!resting)
 		set_resting(TRUE, FALSE)
 
@@ -877,9 +885,10 @@
 	if(stat)
 		return
 	if(pulledby && pulledby.grab_state >= GRAB_AGGRESSIVE)
-		var/fail_resist = resist_grab()
+		var/fail_resist = auto_resist_grab()
 		if(fail_resist)
-			to_chat(src, span_warning("I failed to resist their grab and i can't get up!"))
+			if(!holds_still_in_grab())
+				to_chat(src, span_warning("I failed to resist their grab and i can't get up!"))
 			return FALSE
 		else
 			to_chat(src, span_notice("I resisted their grab!"))
@@ -946,7 +955,7 @@
 	var/timer = 2
 
 	if(pulledby && pulledby.grab_state >= GRAB_AGGRESSIVE)
-		var/fail_resist = resist_grab()
+		var/fail_resist = auto_resist_grab()
 		if(fail_resist)
 			stand_up_failed()
 			return
@@ -1335,7 +1344,7 @@
 /mob/living/setDir(newdir)
 	var/olddir = dir
 	..()
-	if(olddir != dir)
+	if(olddir != dir && !active_partner_dance?.swapping)
 		stop_looking()
 
 /mob/living/proc/makeTrail(turf/target_turf, turf/start, direction)
@@ -1432,7 +1441,7 @@
 				resist_restraints() //trying to remove cuffs.
 				var/datum/component/riding/creature/human/riding_datum = GetComponent(/datum/component/riding/creature/human)
 				if(HAS_TRAIT(src, TRAIT_PONYGIRL_RIDEABLE) && riding_datum)
-					for(var/mob/M in buckled_mobs)
+					for(var/mob/M in riding_datum.riders.Copy())
 						riding_datum.force_dismount(M)
 
 /mob/living/carbon/human/verb/ic_pray()
@@ -1487,6 +1496,9 @@
 		toggle_cmode()
 	show_surrender_flag()
 	drop_all_held_items()
+	// A yielding flier comes down on their own terms instead of dropping.
+	var/datum/component/flight/flight = GetComponent(/datum/component/flight)
+	flight?.land()
 	Stun(20)
 	Knockdown(200)
 	src.visible_message("<span class='notice'>[src] yields utterly - they cannot harm anyone like this!</span>")
@@ -1796,6 +1808,25 @@
 		modifier += 0.1 // They're disadvantaged
 
 	return modifier
+
+/// TRUE when a compliant mob in someone's grip holds still instead of struggling on its own. A compliant grabber lets go, so its catch may still slip free.
+/mob/proc/holds_still_in_grab()
+	return FALSE
+
+/mob/living/holds_still_in_grab()
+	if(!is_compliant() || !pulledby || pulledby == src)
+		return FALSE
+	var/mob/living/grabber = pulledby
+	return !(istype(grabber) && grabber.is_compliant())
+
+/// resist_grab() for struggles the mob did not ask for: moving, standing up, jumping or using a held limb. A compliant mob holds still instead; only Resist pulls it free. Returns TRUE while still held.
+/mob/proc/auto_resist_grab(moving_resist)
+	if(!holds_still_in_grab())
+		return resist_grab(moving_resist)
+	if(moving_resist)
+		client?.move_delay = world.time + 1 SECONDS
+	to_chat(src, span_notice("I hold still in [pulledby]'s grip."))
+	return TRUE
 
 /mob/proc/resist_grab(moving_resist)
 	return 1 //returning 0 means we successfully broke free
@@ -2714,7 +2745,8 @@
 
 /// Updates the mob's movespeed based on how many limbs they have or are missing.
 /mob/living/proc/update_limbless_movespeed_mod()
-	if(usable_legs < default_num_legs)
+	var/supported_limp = HAS_TRAIT(src, TRAIT_NO_LEG_AID) && has_taur_limp()
+	if(usable_legs < default_num_legs && !supported_limp)
 		var/limbless_slowdown = (default_num_legs - usable_legs) * 3
 		if(!usable_legs && usable_hands < default_num_hands)
 			limbless_slowdown += (default_num_hands - usable_hands) * 3
@@ -3378,7 +3410,7 @@
 	if(!can_hostile_ai_react_to_grabber(grabber))
 		return
 
-	if(prob(hostile_grab_resist_chance))
+	if(prob(hostile_grab_resist_chance) && !holds_still_in_grab())
 		resist_grab()
 
 	if(pulledby && pulledby != src && isliving(pulledby))
@@ -3417,7 +3449,62 @@
 	if(!ishuman(src)) // lol
 		return FALSE
 
-/mob/proc/food_tempted(/obj/item/W, mob/user)
+/// A dual-wielder in combat mode may follow a main-hand attack on [target] with the off-hand weapon, halfway through the swing.
+/mob/living/proc/queue_offhand_follow_up(mob/living/target, obj/item/main_weapon)
+	var/datum/intent/main_intent = used_intent
+	if(!cmode || !istype(target) || !main_weapon?.force || main_weapon != get_active_held_item())
+		return
+	if(!main_intent || main_intent.no_attack || main_intent.tranged || main_intent.tshield)
+		return
+	if(!dual_wielding_check() || !prob(DUAL_WIELD_FOLLOW_UP_CHANCE) || has_offhand_harness())
+		return
+	addtimer(CALLBACK(src, PROC_REF(offhand_follow_up), target, get_inactive_held_item()), max(1, (next_move - world.time) * 0.5))
+
+/// TRUE with a twin-blade harness fitted: it already strikes with the off hand after every attack.
+/mob/living/proc/has_offhand_harness()
+	var/list/augments = list()
+	SEND_SIGNAL(src, COMSIG_AUGMENT_GET_INSTALLED, augments)
+	return !!(locate(/datum/augment/special/dualwield) in augments)
+
+/// A quick blow with the off-hand weapon and its chosen intent. No windup, but the target may still parry or dodge it.
+/mob/living/proc/offhand_follow_up(mob/living/target, obj/item/offhand)
+	if(QDELETED(target) || QDELETED(offhand) || stat || !cmode || incapacitated(IGNORE_GRAB))
+		return
+	var/datum/intent/strike = o_intent
+	if(get_inactive_held_item() != offhand || !offhand.force || !strike || strike.no_attack || strike.tranged || strike.tshield)
+		return
+	if(HAS_TRAIT(src, TRAIT_PACIFISM) || !CanReach(target, offhand) || spares_ally(target, TRUE))
+		return
+	// The blow uses the off-hand intent and strength; the main hand's come back right after.
+	var/datum/intent/main_intent = used_intent
+	var/main_hand = used_hand
+	used_intent = strike
+	used_hand = get_held_index_of_item(offhand)
+	land_offhand_blow(target, offhand, strike)
+	used_intent = main_intent
+	used_hand = main_hand
+
+/// The miss, stamina, defense and hit steps of an item attack, for an off-hand blow.
+/mob/living/proc/land_offhand_blow(mob/living/target, obj/item/offhand, datum/intent/strike)
+	if(!strike.noaa)
+		playsound(offhand, pick(offhand.swingsound), 100, FALSE, -1)
+	if(target.body_position != LYING_DOWN && target.checkmiss(src))
+		return
+	var/stamina_cost = strike.get_releasedrain()
+	if(stamina_cost && (!check_stamina(stamina_cost) || !adjust_stamina(stamina_cost)))
+		return
+	if(target.checkdefense(strike, src))
+		return
+	if(!strike.noaa)
+		do_attack_animation(target, visual_effect_icon = strike.animname, used_item = offhand, used_intent = strike)
+	target.set_damage_attack_context(src)
+	var/hit = target.attacked_by(offhand, src)
+	target.clear_damage_attack_context()
+	if(hit)
+		playsound(target, strike.hitsound || "nodmg", 100, FALSE, -1)
+	log_combat(src, target, "attacked with the off hand", offhand.name, "(INTENT: [uppertext(strike.name)]) (DAMTYPE: [uppertext(offhand.damtype)])")
+
+/mob/proc/food_tempted(obj/item/W, mob/user)
 	return
 
 /mob/proc/taunted(mob/user)
