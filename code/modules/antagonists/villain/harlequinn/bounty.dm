@@ -1868,7 +1868,7 @@
 
 	// First, try to add to existing coin stacks
 	for(var/obj/item/coin/existing_coin in target.contents)
-		if(!existing_coin.base_type || remaining_mammons <= 0)
+		if(!existing_coin.base_type || existing_coin.sellprice <= 0 || remaining_mammons <= 0)
 			continue
 
 		var/space_in_stack = 20 - existing_coin.quantity // MAX_COIN_STACK_SIZE = 20

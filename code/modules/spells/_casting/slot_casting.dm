@@ -251,6 +251,7 @@
 		cast_paid = FALSE
 		return FALSE
 	record_magic_worked(cast_slot_level * SPELL_SLOT_LEVEL_WEIGHT)
+	caster.mind.spell_mastery?.count_slot_cast(cast_slot_level)
 	// Pact slots are all of one level, so a pact caster is not told each time.
 	if(!was_armed && cast_slot_level > slot_level && !slots.get_pact_level())
 		caster.balloon_alert(caster, "[get_slot_label()]: level [cast_slot_level], no lower slot left")

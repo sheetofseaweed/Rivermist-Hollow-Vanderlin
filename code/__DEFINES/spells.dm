@@ -60,6 +60,11 @@
 /// Point multiplier for a spell outside the learner's tradition.
 #define TRADITION_OUTSIDE_COST 2
 
+/// Most technique points a caster gains from everything but casting ranks and class levels.
+#define BONUS_TECHNIQUE_CAP 4
+/// Casting milestones, in times the caster's slot pool: slot levels cast that pay each one.
+#define CASTING_MILESTONE_POOLS list(2, 5, 9)
+
 #define SHORT_REST_BASE_CHARGES 2
 #define SHORT_REST_ADVANCED_CHARGES 3
 #define SHORT_REST_DURATION (30 SECONDS)
@@ -213,3 +218,20 @@
 #define UP_Y_TIER_3 UP_Y_TIER_2 + 90
 #define UP_X_RIGHT 50
 #define UP_X_LEFT -50
+
+/// Tasks a god asks for each technique point, and the most points tasks give one caster.
+#define FAITH_TASKS_PER_TECHNIQUE 3
+#define FAITH_TECHNIQUE_LIMIT 2
+/// Least time between two tasks, or two of a druid's acts for the land, that count toward a point.
+#define FAITH_TASK_WAIT (10 MINUTES)
+/// Acts of tending the land that a primal caster without devotion counts in place of tasks.
+#define LAND_SERVICE_SIGNALS list(COMSIG_SOIL_BLESSED, COMSIG_PLANT_TENDED, COMSIG_PLANT_HARVESTED)
+/// Rank in the own casting skill a caster needs to sell lessons.
+#define TUITION_TUTOR_RANK SKILL_RANK_MASTER
+/// Paid lessons one caster can take, and the amna the first and every later one costs.
+#define TUITION_LESSON_LIMIT 2
+#define TUITION_PRICE_FIRST 100
+#define TUITION_PRICE_REPEAT 250
+/// How long a paid lesson runs, and how long the offer waits for an answer.
+#define TUITION_LESSON_TIME (20 SECONDS)
+#define TUITION_OFFER_TIME (30 SECONDS)

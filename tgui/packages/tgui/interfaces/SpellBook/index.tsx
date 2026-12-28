@@ -55,6 +55,7 @@ const Shell = () => {
         <Tutorial
           step={tutorialStep}
           usesPreparation={usesPreparation}
+          techniqueCap={data.bonusTechniqueCap}
           onStep={setTutorialStep}
         />
       )}

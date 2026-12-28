@@ -145,6 +145,11 @@
 	data["slotInfo"] = get_slot_info()
 	data["tradition"] = get_traditions_text(mastery.traditions)
 	data["highestSlot"] = mastery.get_highest_slot()
+	data["bonusTechnique"] = mastery.bonus_technique_given
+	data["bonusTechniqueCap"] = BONUS_TECHNIQUE_CAP
+	data["slotLevelsCast"] = mastery.slot_levels_cast
+	data["nextMilestone"] = mastery.get_next_milestone()
+	data["forgetReady"] = mastery.forget_ready
 
 	var/list/form_modifiers = get_modifiers_by_form()
 	var/list/technique_modifiers = get_modifiers_by_technique()
@@ -205,6 +210,10 @@
 			state["investForm"] = plan["invest_form"]
 			state["investTechnique"] = plan["invest_technique"]
 			state["blockers"] = plan["blockers"]
+		if(studied)
+			var/refusal = mastery.get_forget_refusal(spell_path)
+			state["canForget"] = refusal ? 0 : 1
+			state["forgetReason"] = refusal
 		spell_states[path_text] = state
 	data["spellStates"] = spell_states
 	return data
@@ -246,6 +255,12 @@
 			if(!unlearn_mode)
 				return FALSE
 			return mastery.try_unlearn_spell(spell_path)
+
+		if("forget_spell")
+			var/spell_path = get_spellcraft_spell(params["path"])
+			if(!spell_path)
+				return FALSE
+			return mastery.forget_spell(spell_path)
 
 		if("prepare_spell")
 			var/spell_path = get_spellcraft_spell(params["path"])

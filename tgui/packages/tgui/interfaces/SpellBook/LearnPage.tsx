@@ -30,6 +30,10 @@ export const LearnPage = () => {
     unspentFormPoints = 0,
     unspentTechniquePoints = 0,
     highestSlot = null,
+    bonusTechnique = 0,
+    bonusTechniqueCap = 0,
+    slotLevelsCast = 0,
+    nextMilestone = null,
     tradition,
     slotInfo,
     unlearnMode,
@@ -78,6 +82,10 @@ export const LearnPage = () => {
         <CraftRail
           tradition={tradition}
           slotInfo={slotInfo}
+          bonusTechnique={bonusTechnique}
+          bonusTechniqueCap={bonusTechniqueCap}
+          slotLevelsCast={slotLevelsCast}
+          nextMilestone={nextMilestone}
           unspentFormPoints={unspentFormPoints}
           unspentTechniquePoints={unspentTechniquePoints}
           formRows={formRows}
@@ -120,6 +128,7 @@ export const LearnPage = () => {
           usesPreparation={usesPreparation}
           onLearn={(path) => act('learn_spell', { path })}
           onUnlearn={(path) => act('unlearn_spell', { path })}
+          onForget={(path) => act('forget_spell', { path })}
         />
       </Stack.Item>
     </Stack>

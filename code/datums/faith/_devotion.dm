@@ -102,6 +102,54 @@
 	tasks -= task
 	qdel(task)
 
+/datum/spell_mastery
+	/// A god's tasks or a druid's acts for the land that counted; a change of faith keeps the count.
+	var/faith_tasks_done = 0
+	/// Technique points those tasks have paid.
+	var/faith_technique_given = 0
+	/// World time of the last one that counted; null before the first.
+	var/last_faith_task
+
+/// Counts a task once the wait is over. Every third pays a point within this source's limit and the cap.
+/datum/spell_mastery/proc/count_faith_task(paid_text, unpaid_text)
+	if(!isnull(last_faith_task) && world.time < last_faith_task + FAITH_TASK_WAIT)
+		return FALSE
+	last_faith_task = world.time
+	faith_tasks_done++
+	if(faith_tasks_done % FAITH_TASKS_PER_TECHNIQUE)
+		return TRUE
+	var/paid = faith_technique_given < FAITH_TECHNIQUE_LIMIT && grant_bonus_technique()
+	if(paid)
+		faith_technique_given++
+	var/mob/living/body = get_body()
+	if(body)
+		to_chat(body, span_notice(paid ? paid_text : unpaid_text))
+	return TRUE
+
+/// Counts a finished task toward the holder's technique; the forsaken earn nothing.
+/datum/devotion/proc/count_faith_task()
+	if(forsaken)
+		return
+	holder_mob?.mind?.spell_mastery?.count_faith_task(
+		"My god rewards my service with 1 technique point. Spellcraft can spend it.",
+		"My god is pleased with my service, but it can teach me no more technique.",
+	)
+
+/// Counts a primal caster's act of tending the land; one who holds devotion has a god's tasks instead.
+/datum/spell_slots/proc/on_land_tended(mob/living/source)
+	SIGNAL_HANDLER
+	var/datum/spell_mastery/mastery = mind?.spell_mastery
+	if(!mastery || !(TRADITION_PRIMAL in mastery.traditions))
+		return
+	if(ishuman(source))
+		var/mob/living/carbon/human/caster = source
+		if(caster.cleric)
+			return
+	mastery.count_faith_task(
+		"The land answers my care with 1 technique point. Spellcraft can spend it.",
+		"The land thrives under my care, but it can teach me no more technique.",
+	)
+
 /datum/devotion/proc/remove()
 	STOP_PROCESSING(SSprocessing, src)
 	if(holder_mob)

@@ -1,6 +1,10 @@
 /datum/dungeon_run
 	/// Entrance that owns this run
 	var/datum/weakref/entrance_ref
+	/// Where the entrance stood when the run began; used if the entrance is gone at the end
+	var/turf/entrance_turf
+	/// TRUE once the closing scroll has been dropped
+	var/final_reward_dropped = FALSE
 	/// Total combat rooms cleared this run; drives mob/loot scaling
 	var/depth = 0
 	/// Combat rooms between break rooms
@@ -124,6 +128,7 @@ GLOBAL_LIST_EMPTY(active_dungeon_runs)
 /datum/dungeon_run/New(obj/structure/dungeon_entrance/entrance, theme = null)
 	..()
 	entrance_ref = WEAKREF(entrance)
+	entrance_turf = get_turf(entrance)
 	src.theme = theme
 	last_seen_occupied = world.time
 	GLOB.active_dungeon_runs += src
@@ -181,8 +186,11 @@ GLOBAL_LIST_EMPTY(active_dungeon_runs)
 	QDEL_LIST(active_boons)
 	active_boons = null
 	boon_carriers = null
+	// After the rooms empty, so delvers thrown back out see the scroll land.
+	drop_final_reward()
 	entrance?.on_run_ended(src)
 	entrance_ref = null
+	entrance_turf = null
 	return ..()
 
 /datum/dungeon_run/proc/get_entrance()
@@ -847,6 +855,21 @@ GLOBAL_LIST_EMPTY(active_dungeon_runs)
 		return
 	if(!length(get_present_members()))
 		qdel(src)
+
+/// Leaves one Arcane Insight scroll at the entrance if any roster member was credited with a safe exit.
+/datum/dungeon_run/proc/drop_final_reward()
+	if(final_reward_dropped || !length(completed_ckeys))
+		return
+	var/obj/structure/dungeon_entrance/entrance = get_entrance()
+	var/turf/drop_turf = get_turf(entrance) || entrance_turf
+	if(!drop_turf)
+		return
+	final_reward_dropped = TRUE
+	var/obj/item/book/granter/spell_points/scroll = new(drop_turf)
+	if(entrance)
+		entrance.visible_message(span_nicegreen("[entrance] breathes out one last gust of cold air, and a purple scroll tumbles out with it."))
+	else
+		scroll.visible_message(span_nicegreen("The ground breathes out one last gust of cold air, and a purple scroll tumbles out with it."))
 
 /// Credits a roster member once when they successfully leave from a true rest
 /// room. Forced captives are released cleanly but never gain expedition credit.

@@ -229,16 +229,31 @@
 	drop_sound = 'sound/foley/dropsound/paper_drop.ogg'
 	pickup_sound =  'sound/blank.ogg'
 
+/// A slot caster needs Novice in its own casting skill; anyone else needs it in the arcane skill.
+/obj/item/book/granter/spell_points/proc/can_absorb(mob/living/user)
+	var/datum/spell_slots/slots = user.mind?.spell_slots
+	if(slots && user.mind.is_slot_caster())
+		return slots.get_skill_rank() >= SKILL_RANK_NOVICE
+	return GET_MOB_SKILL_VALUE(user, /datum/attribute/skill/magic/arcane) >= SKILL_LEVEL_NOVICE
+
+/// Turns away a slot caster with no room for another technique point; the scroll keeps its ink.
+/obj/item/book/granter/spell_points/already_known(mob/user)
+	if(used || !user.mind?.is_slot_caster() || user.mind.get_spell_mastery().get_bonus_technique_room())
+		return FALSE
+	to_chat(user, span_warning("This scroll can teach me no more technique. I leave its insight for someone else."))
+	return TRUE
+
 /obj/item/book/granter/spell_points/on_reading_finished(mob/living/user)
-	var/arcaneskill = GET_MOB_SKILL_VALUE(user, /datum/attribute/skill/magic/arcane)
-	if(arcaneskill >= SKILL_LEVEL_NOVICE) //Required arcane skill of NOVICE or higher to use the granter
+	if(can_absorb(user))
+		if(already_known(user))
+			return
 		to_chat(user, span_notice("I absorb the insights on the scroll, and feel more adept at spellcraft!"))
 		// A caster with a slot ladder gets one Spellcraft form and technique point instead.
 		if(user.mind?.is_slot_caster())
 			var/datum/spell_mastery/mastery = user.mind.get_spell_mastery()
 			mastery.adjust_form_points(1)
-			mastery.adjust_technique_points(1)
 			mastery.recalculate_unspent_points()
+			mastery.grant_bonus_technique()
 			to_chat(user, span_notice("I can spend this insight in my Spellcraft: one form and one technique."))
 		else
 			user.adjust_spell_points(1)

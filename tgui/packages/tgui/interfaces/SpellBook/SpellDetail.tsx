@@ -27,6 +27,9 @@ const KNOWN_CODES = [
   'technique_points',
 ];
 
+const FORGET_HINT =
+  'Once per long rest I can forget one spell I studied. Its points come free again in the same form and technique.';
+
 type Check = { key: string; ok: boolean; text: ReactNode };
 
 const freeText = (track: Track | undefined, cost: number, name: string) => {
@@ -121,7 +124,7 @@ const LearnSummary = (props: {
   if (state.known) {
     return (
       <>
-        <Box>It holds {heldText(spell, state)}.</Box>
+        <Box>I know it. It holds {heldText(spell, state)}.</Box>
         {!!usesPreparation && !!state.needsPreparation && (
           <Box color={state.prepared ? 'good' : 'label'}>
             {state.prepared ? 'It is prepared.' : 'It is not prepared.'}
@@ -169,10 +172,12 @@ const ActionButton = (props: {
   unlearnMode: BooleanLike;
   onLearn: (path: string) => void;
   onUnlearn: (path: string) => void;
+  onForget: (path: string) => void;
 }) => {
-  const { spell, state, ctx, unlearnMode, onLearn, onUnlearn } = props;
-  if (state.known) {
-    return unlearnMode ? (
+  const { spell, state, ctx, unlearnMode, onLearn, onUnlearn, onForget } =
+    props;
+  if (state.known && unlearnMode) {
+    return (
       <Button.Confirm
         fluid
         color="bad"
@@ -183,7 +188,27 @@ const ActionButton = (props: {
       >
         Unlearn
       </Button.Confirm>
-    ) : (
+    );
+  }
+  // The key drops a pending confirm when another spell is chosen.
+  if (state.known && (state.canForget || state.forgetReason)) {
+    return (
+      <Button.Confirm
+        key={spell.path}
+        fluid
+        icon="eraser"
+        disabled={!state.canForget}
+        className="SpellBook__action"
+        confirmContent="Forget it?"
+        tooltip={state.forgetReason || FORGET_HINT}
+        onClick={() => onForget(spell.path)}
+      >
+        Forget
+      </Button.Confirm>
+    );
+  }
+  if (state.known) {
+    return (
       <Button fluid disabled icon="check" className="SpellBook__action">
         Known
       </Button>
@@ -214,6 +239,7 @@ export const SpellDetail = (props: {
   usesPreparation: BooleanLike;
   onLearn: (path: string) => void;
   onUnlearn: (path: string) => void;
+  onForget: (path: string) => void;
 }) => {
   const {
     spell,
@@ -225,6 +251,7 @@ export const SpellDetail = (props: {
     usesPreparation,
     onLearn,
     onUnlearn,
+    onForget,
   } = props;
   if (!spell || !state) {
     return (
@@ -313,6 +340,7 @@ export const SpellDetail = (props: {
             unlearnMode={unlearnMode}
             onLearn={onLearn}
             onUnlearn={onUnlearn}
+            onForget={onForget}
           />
         </Box>
       </Box>

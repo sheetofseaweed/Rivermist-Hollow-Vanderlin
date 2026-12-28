@@ -2,7 +2,7 @@ import { Box, Button, Modal } from 'tgui-core/components';
 
 type Step = { title: string; text: string[]; preparersOnly?: boolean };
 
-const STEPS: Step[] = [
+const buildSteps = (techniqueCap: number): Step[] => [
   {
     title: 'Forms, techniques and ranks',
     text: [
@@ -15,6 +15,7 @@ const STEPS: Step[] = [
     text: [
       'Every spell I know holds one point of its form and, when it has a technique, one of that too.',
       'In the rows on the left, a filled pip is a point a known spell holds, and a glowing pip is a free point. A new spell needs a free point in both.',
+      'Once per long rest I can forget one spell I studied. The points it held come free again in the same form and technique.',
     ],
   },
   {
@@ -22,6 +23,17 @@ const STEPS: Step[] = [
     text: [
       'Unspent points can go into any form or technique with the small plus beside it.',
       'I need not place them first: Learn places the unspent points a spell needs and learns it in one step. The panel on the right says exactly what it will use.',
+    ],
+  },
+  {
+    title: 'Earning more points',
+    text: [
+      'Casting skill: every rank brings a form point; Apprentice, Expert and Legendary bring a technique point too.',
+      'Casting milestones: the slots I spend on spells bring a form point and a technique point, three times in all.',
+      "My god's tasks, or a druid's care for the land: every third one that counts brings a technique point, twice at most. One counts every ten minutes.",
+      'A paid lesson from a master of my tradition brings a technique point, twice at most.',
+      'Arcane Insight scrolls and study tomes bring form points, and may hold a technique point.',
+      `Everything but ranks brings me at most ${techniqueCap} technique points in all.`,
     ],
   },
   {
@@ -51,10 +63,13 @@ const STEPS: Step[] = [
 export const Tutorial = (props: {
   step: number;
   usesPreparation: boolean;
+  techniqueCap: number;
   onStep: (step: number | null) => void;
 }) => {
-  const { usesPreparation, onStep } = props;
-  const steps = STEPS.filter((s) => usesPreparation || !s.preparersOnly);
+  const { usesPreparation, techniqueCap, onStep } = props;
+  const steps = buildSteps(techniqueCap).filter(
+    (s) => usesPreparation || !s.preparersOnly,
+  );
   const index = Math.min(props.step, steps.length - 1);
   const current = steps[index];
   const last = index === steps.length - 1;

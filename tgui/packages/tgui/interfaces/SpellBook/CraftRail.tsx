@@ -77,6 +77,40 @@ const SlotFacts = (props: { info: SlotInfo }) => {
   );
 };
 
+// Points earned beyond rank, and the slot levels cast toward the next milestone.
+const EarnedFact = (props: {
+  technique: number;
+  techniqueCap: number;
+  slotLevelsCast: number;
+  nextMilestone: number | null;
+}) => {
+  const { technique, techniqueCap, slotLevelsCast, nextMilestone } = props;
+  const tip = (
+    <>
+      <Box>
+        Beyond my casting ranks I have earned {technique} of at most{' '}
+        {plural(techniqueCap, 'technique point')}.
+      </Box>
+      <Box>
+        {nextMilestone === null
+          ? 'No casting milestone is left to reach.'
+          : `I have cast ${plural(slotLevelsCast, 'slot level')}; the next milestone comes at ${nextMilestone}.`}
+      </Box>
+    </>
+  );
+  return (
+    <Tooltip content={tip}>
+      <Box className="SpellBook__fact SpellBook__fact--hint">
+        <Box as="span" className="SpellBook__factLabel">
+          Earned
+        </Box>
+        {technique}/{techniqueCap} technique
+        {nextMilestone !== null && `, cast ${slotLevelsCast}/${nextMilestone}`}
+      </Box>
+    </Tooltip>
+  );
+};
+
 // One pip per placed point: filled when a known spell holds it, glowing when free.
 const Pips = (props: { level: number; free: number }) => {
   const { level, free } = props;
@@ -176,6 +210,10 @@ const PoolCount = (props: { label: string; amount: number }) => (
 export const CraftRail = (props: {
   tradition: string | null | undefined;
   slotInfo: SlotInfo | null | undefined;
+  bonusTechnique: number;
+  bonusTechniqueCap: number;
+  slotLevelsCast: number;
+  nextMilestone: number | null;
   unspentFormPoints: number;
   unspentTechniquePoints: number;
   formRows: Track[];
@@ -190,6 +228,10 @@ export const CraftRail = (props: {
   const {
     tradition,
     slotInfo,
+    bonusTechnique,
+    bonusTechniqueCap,
+    slotLevelsCast,
+    nextMilestone,
     unspentFormPoints,
     unspentTechniquePoints,
     formRows,
@@ -205,6 +247,12 @@ export const CraftRail = (props: {
     <Section title="My craft" fill scrollable className="SpellBook__rail">
       {!!tradition && <Fact label="Tradition">{tradition}</Fact>}
       {!!slotInfo && <SlotFacts info={slotInfo} />}
+      <EarnedFact
+        technique={bonusTechnique}
+        techniqueCap={bonusTechniqueCap}
+        slotLevelsCast={slotLevelsCast}
+        nextMilestone={nextMilestone}
+      />
       <Box className="SpellBook__pools">
         <PoolCount label="form points" amount={unspentFormPoints} />
         <PoolCount label="technique points" amount={unspentTechniquePoints} />

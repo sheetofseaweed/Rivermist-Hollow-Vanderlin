@@ -119,6 +119,8 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 	var/list/fixed_slots
 	/// Slots held outside the ladder, level as text to count; a spell book gives a non-caster one.
 	var/list/bonus_slots
+	/// Highest slot level ever held, so a level lost and regained opens nothing new.
+	var/highest_slot_opened = 0
 	var/list/slots_max = list()
 	var/list/slots_current = list()
 	/// Slot level armed for the next cast only; null takes the lowest slot that fits.
@@ -169,6 +171,7 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 /datum/spell_slots/Destroy(force)
 	detach_body()
 	QDEL_NULL(comforts)
+	QDEL_NULL(tuition)
 	concentration_ref = null
 	mind = null
 	return ..()
@@ -180,6 +183,7 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 /// Follows the mind into a new body: signals and HUD. Slots and pools stay as the mind left them.
 /datum/spell_slots/proc/attach_body(mob/living/body)
 	detach_body()
+	update_tuition()
 	if(!istype(body))
 		return
 	body_ref = WEAKREF(body)
@@ -187,6 +191,7 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 	RegisterSignal(body, COMSIG_LIVING_WOUND_GAINED, PROC_REF(on_wound))
 	RegisterSignal(body, COMSIG_LIVING_HEAD_STRUCK, PROC_REF(on_head_struck))
 	RegisterSignal(body, COMSIG_MOB_DEATH, PROC_REF(on_death))
+	RegisterSignals(body, LAND_SERVICE_SIGNALS, PROC_REF(on_land_tended))
 	update_hud()
 
 /datum/spell_slots/proc/detach_body()
@@ -196,6 +201,7 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 	if(!old_body)
 		return
 	UnregisterSignal(old_body, list(COMSIG_SKILL_RANK_CHANGE, COMSIG_LIVING_WOUND_GAINED, COMSIG_LIVING_HEAD_STRUCK, COMSIG_MOB_DEATH))
+	UnregisterSignal(old_body, LAND_SERVICE_SIGNALS)
 	if(ishuman(old_body))
 		var/mob/living/carbon/human/human_body = old_body
 		human_body.remove_spell_slot_hud()
@@ -270,14 +276,17 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 /datum/spell_slots/proc/get_pool_rank(feature_id)
 	return CEILING(get_feature_level(feature_id) / 2, 1)
 
-/// The one entry point for a level change: resizes the slot row and every pool. No body change calls it.
+/// The one entry point for a level change: resizes the slot row and pools, pays for slot levels opened.
 /datum/spell_slots/proc/set_class_level(new_level)
 	new_level = clamp(round(new_level), 0, CLASS_LEVEL_MAX)
 	if(new_level == class_level)
 		return FALSE
 	class_level = new_level
+	var/opened_before = highest_slot_opened
 	sync_slots()
 	refresh_features()
+	if(has_slot_ladder() && highest_slot_opened > opened_before)
+		mind?.spell_mastery?.pay_opened_slot_levels(highest_slot_opened - opened_before)
 	return TRUE
 
 /// Re-registers the pools of the body's feature spells, so their sizes follow the level at once.
@@ -307,6 +316,7 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 	// A lost rank keeps the points it paid.
 	if(has_slot_ladder() && new_rank > old_rank)
 		mind?.spell_mastery?.pay_rank_points(new_rank, old_rank)
+	update_tuition()
 	update_hud()
 
 /// Level 1 to 5 maxima for a class level. Pact rows put every slot on one level.
@@ -344,8 +354,11 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 		var/current = slots_current[key] || 0
 		if(new_max > old_max)
 			current += new_max - old_max
+		if(new_max > 0)
+			highest_slot_opened = max(highest_slot_opened, level)
 		slots_max[key] = new_max
 		slots_current[key] = clamp(current, 0, new_max)
+	update_tuition()
 	update_hud()
 
 /// Level every pact slot shares; zero for other archetypes.

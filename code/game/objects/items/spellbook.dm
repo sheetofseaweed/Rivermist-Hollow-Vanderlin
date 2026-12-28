@@ -254,10 +254,15 @@
 	else
 		mastery.adjust_form_points(points)
 	var/technique_note = ""
-	if(!technique_point_claimed && mastery.get_rank() >= SKILL_RANK_EXPERT)
-		technique_point_claimed = TRUE
-		mastery.adjust_technique_points(1)
-		technique_note = " Between its lines I find a technique point as well."
+	// A slot caster is judged by its own casting skill, anyone else by the arcane one.
+	var/datum/spell_slots/slots = reader.mind?.spell_slots
+	var/reader_rank = slots ? slots.get_skill_rank() : mastery.get_rank()
+	if(!technique_point_claimed && reader_rank >= SKILL_RANK_EXPERT)
+		if(mastery.grant_bonus_technique())
+			technique_point_claimed = TRUE
+			technique_note = " Between its lines I find a technique point as well."
+		else
+			technique_note = " Its technique point stays in the tome: books can teach me no more technique."
 	mastery.recalculate_unspent_points()
 	to_chat(reader, span_notice("I gain [points] form mastery point[points == 1 ? "" : "s"][themed_form ? ", half of them in [themed_form]" : ""].[technique_note]"))
 	return TRUE

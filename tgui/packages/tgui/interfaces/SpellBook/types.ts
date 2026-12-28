@@ -49,6 +49,10 @@ export type SpellState = {
   investForm: number;
   investTechnique: number;
   blockers: Blocker[];
+  // Only on spells I studied or hold from my role.
+  canForget?: BooleanLike;
+  // Why it cannot be forgotten now; null when it can.
+  forgetReason?: string | null;
 };
 
 export type SlotPool = {
@@ -100,6 +104,14 @@ export type DynamicData = {
   // An empty list arrives as [].
   spellStates: Record<string, SpellState> | [];
   highestSlot: number | null;
+  // Technique points from everything but ranks and class levels, and their cap.
+  bonusTechnique: number;
+  bonusTechniqueCap: number;
+  slotLevelsCast: number;
+  // Slot levels cast that pay the next milestone; null when none is left.
+  nextMilestone: number | null;
+  // One studied spell may be forgotten per long rest.
+  forgetReady: BooleanLike;
   tradition?: string | null;
   usesPreparation: BooleanLike;
   preparedCount: number;

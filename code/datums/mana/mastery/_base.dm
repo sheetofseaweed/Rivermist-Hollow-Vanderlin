@@ -31,6 +31,16 @@
 	var/list/unlocked_spells = list()
 	/// Spell typepath to list(form points, technique points) paid for it; bonus spells hold their track bump.
 	var/list/paid_spell_costs = list()
+	/// Learned spells that came free with a role or a gift; they cannot be forgotten for their price.
+	var/list/gifted_spells = list()
+	/// Technique points given through grant_bonus_technique() so far.
+	var/bonus_technique_given = 0
+	/// Slot levels spent on casts so far.
+	var/slot_levels_cast = 0
+	/// Casting milestones already paid.
+	var/casting_milestones = 0
+	/// Whether a studied spell can be forgotten now; each long rest sets it again.
+	var/forget_ready = TRUE
 	/// TRADITION_* defines studied at the plain price; null treats every spell as its own.
 	var/list/traditions
 	/// Spell typepath to its persistent action, so cooldowns survive un-preparing.
@@ -64,6 +74,7 @@
 	granted_actions = null
 	unlocked_spells = null
 	paid_spell_costs = null
+	gifted_spells = null
 	traditions = null
 	prepared_spells = null
 	technique_levels = null
@@ -388,6 +399,7 @@
 		spendable_technique_points[technique] -= cost[2]
 
 	paid_spell_costs[spell_path] = cost
+	gifted_spells -= spell_path
 	unlocked_spells += spell_path
 	if(uses_preparation && needs_preparation(spell_path) && length(prepared_spells) < get_max_prepared())
 		prepared_spells += spell_path
@@ -407,6 +419,7 @@
 		spendable_technique_points[technique] += paid[2]
 
 	paid_spell_costs -= spell_path
+	gifted_spells -= spell_path
 	unlocked_spells -= spell_path
 	prepared_spells -= spell_path
 	forget_action(spell_path)
@@ -415,10 +428,47 @@
 /datum/spell_mastery/proc/can_unlearn_spell(spell_path)
 	return (spell_path in unlocked_spells)
 
+/// Why spell_path cannot be forgotten for its price now, or null when it can.
+/datum/spell_mastery/proc/get_forget_refusal(datum/action/cooldown/spell/spell_path)
+	if(!(spell_path in unlocked_spells))
+		return knows_spell(spell_path) ? "This spell was given to me, not studied. I cannot trade it back." : "I have not studied this spell."
+	if(spell_path in gifted_spells)
+		return "This spell was given to me, not studied. I cannot trade it back."
+	for(var/datum/action/cooldown/spell/other_path as anything in unlocked_spells)
+		if(other_path == spell_path || (other_path in gifted_spells))
+			continue
+		if(spell_path in get_spell_prerequisites(other_path))
+			return "[initial(other_path.name)] builds on this spell. I must forget that one first."
+	var/datum/action/cooldown/spell/spell = granted_actions[spell_path]
+	if(spell && (spell.currently_charging || !isnull(spell.cast_slot_level)))
+		return "I am casting this spell right now."
+	if(!forget_ready)
+		return "I have already forgotten a spell. I can forget another after my next long rest."
+	return null
+
+/// Forgets a studied spell once per long rest; its price returns as free points of the same tracks.
+/datum/spell_mastery/proc/forget_spell(datum/action/cooldown/spell/spell_path)
+	var/mob/living/body = get_body()
+	var/refusal = get_forget_refusal(spell_path)
+	if(refusal)
+		if(body)
+			to_chat(body, span_warning(refusal))
+		return FALSE
+	if(!try_unlearn_spell(spell_path))
+		return FALSE
+	forget_ready = FALSE
+	if(body)
+		to_chat(body, span_notice("I let [initial(spell_path.name)] slip from my mind. The points it held are free again."))
+	return TRUE
+
+/// Ends the spell's concentration effect, then takes its action away for good.
 /datum/spell_mastery/proc/forget_action(spell_path)
 	var/datum/action/cooldown/spell/spell = granted_actions[spell_path]
 	if(!spell)
 		return
+	var/datum/spell_slots/slots = owner?.spell_slots
+	if(slots?.get_concentration() == spell)
+		slots.break_concentration(CONCENTRATION_DISMISSED)
 	if(spell.owner)
 		spell.Remove(spell.owner)
 	granted_actions -= spell_path
@@ -436,6 +486,7 @@
 		return FALSE
 
 	unlocked_spells += spell_path
+	gifted_spells |= spell_path
 	granted_actions[spell_path] = spell
 	if(needs_preparation(spell_path))
 		prepared_spells |= spell_path
@@ -546,6 +597,7 @@
 /datum/spell_mastery/proc/on_rest(datum/source, rest_type)
 	SIGNAL_HANDLER
 	if(rest_type & REST_LONG)
+		forget_ready = TRUE
 		recall_bound_book()
 
 /// A long rest brings a lost grimoire back, or replaces a destroyed one with a plain copy.
@@ -568,13 +620,87 @@
 	body.put_in_hands(book)
 	to_chat(body, span_notice("A plain grimoire takes shape in my hands, bound to me as the old one was."))
 
+// Points earned in play
+
+/// Whether this mastery studies spells at all; one that never held points earns none.
+/datum/spell_mastery/proc/is_studying()
+	return uses_preparation || initial_form_points || initial_technique_points
+
+/// Technique points grant_bonus_technique() would still give.
+/datum/spell_mastery/proc/get_bonus_technique_room()
+	return max(BONUS_TECHNIQUE_CAP - bonus_technique_given, 0)
+
+/// Gives up to amount unspent technique points within the cap. Returns how many; the caller tells the caster.
+/datum/spell_mastery/proc/grant_bonus_technique(amount = 1)
+	if(QDELETED(src))
+		return 0
+	var/given = min(round(amount), get_bonus_technique_room())
+	if(given <= 0)
+		return 0
+	bonus_technique_given += given
+	adjust_technique_points(given)
+	recalculate_unspent_points()
+	return given
+
+/// The caster's slot pool: each slot of the class ladder counts its level.
+/datum/spell_mastery/proc/get_slot_pool()
+	. = 0
+	var/datum/spell_slots/slots = owner?.spell_slots
+	if(!slots?.has_slot_ladder())
+		return
+	for(var/level in SPELL_SLOT_MIN to SPELL_SLOT_MAX)
+		. += level * slots.get_max(level)
+
+/// Slot levels cast that pay the next milestone; null when all are paid or the caster earns none.
+/datum/spell_mastery/proc/get_next_milestone()
+	var/list/milestones = CASTING_MILESTONE_POOLS
+	if(casting_milestones >= length(milestones) || !is_studying())
+		return null
+	var/pool = get_slot_pool()
+	return pool ? CEILING(milestones[casting_milestones + 1] * pool, 1) : null
+
+/// Counts a slot spent on a cast and pays every milestone it reaches.
+/datum/spell_mastery/proc/count_slot_cast(level)
+	if(QDELETED(src) || !is_studying() || !get_slot_pool())
+		return
+	slot_levels_cast += level
+	var/needed = get_next_milestone()
+	while(needed && slot_levels_cast >= needed)
+		pay_casting_milestone()
+		needed = get_next_milestone()
+
+/// One milestone: a form point always, a technique point while the cap has room.
+/datum/spell_mastery/proc/pay_casting_milestone()
+	casting_milestones++
+	adjust_form_points(1)
+	recalculate_unspent_points()
+	var/technique_gain = grant_bonus_technique()
+	var/mob/living/body = get_body()
+	if(!body)
+		return
+	if(technique_gain)
+		to_chat(body, span_notice("My practice at casting grants me 1 form point and 1 technique point. Spellcraft can spend them."))
+	else
+		to_chat(body, span_notice("My practice at casting grants me 1 form point. It gives no technique point: only a higher casting rank can teach me more technique."))
+
+/// Pays a technique point for each slot level a gained class level opened, outside the cap.
+/datum/spell_mastery/proc/pay_opened_slot_levels(opened)
+	if(QDELETED(src) || opened <= 0 || !is_studying())
+		return FALSE
+	adjust_technique_points(opened)
+	recalculate_unspent_points()
+	var/mob/living/body = get_body()
+	if(body)
+		to_chat(body, span_notice("Stronger slots open to me, and with them [opened] technique point[opened == 1 ? "" : "s"]. Spellcraft can spend [opened == 1 ? "it" : "them"]."))
+	return TRUE
+
 // Point adjustment helpers
 
 /// Each slot-skill rank gained pays a form point; Apprentice, Expert and Legendary add a technique point.
 /datum/spell_mastery/proc/pay_rank_points(new_rank, old_rank)
 	if(QDELETED(src) || new_rank <= old_rank)
 		return FALSE
-	if(!uses_preparation && !initial_form_points && !initial_technique_points)
+	if(!is_studying())
 		return FALSE
 	var/form_gain = new_rank - old_rank
 	var/technique_gain = 0
