@@ -229,3 +229,25 @@
 		var/client/C = M.client
 		C.tgui_panel?.stop_music()
 	SSblackbox.record_feedback("tally", "admin_verb", 1, "Stop All Playing Sounds") //If you are copy-pasting this, ensure the 2nd parameter is unique to the new proc!
+
+/// Sends a sound directly to one selected client, bypassing spatial propagation.
+/// Useful for separating client/audio-channel failures from acoustic routing failures.
+/client/proc/play_direct_mob_sound(S as sound)
+	set category = "GameMaster.Sound"
+	set name = "Play Direct Mob Sound"
+	if(!check_rights(R_SOUND))
+		return
+	var/mob/target = input(src, "Choose a mob to receive this sound directly.", "Direct Mob Sound") as null|anything in GLOB.player_list
+	if(!target || QDELETED(target) || !target.client)
+		return
+	var/volume = input(src, "What volume should the sound use?", "Direct Mob Sound", 60) as null|num
+	if(isnull(volume))
+		return
+	volume = clamp(volume, 0, 100)
+	var/sound/direct_sound = sound(S)
+	direct_sound.volume = volume
+	direct_sound.channel = SSsounds.random_available_channel()
+	SEND_SOUND(target, direct_sound)
+	log_admin("[key_name(src)] played direct sound [S] to [key_name_admin(target)] at volume [volume].")
+	message_admins("[key_name_admin(src)] played direct sound [S] to [key_name_admin(target)] at volume [volume].")
+	SSblackbox.record_feedback("tally", "admin_verb", 1, "Play Direct Mob Sound")

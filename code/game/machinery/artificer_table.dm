@@ -63,7 +63,7 @@
 			if(!choose_recipe(user))
 				return ITEM_INTERACT_BLOCKING
 		if(material.artrecipe.hammered || material.artrecipe.progress == 100)
-			playsound(src,'sound/combat/hits/onmetal/sheet (2).ogg', 100, TRUE)
+			playsound(src,'sound/combat/hits/onmetal/sheet (2).ogg', 100, TRUE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 			shake_camera(user, 1, 1)
 		if(!H.no_spark)	//wood and copper hammers don't spark
 			var/datum/effect_system/spark_spread/S = new()
@@ -85,13 +85,13 @@
 		if(skill < material.artrecipe.craftdiff)
 			if(prob(max(0, 25 - user.goodluck(2) - (skill * 2))))
 				to_chat(user, span_warning("Ah yes, my incompetence bears fruit."))
-				playsound(src,'sound/combat/hits/onwood/destroyfurniture.ogg', 100, FALSE)
+				playsound(src,'sound/combat/hits/onwood/destroyfurniture.ogg', 100, FALSE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 				user.mind.add_sleep_experience(material.artrecipe.appro_skill, (GET_MOB_ATTRIBUTE_VALUE(user, STAT_INTELLIGENCE) * material.artrecipe.craftdiff * 0.25))
 				qdel(material)
 				material = null
 				return ITEM_INTERACT_SUCCESS
 		if(!material.artrecipe.hammered)
-			playsound(src, pick('sound/combat/hits/onwood/fence_hit1.ogg', 'sound/combat/hits/onwood/fence_hit2.ogg', 'sound/combat/hits/onwood/fence_hit3.ogg'), 100, FALSE)
+			playsound(src, pick('sound/combat/hits/onwood/fence_hit1.ogg', 'sound/combat/hits/onwood/fence_hit2.ogg', 'sound/combat/hits/onwood/fence_hit3.ogg'), 100, FALSE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 			material.artrecipe.advance(tool, user)
 			return ITEM_INTERACT_SUCCESS
 

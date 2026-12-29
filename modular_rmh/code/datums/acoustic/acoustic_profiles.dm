@@ -11,8 +11,11 @@
  */
 
 /area
-	/// Optional room profile path. Null uses the default profile.
-	var/acoustic_room_profile = /datum/acoustic_room_profile/default
+	/// AUTO classifies connected room geometry; HINT supplies a compatible semantic class;
+	/// OVERRIDE forces the selected profile regardless of geometry.
+	var/acoustic_profile_mode = ACOUSTIC_MODE_AUTO
+	/// Profile used by HINT and OVERRIDE modes.
+	var/acoustic_room_profile
 
 
 /turf
@@ -46,12 +49,14 @@
 
 /// General enclosed rooms. More specific map areas can override this profile.
 /datum/acoustic_room_profile/indoor
+	sound_environment = SOUND_ENVIRONMENT_ROOM
 	room_level_gain = 1.04
 	room_sound_tail = "indoors_small_close"
 
 
 /// Open natural environments; the matching soundbank entry is optional.
 /datum/acoustic_room_profile/outdoor
+	sound_environment = SOUND_ENVIRONMENT_PLAIN
 	room_level_gain = 0.96
 	is_outdoor = TRUE
 	room_sound_tail = "noise_field_mid_end"
@@ -59,6 +64,7 @@
 
 /// Dense urban exterior ambience. Applied only where map area types identify it.
 /datum/acoustic_room_profile/urban_town
+	sound_environment = SOUND_ENVIRONMENT_CITY
 	room_level_gain = 1
 	is_outdoor = TRUE
 	room_sound_tail = "urban_town_mid"
@@ -66,6 +72,7 @@
 
 /// City-scale urban ambience. Available for explicit map assignment.
 /datum/acoustic_room_profile/urban_city
+	sound_environment = SOUND_ENVIRONMENT_CITY
 	room_level_gain = 1
 	is_outdoor = TRUE
 	room_sound_tail = "urban_city_close"
@@ -73,6 +80,7 @@
 
 /// Large enclosed spaces. Requires explicit map assignment; area size is not inferred.
 /datum/acoustic_room_profile/large
+	sound_environment = SOUND_ENVIRONMENT_AUDITORIUM
 	room_level_gain = 1
 	room_sound_tail = "indoors_large_close"
 
@@ -84,6 +92,7 @@
 
 /// Retained semantic classes for future banks; no supplied asset is assumed.
 /datum/acoustic_room_profile/tunnel
+	sound_environment = SOUND_ENVIRONMENT_STONE_CORRIDOR
 	room_sound_tail = "tunnel"
 
 

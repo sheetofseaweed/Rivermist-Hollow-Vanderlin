@@ -61,7 +61,7 @@
 	user.changeNext_move(CLICK_CD_MELEE)
 
 	if(!(HAS_TRAIT(user, TRAIT_NOBLE)))
-		playsound(src, 'sound/misc/machineno.ogg', 100, TRUE, -1)
+		playsound(src, 'sound/misc/machineno.ogg', 100, TRUE, -1, acoustic_profile = /datum/acoustic_event_profile/machinery)
 		say("REMOVE THINE HAND FROM THE ALARM, CREATURE!")
 		return
 

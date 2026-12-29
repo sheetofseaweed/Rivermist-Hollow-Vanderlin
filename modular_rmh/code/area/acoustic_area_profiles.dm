@@ -10,24 +10,29 @@
  */
 
 /area/indoors
+	acoustic_profile_mode = ACOUSTIC_MODE_HINT
 	acoustic_room_profile = /datum/acoustic_room_profile/indoor
 
 
 /area/outdoors
+	acoustic_profile_mode = ACOUSTIC_MODE_HINT
 	acoustic_room_profile = /datum/acoustic_room_profile/outdoor
 
 
-/// Town streets use the town-distance tail class rather than the field class.
+/// Town streets use the urban-town tail class rather than the open-field class.
+/// Rivermist's principal streets are /area/outdoors/town/rmh, so classify that
+/// parent as well as the exposed-town branch used by smaller mapped exteriors.
+/area/outdoors/town
+	acoustic_profile_mode = ACOUSTIC_MODE_HINT
+	acoustic_room_profile = /datum/acoustic_room_profile/urban_town
+
 /area/outdoors/exposed/town
+	acoustic_profile_mode = ACOUSTIC_MODE_HINT
 	acoustic_room_profile = /datum/acoustic_room_profile/urban_town
 
 
 /// Indoor town spaces remain small-room by default; map-specific large halls
 /// can explicitly select /datum/acoustic_room_profile/large.
 /area/indoors/town
-	acoustic_room_profile = /datum/acoustic_room_profile/indoor
-
-
-/// Underground mapped areas are enclosed acoustic spaces unless overridden.
-/area/under
+	acoustic_profile_mode = ACOUSTIC_MODE_HINT
 	acoustic_room_profile = /datum/acoustic_room_profile/indoor

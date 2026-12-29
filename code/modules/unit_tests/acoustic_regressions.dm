@@ -1,0 +1,157 @@
+/// Deterministic tests for event-profile cache and weighted transmission math.
+/datum/unit_test/acoustic_event_profile_registry/Run()
+	var/datum/acoustic_system/system = allocate(/datum/acoustic_system)
+	var/datum/acoustic_event_profile/report = system.get_event_profile(/datum/acoustic_event_profile/weapon_report)
+	var/datum/acoustic_event_profile/tail = system.get_event_profile(/datum/acoustic_event_profile/weapon_tail)
+	TEST_ASSERT_NOTNULL(report, "Weapon report profile must resolve")
+	TEST_ASSERT_NOTNULL(tail, "Weapon tail profile must resolve")
+	TEST_ASSERT_EQUAL(report, system.get_event_profile(/datum/acoustic_event_profile/weapon_report), "Profile instances should be cached by type")
+	TEST_ASSERT_EQUAL(report.pipeline, ACOUSTIC_PIPELINE_FULL, "Weapon report must use full propagation")
+	TEST_ASSERT_EQUAL(tail.pipeline, ACOUSTIC_PIPELINE_FULL, "Weapon tail must use full propagation")
+	TEST_ASSERT_EQUAL(report.propagation_reference_volume, 100, "Weapon report should use stable shared coverage volume")
+	TEST_ASSERT_EQUAL(tail.propagation_reference_volume, 100, "Weapon tail should use stable shared coverage volume")
+	TEST_ASSERT_EQUAL(report.range_multiplier, tail.range_multiplier, "Paired report and tail must share route radius")
+	TEST_ASSERT_EQUAL(report.low_band_weight, tail.low_band_weight, "Paired report and tail must share low-band route weighting")
+	TEST_ASSERT_EQUAL(report.mid_band_weight, tail.mid_band_weight, "Paired report and tail must share mid-band route weighting")
+	TEST_ASSERT_EQUAL(report.high_band_weight, tail.high_band_weight, "Paired report and tail must share high-band route weighting")
+	qdel(system)
+
+
+/datum/unit_test/acoustic_weighted_transmission/Run()
+	var/datum/acoustic_system/system = allocate(/datum/acoustic_system)
+	var/datum/acoustic_event_profile/profile = allocate(/datum/acoustic_event_profile)
+	profile.low_band_weight = 0.2
+	profile.mid_band_weight = 0.3
+	profile.high_band_weight = 0.5
+	profile.transmission_gain_floor = 0
+	var/list/transmission = list(0.5, 0.25, 1)
+	var/weighted_quality = system.m2_get_weighted_quality(transmission, profile)
+	TEST_ASSERT(abs(weighted_quality - 0.675) < 0.0001, "Weighted transmission should combine all three bands using event weights")
+	TEST_ASSERT(abs(system.m2_get_event_gain(transmission, profile) - 0.675) < 0.0001, "Event gain should preserve weighted quality above its floor")
+	profile.transmission_gain_floor = 0.8
+	TEST_ASSERT(abs(system.m2_get_event_gain(transmission, profile) - 0.8) < 0.0001, "Transmission floor should apply after spectral weighting")
+	qdel(profile)
+	qdel(system)
+
+
+/datum/unit_test/acoustic_stress_profile_config/Run()
+	// Verify the profile-level conditions used by the silent stress workload.
+	var/datum/acoustic_event_profile/report = new /datum/acoustic_event_profile/weapon_report
+	TEST_ASSERT_EQUAL(report.pipeline, ACOUSTIC_PIPELINE_FULL, "Stress workload must exercise the full propagation pipeline")
+	TEST_ASSERT(report.propagation_reference_volume > 0, "Stress workload needs deterministic propagation coverage")
+	qdel(report)
+
+
+/datum/unit_test/acoustic_soundbank_registry/Run()
+	var/datum/acoustic_system/system = allocate(/datum/acoustic_system)
+	var/datum/acoustic_soundbank/bank = system.get_ammunition_soundbank_type(/datum/acoustic_soundbank/musket_ball)
+	TEST_ASSERT_NOTNULL(bank, "Explicit musket soundbank must resolve")
+	TEST_ASSERT_EQUAL(bank, system.get_ammunition_soundbank_type(/datum/acoustic_soundbank/musket_ball), "Soundbank datums should be cached by exact type")
+	TEST_ASSERT_NOTNULL(bank.room_tails["indoors_small_close"], "Musket bank should contain its configured small-room tail")
+	TEST_ASSERT_NULL(system.get_ammunition_soundbank_type(null), "Missing soundbank type must not fall back to another bank")
+	qdel(system)
+
+/// Turf overrides take precedence over area overrides; AUTO resolves a compartment profile.
+/datum/unit_test/acoustic_room_classification_modes/Run()
+	var/datum/acoustic_system/system = allocate(/datum/acoustic_system)
+	var/turf/origin = run_loc_floor_bottom_left
+	var/area/test_area = get_area(origin)
+	TEST_ASSERT_NOTNULL(test_area, "Acoustic classification fixture must have an area")
+	var/old_area_mode = test_area.acoustic_profile_mode
+	var/old_area_profile = test_area.acoustic_room_profile
+	var/old_turf_profile = origin.acoustic_room_profile
+
+	test_area.acoustic_profile_mode = "OVERRIDE"
+	test_area.acoustic_room_profile = /datum/acoustic_room_profile/large
+	var/datum/acoustic_room_profile/area_override = system.get_room_profile(origin)
+	TEST_ASSERT_EQUAL(area_override.type, /datum/acoustic_room_profile/large, "Area OVERRIDE must force its selected profile")
+
+	origin.acoustic_room_profile = /datum/acoustic_room_profile/reflective
+	var/datum/acoustic_room_profile/turf_override = system.get_room_profile(origin)
+	TEST_ASSERT_EQUAL(turf_override.type, /datum/acoustic_room_profile/reflective, "Turf override must take precedence over the area")
+
+	origin.acoustic_room_profile = null
+	test_area.acoustic_profile_mode = "AUTO"
+	test_area.acoustic_room_profile = null
+	var/datum/acoustic_room_profile/automatic = system.get_room_profile(origin)
+	TEST_ASSERT_NOTNULL(automatic, "AUTO mode must resolve a safe room profile")
+	var/datum/acoustic_compartment/compartment = system.m2_compartment_by_turf[origin]
+	if(compartment)
+		TEST_ASSERT(compartment.m2_complete, "Automatic room classification must only use complete compartments")
+		TEST_ASSERT_NOTNULL(compartment.m2_classification_reason, "Automatic classification must retain its reason")
+
+	origin.acoustic_room_profile = old_turf_profile
+	test_area.acoustic_profile_mode = old_area_mode
+	test_area.acoustic_room_profile = old_area_profile
+	qdel(system)
+
+/// The acoustic implementation requires the actual RMH profile and soundbank registry.
+/datum/unit_test/acoustic_rmh_content_contract/Run()
+	var/datum/acoustic_system/system = allocate(/datum/acoustic_system)
+	var/list/failures = list()
+	TEST_ASSERT(system.m2_validate_content_contract(failures), "RMH acoustic content contract must resolve all required profiles and soundbanks")
+	TEST_ASSERT_EQUAL(length(failures), 0, "A valid RMH content registry must not produce integration failures")
+	qdel(system)
+
+
+
+/// Missing host services must be reported without dereferencing or mutating globals.
+/datum/unit_test/acoustic_rmh_missing_host_services/Run()
+	var/datum/acoustic_system/system = allocate(/datum/acoustic_system)
+	var/list/failures = list()
+	TEST_ASSERT(!system.m2_validate_host_contract(failures, null, null, null), "Missing RMH host services must fail the integration contract")
+	TEST_ASSERT_EQUAL(length(failures), 3, "Each missing core service must produce its own diagnostic")
+	TEST_ASSERT(findtext(jointext(failures, " | "), "Sounds subsystem"), "Missing sound subsystem diagnostic must identify the service")
+	TEST_ASSERT(findtext(jointext(failures, " | "), "Spatial Grid subsystem"), "Missing spatial-grid diagnostic must identify the service")
+	TEST_ASSERT(findtext(jointext(failures, " | "), "Mobs subsystem"), "Missing mob subsystem diagnostic must identify the service")
+	qdel(system)
+
+
+/// Wrong host-service types must be rejected before any service fields are read.
+/datum/unit_test/acoustic_rmh_wrong_host_service_types/Run()
+	var/datum/acoustic_system/system = allocate(/datum/acoustic_system)
+	var/datum/not_a_subsystem = new
+	var/list/failures = list()
+	TEST_ASSERT(!system.m2_validate_host_contract(failures, not_a_subsystem, not_a_subsystem, not_a_subsystem), "Wrong host-service types must fail validation")
+	TEST_ASSERT_EQUAL(length(failures), 3, "Each incorrectly typed service must produce one diagnostic")
+	qdel(not_a_subsystem)
+	qdel(system)
+
+
+/// Content contract must reject wrong profile and soundbank paths independently.
+/datum/unit_test/acoustic_rmh_invalid_content_types/Run()
+	var/datum/acoustic_system/system = allocate(/datum/acoustic_system)
+	var/list/failures = list()
+	var/list/invalid_event_profiles = list(/datum)
+	var/list/invalid_room_profiles = list(/datum)
+	TEST_ASSERT(!system.m2_validate_content_contract(failures, invalid_event_profiles, invalid_room_profiles, /datum), "Invalid modular content types must fail validation")
+	TEST_ASSERT_EQUAL(length(failures), 3, "Invalid event, room and ammunition definitions must each be diagnosed")
+	qdel(system)
+
+
+/// Repeated route edges should reuse the turf's resolved room-profile datum.
+/datum/unit_test/acoustic_room_profile_turf_cache/Run()
+	var/datum/acoustic_system/system = allocate(/datum/acoustic_system)
+	var/turf/test_turf = run_loc_floor_bottom_left
+	var/old_profile = test_turf.acoustic_room_profile
+	var/datum/acoustic_room_profile/first = system.get_room_profile(test_turf)
+	var/hits_before = system.m2_room_profile_turf_cache_hits
+	var/datum/acoustic_room_profile/second = system.get_room_profile(test_turf)
+	TEST_ASSERT_EQUAL(first, second, "Repeated turf profile lookups should reuse the resolved profile datum")
+	TEST_ASSERT_EQUAL(system.m2_room_profile_turf_cache_hits, hits_before + 1, "Second lookup should hit the per-turf cache")
+
+	TEST_ASSERT(system.m2_set_room_profile(test_turf, /datum/acoustic_room_profile/reflective), "Runtime turf profile assignment should succeed")
+	var/datum/acoustic_room_profile/updated = system.get_room_profile(test_turf)
+	TEST_ASSERT_EQUAL(updated.type, /datum/acoustic_room_profile/reflective, "Profile generation change must invalidate the turf cache")
+	TEST_ASSERT(system.m2_set_room_profile(test_turf, old_profile), "Original turf profile should be restorable")
+	qdel(system)
+
+
+/datum/unit_test/acoustic_portal_structure_cache/Run()
+	var/datum/acoustic_system/system = allocate(/datum/acoustic_system)
+	var/turf/test_turf = run_loc_floor_bottom_left
+	system.m2_get_portal_structure(test_turf)
+	var/hits_before = system.m2_portal_structure_cache_hits
+	system.m2_get_portal_structure(test_turf)
+	TEST_ASSERT_EQUAL(system.m2_portal_structure_cache_hits, hits_before + 1, "Repeated portal structure lookup should hit the topology cache")
+	qdel(system)

@@ -1,4 +1,6 @@
 /datum/looping_sound/harpoon
+	acoustic_profile = /datum/acoustic_event_profile/ambient_loop
+	ignore_walls = FALSE
 	mid_sounds = list('sound/zipline_mid.ogg' = 1) // place holder
 	volume = 5
 

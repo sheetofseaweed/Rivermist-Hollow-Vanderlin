@@ -32,11 +32,11 @@ SUBSYSTEM_DEF(soundloopers)
 				return
 			continue
 
-		if(world.time > thing.starttime + thing.mid_length) //Make sure we don't try to trigger it while a loop is playing
+		if(world.time > thing.starttime + thing.get_process_interval()) // Refresh acoustic loops without restarting their client-side repeat sound.
 			if(thing.sound_loop()) //returns 1 if it fails for some reason
 				continue
 
-		if(check_clients && thing.persistent_loop)
+		if(check_clients && thing.persistent_loop && !thing.acoustic_profile)
 			for(var/client/C as anything in GLOB.clients)
 				if(C.mob) //Not in the lobby
 					C.update_sounds()
@@ -48,6 +48,8 @@ SUBSYSTEM_DEF(soundloopers)
 	//First we need to periodically scan if we moved into range of an already-playing sound
 	for(var/datum/looping_sound/PS as anything in GLOB.persistent_sound_loops)
 		if(QDELETED(PS))
+			continue
+		if(PS.acoustic_profile)
 			continue
 		if(PS in played_loops) //Make sure it's not already on the list
 			continue
@@ -72,6 +74,10 @@ SUBSYSTEM_DEF(soundloopers)
 	//Now we check how far away etc we are
 	for(var/datum/looping_sound/loop as anything in played_loops)
 		if(QDELETED(loop))
+			continue
+		// Acoustic loops are updated by the source-side propagation dispatcher.
+		// Do not overwrite their route-aware volume/pan with legacy geometric math.
+		if(loop.acoustic_profile)
 			continue
 		if(mob && loop.parent == mob) //the sound's coming from inside the house!
 			continue

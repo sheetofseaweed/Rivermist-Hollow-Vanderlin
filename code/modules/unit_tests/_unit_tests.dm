@@ -74,6 +74,7 @@
 #include "ai_npc_reactions.dm"
 #include "ai_planning_freezes.dm"
 #include "ai_targeting_allegiances.dm"
+#include "acoustic_regressions.dm"
 #include "anchored_mobs.dm"
 #include "arousal_display.dm"
 #include "auto_dodge.dm"

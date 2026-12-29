@@ -247,7 +247,7 @@
 		budget += money
 		qdel(tool)
 		to_chat(user, span_info("I deposit [money] amnas into [src]."))
-		playsound(src, 'sound/misc/machinevomit.ogg', 100, TRUE, -1)
+		playsound(src, 'sound/misc/machinevomit.ogg', 100, TRUE, -1, acoustic_profile = /datum/acoustic_event_profile/machinery)
 		SStgui.update_uis(src)
 		attack_hand(user)
 		return ITEM_INTERACT_SUCCESS
@@ -289,7 +289,7 @@
 
 		qdel(tool)
 		to_chat(user, span_info("I deposit [deposit_amount] [resource_name] into [src]."))
-		playsound(src, 'sound/misc/machinevomit.ogg', 75, TRUE, -1)
+		playsound(src, 'sound/misc/machinevomit.ogg', 75, TRUE, -1, acoustic_profile = /datum/acoustic_event_profile/machinery)
 		SStgui.update_uis(src)
 		attack_hand(user)
 		return ITEM_INTERACT_SUCCESS
@@ -385,7 +385,7 @@
 		return
 
 	user.changeNext_move(CLICK_CD_MELEE)
-	playsound(src, 'sound/misc/beep.ogg', 75, FALSE, -1)
+	playsound(src, 'sound/misc/beep.ogg', 75, FALSE, -1, acoustic_profile = /datum/acoustic_event_profile/machinery)
 	ui_interact(user)
 
 /obj/structure/fake_machine/technician_workshop/ui_state(mob/user)
@@ -1505,7 +1505,7 @@
 	source_stock.Cut()
 	resource_source_stock[resource_id] = source_stock
 	to_chat(user, span_notice("I withdraw [amount] [R.name] from [src]."))
-	playsound(src, 'sound/misc/machinevomit.ogg', 75, TRUE, -1)
+	playsound(src, 'sound/misc/machinevomit.ogg', 75, TRUE, -1, acoustic_profile = /datum/acoustic_event_profile/machinery)
 	qdel(R)
 	return TRUE
 
@@ -1671,7 +1671,7 @@
 	craft_timer_id = addtimer(CALLBACK(src, PROC_REF(complete_craft)), craft_total_time, TIMER_STOPPABLE)
 
 	visible_message(span_notice("[src] begins modifying [target]. The technician begins working at the bench."))
-	playsound(src, 'sound/misc/beep.ogg', 75, FALSE, -1)
+	playsound(src, 'sound/misc/beep.ogg', 75, FALSE, -1, acoustic_profile = /datum/acoustic_event_profile/machinery)
 	qdel(U)
 	return TRUE
 
@@ -1734,7 +1734,7 @@
 						successful_surface_order += original_item
 				staged_items = successful_surface_order
 				visible_message(span_notice("[src] finishes [U.name]. The upgraded item is left on the workbench."))
-				playsound(src, 'sound/items/bsmith3.ogg', 75, TRUE)
+				playsound(src, 'sound/items/bsmith3.ogg', 75, TRUE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 				operation_succeeded = TRUE
 
 	if(!operation_succeeded)
@@ -1899,7 +1899,7 @@
 	craft_timer_id = addtimer(CALLBACK(src, PROC_REF(complete_craft)), craft_total_time, TIMER_STOPPABLE)
 
 	visible_message(span_notice("[src] begins restoring [target]. The technician begins working at the bench."))
-	playsound(src, 'sound/misc/beep.ogg', 75, FALSE, -1)
+	playsound(src, 'sound/misc/beep.ogg', 75, FALSE, -1, acoustic_profile = /datum/acoustic_event_profile/machinery)
 	return TRUE
 
 /obj/structure/fake_machine/technician_workshop/proc/complete_fix()
@@ -1933,7 +1933,7 @@
 					restored_order += original_item
 			staged_items = restored_order
 			visible_message(span_notice("[src] finishes restoring [active_fix_target]. It is returned to the workbench."))
-			playsound(src, 'sound/items/bsmith3.ogg', 75, TRUE)
+			playsound(src, 'sound/items/bsmith3.ogg', 75, TRUE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 			operation_succeeded = TRUE
 
 	if(!operation_succeeded)
@@ -2011,7 +2011,7 @@
 	craft_timer_id = addtimer(CALLBACK(src, PROC_REF(complete_craft)), craft_total_time, TIMER_STOPPABLE)
 
 	visible_message(span_notice("[src] begins smelting [target]. The technician begins working at the bench."))
-	playsound(src, 'sound/misc/beep.ogg', 75, FALSE, -1)
+	playsound(src, 'sound/misc/beep.ogg', 75, FALSE, -1, acoustic_profile = /datum/acoustic_event_profile/machinery)
 	return TRUE
 
 
@@ -2053,7 +2053,7 @@
 					successful_surface_order += original_item
 			staged_items = successful_surface_order
 			visible_message(span_notice("[src] finishes smelting [ore_name]. The ingot is left on the workbench."))
-			playsound(src, 'sound/misc/smelter_fin.ogg', 90, FALSE)
+			playsound(src, 'sound/misc/smelter_fin.ogg', 90, FALSE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 			operation_succeeded = TRUE
 
 	if(!operation_succeeded)
@@ -2145,7 +2145,7 @@
 	craft_timer_id = addtimer(CALLBACK(src, PROC_REF(complete_craft)), craft_total_time, TIMER_STOPPABLE)
 
 	visible_message(span_notice("[src] begins working. The technician begins working at the bench."))
-	playsound(src, 'sound/misc/beep.ogg', 75, FALSE, -1)
+	playsound(src, 'sound/misc/beep.ogg', 75, FALSE, -1, acoustic_profile = /datum/acoustic_event_profile/machinery)
 	return TRUE
 
 /obj/structure/fake_machine/technician_workshop/proc/complete_craft()
@@ -2183,7 +2183,7 @@
 				operation_succeeded = TRUE
 	if(operation_succeeded)
 		visible_message(span_notice("[src] finishes crafting [completed_name]. The finished goods are left on the workbench."))
-		playsound(src, 'sound/items/bsmith3.ogg', 75, TRUE)
+		playsound(src, 'sound/items/bsmith3.ogg', 75, TRUE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 	else
 		log_game("Technician workshop at [AREACOORD(src)] could not finish recipe [active_recipe_ref]. Check the recipe's output type and quantity.")
 

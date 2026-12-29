@@ -16,7 +16,7 @@
 		if(ore.len)
 			if(cooking < 40)
 				cooking++
-				playsound(src.loc,'sound/misc/smelter_sound.ogg', 50, FALSE)
+				playsound(src.loc,'sound/misc/smelter_sound.ogg', 50, FALSE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 				actively_smelting = TRUE
 			else
 				if(cooking == 40)
@@ -54,7 +54,7 @@
 								ore += R
 								qdel(I)
 
-					playsound(src,'sound/misc/smelter_fin.ogg', 100, FALSE)
+					playsound(src,'sound/misc/smelter_fin.ogg', 100, FALSE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 					visible_message(span_notice("\The [src] finished smelting."))
 					maxore = initial(maxore)
 					cooking = 41
@@ -79,7 +79,7 @@
 		if(ore.len)
 			if(cooking < 45)
 				cooking++
-				playsound(src.loc,'sound/misc/smelter_sound.ogg', 50, FALSE)
+				playsound(src.loc,'sound/misc/smelter_sound.ogg', 50, FALSE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 				actively_smelting = TRUE
 			else
 				if(cooking == 45)
@@ -90,7 +90,7 @@
 							ore += R
 							qdel(I)
 
-					playsound(src,'sound/misc/smelter_fin.ogg', 100, FALSE)
+					playsound(src,'sound/misc/smelter_fin.ogg', 100, FALSE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 					visible_message(span_notice("\The [src] finished smelting."))
 					maxore = initial(maxore)
 					cooking = 46

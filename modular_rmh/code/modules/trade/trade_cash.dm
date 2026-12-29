@@ -40,7 +40,7 @@
 		return FALSE
 	if(!rmh_trade_deliver_prepared(coins, destination))
 		return FALSE
-	playsound(destination, 'sound/misc/coindispense.ogg', 100, FALSE, -1)
+	playsound(destination, 'sound/misc/coindispense.ogg', 100, FALSE, -1, acoustic_profile = /datum/acoustic_event_profile/machinery)
 	return TRUE
 
 /// Deliver a staged batch in one tick. On failure reclaim every created member, including ones already moved.

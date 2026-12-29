@@ -72,7 +72,7 @@
 		record_round_statistic(STATS_STOCKPILE_IMPORTS_VALUE, price)
 		record_financial_transaction(list("transaction_type" = "city_import_delivered", "source" = stock.name, "amount" = price, "status" = "completed"))
 		stock.raise_demand()
-		playsound(destination, 'sound/misc/hiss.ogg', 100, FALSE, -1)
+		playsound(destination, 'sound/misc/hiss.ogg', 100, FALSE, -1, acoustic_profile = /datum/acoustic_event_profile/machinery)
 	refresh_city_trade_uis()
 
 /datum/controller/subsystem/treasury/proc/on_city_dawn(datum/source, phase, previous_phase)

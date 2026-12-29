@@ -15,7 +15,8 @@
 		"urban_town_mid" = 'modular_rmh/sound/soundtails/tail_urban_town_mid_04.ogg',
 		"noise_field_mid_end" = 'modular_rmh/sound/soundtails/noise_field_mid_end_02.ogg',
 	)
-	tail_volume = 40
+	tail_volume = 60
+	tail_report_volume_multiplier = 1.50
 	tail_range = 0
 	tail_acoustic_profile = /datum/acoustic_event_profile/weapon_tail
 

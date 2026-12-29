@@ -34,6 +34,9 @@
 	var/target_audience_only = FALSE
 
 /datum/looping_sound/instrument
+	acoustic_profile = /datum/acoustic_event_profile/ambient_loop
+	ignore_walls = FALSE
+	acoustic_refresh_interval = 10
 	mid_length = 2400
 	volume = 100
 	falloff_exponent = 2

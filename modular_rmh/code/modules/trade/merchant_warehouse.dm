@@ -172,7 +172,7 @@
 
 	settle_import_sale(customer, pack, faction, quote)
 	sale_in_progress = FALSE
-	playsound(src, 'sound/misc/beep.ogg', 100, FALSE, -1)
+	playsound(src, 'sound/misc/beep.ogg', 100, FALSE, -1, acoustic_profile = /datum/acoustic_event_profile/machinery)
 	return TRUE
 
 /// Creates the goods of a pack in the staging area, with the quality the faction is known for.
@@ -250,7 +250,7 @@
 	))
 	sale_in_progress = FALSE
 	warehouse.queue_refresh()
-	playsound(src, 'sound/misc/beep.ogg', 100, FALSE, -1)
+	playsound(src, 'sound/misc/beep.ogg', 100, FALSE, -1, acoustic_profile = /datum/acoustic_event_profile/machinery)
 	return TRUE
 
 /obj/structure/fake_machine/merchantvend/proc/perform_merchant_warehouse_action(action, list/params, mob/living/carbon/human/owner)

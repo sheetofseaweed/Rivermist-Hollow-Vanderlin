@@ -205,6 +205,8 @@ GLOBAL_DATUM_INIT(anti_magic_field_manager, /datum/anti_magic_field_manager, new
 	var/tmp/anti_magic_field_message_cooldown = 0
 
 /datum/looping_sound/anti_magic_field
+	acoustic_profile = /datum/acoustic_event_profile/ambient_loop
+	ignore_walls = FALSE
 	mid_sounds = list('sound/misc/loops/LightCrystal1.ogg')
 	mid_length = 145
 	volume = 35

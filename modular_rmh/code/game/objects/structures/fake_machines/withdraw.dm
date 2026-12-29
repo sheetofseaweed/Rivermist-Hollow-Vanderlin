@@ -12,7 +12,7 @@
 	if(istype(P, /obj/item/coin))
 		return ..()
 
-	playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1)
+	playsound(src, 'sound/misc/machineno.ogg', 100, FALSE, -1, acoustic_profile = /datum/acoustic_event_profile/machinery)
 	say("TAKING ONLY YOUR COINS! NOT YOUR TRASH!")
 	return
 

@@ -136,7 +136,7 @@
 	user.show_message("<span class='notice'>You squeeze [src] in your hand and concentrate your mana on it.</span>")
 	while(charges < max_charges)
 		user.mana_pool.adjust_mana(-mana_per_charge)
-		playsound(src, recharging_sound, 20)
+		playsound(src, recharging_sound, 20, acoustic_profile = /datum/acoustic_event_profile/magic)
 		if(!do_after(user, recharge_time, src))
 			break
 		charges++
@@ -168,10 +168,10 @@
 	user.visible_message(span_info("[user] is clutching [src]."), span_info("You clutching [src] and start thinking about [choosed_waystone]."))
 	var/teleport_time = max(1 SECONDS, tp_time + choosed_waystone.tp_time)
 	if(choosed_waystone.tp_sound_start)
-		playsound(choosed_waystone, tp_sound_start, 20)
+		playsound(choosed_waystone, tp_sound_start, 20, acoustic_profile = /datum/acoustic_event_profile/magic)
 
 	if(tp_sound_start)
-		playsound(src, tp_sound_start, 50)
+		playsound(src, tp_sound_start, 50, acoustic_profile = /datum/acoustic_event_profile/magic)
 	if(!use_tool(user, user, teleport_time, volume = 50))
 		pair_update_visual(choosed_waystone, activate = FALSE)
 		return
@@ -193,7 +193,7 @@
 		var/turf/teleport_loc = pick(valid_tp_points)
 		user.forceMove(teleport_loc)
 		if(choosed_waystone.tp_sound_end)
-			playsound(choosed_waystone, choosed_waystone.tp_sound_end, 20, TRUE)
+			playsound(choosed_waystone, choosed_waystone.tp_sound_end, 20, TRUE, acoustic_profile = /datum/acoustic_event_profile/magic)
 		charges--
 		if(charges <= 0)
 			user.show_message("<span class='warning'>[src] runes darken and weaken.</span>")
@@ -213,13 +213,13 @@
 		return
 
 	user.show_message("<span class='notice'>You squeeze [src] in your hand and concentrate your mana on it.</span>")
-	playsound(src, 'sound/magic/diagnose.ogg', 10)
+	playsound(src, 'sound/magic/diagnose.ogg', 10, acoustic_profile = /datum/acoustic_event_profile/magic)
 
 	if(!do_after(user, 20 SECONDS, src))
 		return
 
 	user.mana_pool.adjust_mana(-STONE_TRANSFORMATION_MANA_COST)
-	playsound(src, 'sound/magic/antimagic.ogg', 30)
+	playsound(src, 'sound/magic/antimagic.ogg', 30, acoustic_profile = /datum/acoustic_event_profile/magic)
 	user.dropItemToGround(src, TRUE, TRUE)
 	var/obj/item/rmh_waystone_chunk/empty/waystone_chunk = new(get_turf(src))
 	user.put_in_active_hand(waystone_chunk, TRUE, TRUE)
