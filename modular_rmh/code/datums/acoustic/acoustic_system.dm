@@ -81,6 +81,10 @@ GLOBAL_DATUM_INIT(acoustic_system, /datum/acoustic_system, new)
 	var/m2_listener_fallback_global_scans = 0
 	var/m2_listener_discovery_time_ds_total = 0
 	var/m2_listener_discovery_time_ds_max = 0
+	/// Route-map-derived listener bounds are reusable; live listener discovery is not.
+	var/m2_listener_bounds_cache_hits = 0
+	var/m2_listener_bounds_cache_misses = 0
+	var/m2_listener_bounds_turfs_scanned = 0
 	var/m2_last_route_search_status = "NOT_RUN"
 	var/m2_last_route_search_source = "none"
 	var/m2_last_route_search_radius = 0
@@ -364,6 +368,59 @@ GLOBAL_DATUM_INIT(acoustic_system, /datum/acoustic_system, new)
 	var/changed_type = changed_target ? changed_target.type : "unknown"
 	m2_last_room_profile_invalidation = "[changed_type]; room profile generation now [m2_room_profile_generation]; propagation entries cleared=[entries_before_clear]."
 	return TRUE
+
+
+/**
+ * Build and retain only route-derived listener search bounds. The route map is
+ * generation-keyed by m2_get_full_transmission_map(), so these bounds remain
+ * valid for the map's lifetime. Listener positions and sense anchors are
+ * deliberately NOT cached: playsound() rediscovers those from the live grid
+ * on every refresh.
+ */
+/datum/acoustic_system/proc/m2_get_listener_discovery_bounds(list/transmission_map)
+	if(!islist(transmission_map))
+		return null
+
+	var/list/cached_discovery = transmission_map["_acoustic_listener_discovery"]
+	if(islist(cached_discovery))
+		m2_listener_bounds_cache_hits++
+		return cached_discovery
+
+	m2_listener_bounds_cache_misses++
+	var/list/bounds_by_z = list()
+	var/list/z_levels = list()
+	var/route_turfs = 0
+	for(var/route_key in transmission_map)
+		if(!isturf(route_key))
+			continue
+		var/turf/reached_turf = route_key
+		z_levels |= reached_turf.z
+		route_turfs++
+		m2_listener_bounds_turfs_scanned++
+		var/z_key = "[reached_turf.z]"
+		var/list/z_bounds = bounds_by_z[z_key]
+		if(!z_bounds)
+			z_bounds = list(
+				"anchor" = reached_turf,
+				"min_x" = reached_turf.x,
+				"max_x" = reached_turf.x,
+				"min_y" = reached_turf.y,
+				"max_y" = reached_turf.y
+			)
+			bounds_by_z[z_key] = z_bounds
+		else
+			z_bounds["min_x"] = min(z_bounds["min_x"], reached_turf.x)
+			z_bounds["max_x"] = max(z_bounds["max_x"], reached_turf.x)
+			z_bounds["min_y"] = min(z_bounds["min_y"], reached_turf.y)
+			z_bounds["max_y"] = max(z_bounds["max_y"], reached_turf.y)
+
+	var/list/discovery = list(
+		"bounds_by_z" = bounds_by_z,
+		"z_levels" = z_levels,
+		"route_turfs" = route_turfs
+	)
+	transmission_map["_acoustic_listener_discovery"] = discovery
+	return discovery
 
 
 /datum/acoustic_system/proc/get_event_profile(profile_type)

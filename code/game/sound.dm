@@ -105,9 +105,9 @@
 		 * turfs, plus separately tracked observers and sense-relay mobs. The
 		 * sense-anchor turf must still have a settled route.
 		 */
-		full_distance_map = list()
-		full_transmission_map = acoustics.m2_get_full_transmission_map(turf_source, audible_distance, resolved_profile, full_distance_map, vol, maxdistance, falloff_distance, falloff_exponent, ignore_walls)
+		full_transmission_map = acoustics.m2_get_full_transmission_map(turf_source, audible_distance, resolved_profile, null, vol, maxdistance, falloff_distance, falloff_exponent, ignore_walls)
 		if(full_transmission_map)
+			full_distance_map = full_transmission_map["_acoustic_distances"]
 			full_pan_turf_map = full_transmission_map["_acoustic_pan_turfs"]
 		if(acoustic_delivery_stats)
 			if(full_transmission_map)
@@ -129,30 +129,10 @@
 			 * separately because their mob body and sensory anchor can occupy
 			 * different grid cells.
 			 */
-			var/list/listener_bounds_by_z = list()
-			var/list/listener_z_levels = list()
-			var/listener_route_turfs = 0
-			for(var/route_key in full_transmission_map)
-				if(!isturf(route_key))
-					continue
-				var/turf/reached_turf = route_key
-				listener_z_levels |= reached_turf.z
-				listener_route_turfs++
-				var/list/z_bounds = listener_bounds_by_z["[reached_turf.z]"]
-				if(!z_bounds)
-					z_bounds = list(
-						"anchor" = reached_turf,
-						"min_x" = reached_turf.x,
-						"max_x" = reached_turf.x,
-						"min_y" = reached_turf.y,
-						"max_y" = reached_turf.y
-					)
-					listener_bounds_by_z["[reached_turf.z]"] = z_bounds
-				else
-					z_bounds["min_x"] = min(z_bounds["min_x"], reached_turf.x)
-					z_bounds["max_x"] = max(z_bounds["max_x"], reached_turf.x)
-					z_bounds["min_y"] = min(z_bounds["min_y"], reached_turf.y)
-					z_bounds["max_y"] = max(z_bounds["max_y"], reached_turf.y)
+			var/list/listener_discovery = acoustics.m2_get_listener_discovery_bounds(full_transmission_map)
+			var/list/listener_bounds_by_z = listener_discovery["bounds_by_z"]
+			var/list/listener_z_levels = listener_discovery["z_levels"]
+			var/listener_route_turfs = listener_discovery["route_turfs"]
 
 			var/list/candidate_mobs = list()
 			var/grid_cells_scanned = 0

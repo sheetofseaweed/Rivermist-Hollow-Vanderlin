@@ -1514,17 +1514,24 @@
 		m2_route_cache_hits++
 		m2_route_cache_clock++
 		cached["last_used"] = m2_route_cache_clock
+		var/list/cached_transmission = cached["transmission"]
+		// Keep the immutable distance map alongside the transmission map.
+		// Internal callers can borrow it instead of copying every route turf
+		// on each listener refresh; legacy callers still receive their output copy.
+		cached_transmission["_acoustic_distances"] = cached["distances"]
 		if(distance_map_out)
 			distance_map_out.Cut()
 			for(var/turf/T as anything in cached["distances"])
 				distance_map_out[T] = cached["distances"][T]
-		return cached["transmission"]
+		return cached_transmission
 
 	m2_route_cache_misses++
 	var/list/distances = list()
 	m2_route_searches++
 	var/search_started_at = world.timeofday
 	var/list/transmission = m2_get_transmission_map(source_turf, max_distance, profile, distances, source_volume, falloff_max_distance, falloff_distance, falloff_exponent, ignore_walls)
+	if(transmission)
+		transmission["_acoustic_distances"] = distances
 	var/search_elapsed_ds = world.timeofday - search_started_at
 	if(search_elapsed_ds < 0)
 		search_elapsed_ds += 864000

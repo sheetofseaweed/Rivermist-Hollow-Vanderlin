@@ -155,3 +155,96 @@
 	system.m2_get_portal_structure(test_turf)
 	TEST_ASSERT_EQUAL(system.m2_portal_structure_cache_hits, hits_before + 1, "Repeated portal structure lookup should hit the topology cache")
 	qdel(system)
+
+
+/// Chance failures consume one logical loop cadence instead of retrying every subsystem tick.
+/datum/unit_test/acoustic_loop_attempt_cadence/Run()
+	var/datum/looping_sound/loop = allocate(/datum/looping_sound)
+	loop.mid_length = 10
+	TEST_ASSERT(loop.should_attempt_loop(100), "The first logical loop attempt should be immediate.")
+	TEST_ASSERT(!loop.should_attempt_loop(101), "A failed chance roll must not cause a retry on the next tick.")
+	TEST_ASSERT(!loop.should_attempt_loop(110), "The strict legacy interval boundary must be preserved.")
+	TEST_ASSERT(loop.should_attempt_loop(111), "The next chance attempt should occur after the configured mid_length cadence.")
+	TEST_ASSERT(!loop.is_loop_attempt_due(112), "A failed chance roll must leave the next logical attempt scheduled, not due immediately.")
+	loop.acoustic_profile = /datum/acoustic_event_profile/ambient_loop
+	loop.active_sound = 'sound/blank.ogg'
+	loop.acoustic_refresh_interval = 10
+	loop.last_acoustic_refresh_time = 200
+	TEST_ASSERT(!loop.should_refresh_acoustic(210), "Refresh should respect the strict interval boundary.")
+	TEST_ASSERT(loop.should_refresh_acoustic(211), "Listener refresh should become due independently of chance cadence.")
+	qdel(loop)
+
+
+/// max_loops counts logical mid_length attempts, not intermediate acoustic listener refreshes.
+/datum/unit_test/acoustic_loop_max_iterations/Run()
+	var/datum/looping_sound/loop = allocate(/datum/looping_sound)
+	loop.max_loops = 2
+	TEST_ASSERT(loop.consume_loop_iteration(), "First configured loop iteration should be allowed.")
+	TEST_ASSERT(loop.consume_loop_iteration(), "Second configured loop iteration should be allowed.")
+	TEST_ASSERT(!loop.consume_loop_iteration(), "The next logical iteration should stop at max_loops.")
+	TEST_ASSERT_EQUAL(loop.cur_num_loops, 0, "Existing max_loops completion reset should be preserved.")
+	qdel(loop)
+
+
+/// Only non-direct full-propagation loops enter the bounded acoustic scheduler.
+/datum/unit_test/acoustic_loop_dispatch_classification/Run()
+	var/datum/looping_sound/loop = allocate(/datum/looping_sound)
+	loop.acoustic_profile = /datum/acoustic_event_profile/ambient_loop
+	TEST_ASSERT(loop.uses_full_acoustic_dispatch(), "Ambient loops should use the bounded full-propagation scheduler.")
+	loop.direct = TRUE
+	TEST_ASSERT(!loop.uses_full_acoustic_dispatch(), "Direct client playback must retain its immediate path.")
+	qdel(loop)
+
+
+/// The acoustic queue is FIFO, de-duplicates sources and enforces a per-world-time dispatch budget.
+/datum/unit_test/acoustic_loop_scheduler_budget/Run()
+	var/datum/controller/subsystem/soundloopers/scheduler = allocate(/datum/controller/subsystem/soundloopers)
+	var/datum/looping_sound/first = allocate(/datum/looping_sound)
+	var/datum/looping_sound/second = allocate(/datum/looping_sound)
+	var/datum/looping_sound/third = allocate(/datum/looping_sound)
+	scheduler.processing = list(first, second, third)
+	first.stopped = FALSE
+	second.stopped = FALSE
+	third.stopped = FALSE
+	TEST_ASSERT(scheduler.queue_acoustic_dispatch(first), "First source should enter the pending queue.")
+	TEST_ASSERT(!scheduler.queue_acoustic_dispatch(first), "A source must not be queued twice.")
+	TEST_ASSERT(scheduler.queue_acoustic_dispatch(second), "Second source should enter the pending queue.")
+	TEST_ASSERT(scheduler.queue_acoustic_dispatch(third), "Third source should enter the pending queue.")
+	TEST_ASSERT_EQUAL(scheduler.pop_acoustic_dispatch(), first, "FIFO scheduling should service the oldest source first.")
+	TEST_ASSERT_EQUAL(scheduler.pop_acoustic_dispatch(), second, "FIFO scheduling should not starve the second source.")
+	scheduler.max_acoustic_dispatches_per_tick = 2
+	TEST_ASSERT(scheduler.consume_acoustic_dispatch_budget(500), "First dispatch should consume the first budget unit.")
+	TEST_ASSERT(scheduler.consume_acoustic_dispatch_budget(500), "Second dispatch should consume the second budget unit.")
+	TEST_ASSERT(!scheduler.consume_acoustic_dispatch_budget(500), "The scheduler must stop at the per-tick budget.")
+	TEST_ASSERT(scheduler.consume_acoustic_dispatch_budget(501), "A new world-time tick should replenish the budget.")
+	scheduler.remove_acoustic_dispatch(third)
+	TEST_ASSERT(!third.acoustic_dispatch_pending, "Stopping a queued source should clear its pending flag.")
+	first.stopped = TRUE
+	second.stopped = TRUE
+	third.stopped = TRUE
+	qdel(first)
+	qdel(second)
+	qdel(third)
+	qdel(scheduler)
+
+
+/// Route-derived bounds are cached on the route map; live listener discovery remains outside this cache.
+/datum/unit_test/acoustic_listener_discovery_bounds_cache/Run()
+	var/datum/acoustic_system/system = allocate(/datum/acoustic_system)
+	var/turf/origin = run_loc_floor_bottom_left
+	var/turf/adjacent = get_step(origin, EAST)
+	TEST_ASSERT_NOTNULL(adjacent, "Listener-bounds test needs an adjacent turf.")
+	var/list/route_map = list()
+	route_map[origin] = list(1, 1, 1)
+	route_map[adjacent] = list(1, 1, 1)
+	var/list/first = system.m2_get_listener_discovery_bounds(route_map)
+	TEST_ASSERT_NOTNULL(first, "Route map should produce listener-discovery bounds.")
+	TEST_ASSERT_EQUAL(first["route_turfs"], 2, "Bounds should account for both route turfs.")
+	TEST_ASSERT_EQUAL(length(first["z_levels"]), 1, "Same-level route turfs should produce one Z-level bound.")
+	var/hits_before = system.m2_listener_bounds_cache_hits
+	var/list/second = system.m2_get_listener_discovery_bounds(route_map)
+	TEST_ASSERT_EQUAL(second, first, "Repeated refresh should reuse the route-derived bounds object.")
+	TEST_ASSERT_EQUAL(system.m2_listener_bounds_cache_hits, hits_before + 1, "Second lookup should hit the cached route bounds.")
+	TEST_ASSERT_EQUAL(system.m2_listener_bounds_cache_misses, 1, "Only the first lookup should build route-derived bounds.")
+	TEST_ASSERT_EQUAL(system.m2_listener_bounds_turfs_scanned, 2, "The route footprint should be scanned only during the initial bounds build.")
+	qdel(system)

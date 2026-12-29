@@ -150,7 +150,7 @@
 /// Displays acoustic firing, route-cache and tail-delivery diagnostics.
 /client/verb/acoustic_debug_report()
 	set name = "Acoustic Debug Report"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	if(!holder)
 		return
 	var/datum/acoustic_system/A = GLOB.acoustic_system
@@ -164,6 +164,8 @@
 	to_chat(src, span_admin("<b>Portal cache invalidation</b>: state_changes=[A.m2_portal_state_invalidations], dependent_entries_invalidated=[A.m2_route_cache_entries_invalidated], indexed_portals=[length(A.m2_route_cache_portal_dependencies)]"))
 	to_chat(src, span_admin("<b>Route searches</b>: total=[A.m2_route_searches], expansions=[A.m2_route_expansions_total], truncated=[A.m2_route_searches_truncated], time_ds_total=[A.m2_route_search_time_ds_total], time_ds_max=[A.m2_route_search_time_ds_max], topology_generation=[A.m2_topology_generation]"))
 	to_chat(src, span_admin("<b>Listener discovery</b>: searches=[A.m2_listener_candidate_searches], z_levels=[A.m2_listener_grid_z_levels_scanned], grid_cells=[A.m2_listener_grid_cells_scanned], candidates=[A.m2_listener_candidates_scanned], reached=[A.m2_listener_candidates_reached], global_fallbacks=[A.m2_listener_fallback_global_scans], time_ds_total=[A.m2_listener_discovery_time_ds_total], time_ds_max=[A.m2_listener_discovery_time_ds_max]"))
+	to_chat(src, span_admin("<b>Route-derived listener bounds</b>: hits=[A.m2_listener_bounds_cache_hits], misses=[A.m2_listener_bounds_cache_misses], route_turfs_scanned=[A.m2_listener_bounds_turfs_scanned]"))
+	to_chat(src, span_admin("<b>Acoustic loop scheduler</b>: queued=[SSsoundloopers.acoustic_dispatches_queued], processed=[SSsoundloopers.acoustic_dispatches_processed], pending=[length(SSsoundloopers.acoustic_pending)], peak_pending=[SSsoundloopers.acoustic_dispatch_queue_peak], budget=[SSsoundloopers.max_acoustic_dispatches_per_tick]/tick, budget_exhaustions=[SSsoundloopers.acoustic_dispatch_budget_exhaustions]"))
 	to_chat(src, span_admin("<b>Last route search</b>: status=[A.m2_last_route_search_status], source=[A.m2_last_route_search_source], radius=[A.m2_last_route_search_radius], expanded=[A.m2_last_route_search_expanded], pending=[A.m2_last_route_search_pending]"))
 	to_chat(src, span_admin("<b>Geometry invalidation</b>: count=[A.m2_geometry_invalidations], cache_entries_cleared=[A.m2_route_cache_entries_cleared], last=[A.m2_last_geometry_invalidation]"))
 	to_chat(src, span_admin("<b>Room-profile invalidation</b>: count=[A.m2_room_profile_invalidations], generation=[A.m2_room_profile_generation], cache_entries_cleared=[A.m2_room_profile_cache_entries_cleared], last=[A.m2_last_room_profile_invalidation]"))
@@ -175,7 +177,7 @@
 /// Resets acoustic diagnostics without changing propagation caches or topology.
 /client/verb/acoustic_debug_reset()
 	set name = "Acoustic Debug Reset"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	if(!holder)
 		return
 	var/datum/acoustic_system/A = GLOB.acoustic_system
@@ -203,6 +205,9 @@
 	A.m2_listener_fallback_global_scans = 0
 	A.m2_listener_discovery_time_ds_total = 0
 	A.m2_listener_discovery_time_ds_max = 0
+	A.m2_listener_bounds_cache_hits = 0
+	A.m2_listener_bounds_cache_misses = 0
+	A.m2_listener_bounds_turfs_scanned = 0
 	A.m2_last_route_search_status = "NOT_RUN"
 	A.m2_last_route_search_source = "none"
 	A.m2_last_route_search_radius = 0
@@ -226,6 +231,10 @@
 	A.m2_tail_no_delivery = 0
 	A.m2_last_tail_diagnostic = "Diagnostics reset."
 	A.m2_last_tail_source_turf = null
+	SSsoundloopers.acoustic_dispatches_queued = 0
+	SSsoundloopers.acoustic_dispatches_processed = 0
+	SSsoundloopers.acoustic_dispatch_budget_exhaustions = 0
+	SSsoundloopers.acoustic_dispatch_queue_peak = length(SSsoundloopers.acoustic_pending)
 	A.m2_stress_test_events = 0
 	A.m2_stress_test_candidates = 0
 	A.m2_stress_test_submitted = 0
@@ -237,7 +246,7 @@
 /// Inspects acoustic room classification and local boundaries at the admin's turf.
 /client/verb/acoustic_debug_inspect_turf()
 	set name = "Acoustic Inspect Turf"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	if(!holder || !mob)
 		return
 	var/datum/acoustic_system/A = GLOB.acoustic_system
@@ -267,7 +276,7 @@
 /// Traces the best predicted weapon-tail route from the admin to a selected player.
 /client/verb/acoustic_debug_trace_route()
 	set name = "Acoustic Trace Route"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	if(!holder || !mob)
 		return
 	var/list/targets = list()
@@ -314,7 +323,7 @@
 /// Clears only acoustic route caches; topology and diagnostic counters are preserved.
 /client/verb/acoustic_debug_clear_cache()
 	set name = "Acoustic Clear Route Cache"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	if(!holder)
 		return
 	var/datum/acoustic_system/A = GLOB.acoustic_system
@@ -353,21 +362,21 @@
 /// Backwards-compatible name retained from the M41 debugging toolkit.
 /client/verb/acoustic_debug_toggle_listener()
 	set name = "Acoustic Toggle Listener Debug"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	m2_toggle_acoustic_listener_debug()
 
 
 /// Corrected Rimstation name for actual per-listener playback tracing.
 /client/verb/acoustic_debug_toggle_playback_trace()
 	set name = "Toggle Acoustic Playback Trace"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	m2_toggle_acoustic_listener_debug()
 
 
 /// Inspects a listener's effective sensory anchor and hearing eligibility.
 /client/verb/acoustic_debug_inspect_listener()
 	set name = "Acoustic Inspect Listener"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	if(!holder)
 		return
 	var/list/targets = list()
@@ -396,7 +405,7 @@
 /// Inspects a nearby door/window's physical and cached acoustic portal state.
 /client/verb/acoustic_debug_inspect_portal()
 	set name = "Acoustic Inspect Portal"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	if(!holder || !mob)
 		return
 	var/list/portals = list()
@@ -429,7 +438,7 @@
 /// Traces a selected acoustic event profile between the current source and a player.
 /client/verb/acoustic_debug_trace_profile()
 	set name = "Acoustic Trace Profile"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	if(!holder || !mob)
 		return
 	var/datum/acoustic_system/A = GLOB.acoustic_system
@@ -484,7 +493,7 @@
 /// Lists the configured acoustic properties of a selected room profile.
 /client/verb/acoustic_debug_inspect_profile()
 	set name = "Acoustic Inspect Room Profile"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	if(!holder)
 		return
 	var/list/profile_types = typesof(/datum/acoustic_room_profile)
@@ -502,7 +511,7 @@
 /// Builds a bounded route map and reports its coverage and truncation state.
 /client/verb/acoustic_debug_propagation_summary()
 	set name = "Acoustic Propagation Summary"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	if(!holder || !mob)
 		return
 	var/datum/acoustic_system/A = GLOB.acoustic_system
@@ -574,7 +583,7 @@
 /// Toggle a per-admin overlay of explicitly assigned non-default room profiles.
 /client/verb/acoustic_debug_toggle_zone_overlay()
 	set name = "Acoustic Toggle Zone Overlay"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	if(!holder || !mob)
 		return
 	if(m2_acoustic_zone_debug_images)
@@ -604,7 +613,7 @@
 /// Inspect all event-profile configuration without modifying cached profiles.
 /client/verb/acoustic_debug_inspect_event()
 	set name = "Acoustic Inspect Event"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	if(!holder)
 		return
 	var/list/profile_types = typesof(/datum/acoustic_event_profile)
@@ -632,7 +641,7 @@
 /// Registry view for native BYOND sound environments and their RMH profile usage.
 /client/verb/acoustic_debug_environment_registry()
 	set name = "Acoustic Environment Registry"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	if(!holder)
 		return
 	var/list/environment_ids = list(
@@ -672,7 +681,7 @@
 /// Compare alternative frequency weights on one existing full-propagation route.
 /client/verb/acoustic_debug_mix_analyzer()
 	set name = "Acoustic EQ / Mix Analyzer"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	if(!holder || !mob)
 		return
 	var/datum/acoustic_system/A = GLOB.acoustic_system
@@ -839,7 +848,7 @@
 
 /client/verb/acoustic_debug_start_stress_test()
 	set name = "Start Acoustic Stress Test"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	if(!holder)
 		return
 	var/datum/acoustic_system/A = GLOB.acoustic_system
@@ -865,7 +874,7 @@
 
 /client/verb/acoustic_debug_stop_stress_test()
 	set name = "Stop Acoustic Stress Test"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	if(!holder)
 		return
 	var/datum/acoustic_system/A = GLOB.acoustic_system
@@ -879,7 +888,7 @@
 /// Exact corrected-Rimstation name for the existing engine counter report.
 /client/verb/acoustic_debug_search_stats()
 	set name = "Acoustic Search Stats"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	if(!holder)
 		return
 	acoustic_debug_report()
@@ -888,7 +897,7 @@
 /// Exact corrected-Rimstation name for the existing room-profile inspection.
 /client/verb/acoustic_debug_inspect_room()
 	set name = "Inspect Acoustic Room"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	if(!holder)
 		return
 	acoustic_debug_inspect_profile()
@@ -897,7 +906,7 @@
 /// Trace a full or direct acoustic event between arbitrary turfs.
 /client/verb/acoustic_debug_trace_path()
 	set name = "Trace Acoustic Path"
-	set category = "Acoustic Debug"
+	set category = "Debug.Acoustic"
 	if(!holder || !mob)
 		return
 	var/datum/acoustic_system/A = GLOB.acoustic_system
