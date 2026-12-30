@@ -14,6 +14,7 @@
 	background_track_night = 'sound/music/area/deliverer.ogg'
 
 /area/indoors/town/shop
+	rest_shelter = TRUE
 	name = "Shop"
 	icon_state = "shop"
 	background_track = 'sound/music/area/shop.ogg'
@@ -26,6 +27,7 @@
 	background_track = 'sound/music/area/shop.ogg'
 
 /area/indoors/town/bath
+	rest_shelter = TRUE
 	name = "Baths"
 	icon_state = "bath"
 	background_track = 'modular_rmh/sound/music/area/baths.ogg'
@@ -56,6 +58,7 @@
 	background_track_night = 'sound/music/area/LeTourdion.ogg'
 
 /area/indoors/town/garrison
+	rest_shelter = TRUE
 	name = "Garrison"
 	icon_state = "garrison"
 	background_track = 'sound/music/area/manorgarri.ogg'
@@ -79,6 +82,7 @@
 	converted_type = /area/outdoors/exposed/cell
 
 /area/indoors/town/tavern
+	rest_shelter = TRUE
 	name = "tavern"
 	icon_state = "tavern"
 	droning_index = DRONING_INDOORS
@@ -92,6 +96,7 @@
 	icon_state = "tavern"
 
 /area/indoors/town/church
+	rest_shelter = TRUE
 	name = "church"
 	icon_state = "church"
 	background_track = 'sound/music/area/church.ogg'
@@ -110,6 +115,7 @@
 	first_time_text = "THE HOUSE OF THE GODS"
 
 /area/indoors/town/church/inquisition
+	rest_shelter = FALSE
 	name = "inquisition"
 	icon_state = "inquisition"
 	first_time_text = "THE INQUISITION"
@@ -141,10 +147,12 @@
 	background_track = 'sound/music/area/clocktower_ambience.ogg'
 
 /area/indoors/town/orphanage
+	rest_shelter = TRUE
 	first_time_text = "The Orphanage"
 	icon_state = "orphanage"
 
 /area/indoors/town/clinic_large
+	rest_shelter = TRUE
 	first_time_text = "The Clinic"
 	icon_state = "clinic_large"
 
@@ -161,14 +169,17 @@
 	icon_state = "thieves_guild"
 
 /area/indoors/town/merc_guild
+	rest_shelter = TRUE
 	first_time_text = "Mercenary Guild"
 	icon_state = "merc_guild"
 
 /area/indoors/town/steward
+	rest_shelter = TRUE
 	first_time_text = "Stewards Office"
 	icon_state = "steward"
 
 /area/indoors/town/smithy
+	rest_shelter = TRUE
 	name = "Smithy"
 	icon_state = "smithy"
 	background_track = 'sound/music/area/dwarf.ogg'
@@ -178,6 +189,7 @@
 	converted_type = /area/outdoors/exposed/dwarf
 
 /area/indoors/town/dwarfin
+	rest_shelter = TRUE
 	name = "makers quarter"
 	icon_state = "dwarfin"
 	background_track = 'sound/music/area/dwarf.ogg'
@@ -194,6 +206,7 @@
 
 
 /area/indoors/town/theatre
+	rest_shelter = TRUE
 	name = "theatre"
 	icon_state = "manor"
 	background_track = null

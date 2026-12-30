@@ -288,10 +288,10 @@
 	var/charges_desc = "Charges: [current]/[maximum]."
 	if(unlimited)
 		charges_desc = pact_wait > 0 ? "I can rest for my pact slots again in [DisplayTimeText(pact_wait)]." : "A pact rest is ready; the next comes [DisplayTimeText(PACT_REST_COOLDOWN_FINE)] to [DisplayTimeText(PACT_REST_COOLDOWN_ROUGH)] after it, sooner the better I rest."
-	desc = "Sit or lie down and click to rest for [DisplayTimeText(SHORT_REST_DURATION)], [recovery_text] I may eat, drink and talk; moving away, getting up, damage, attacks and casting interrupt it. [slots.describe_rest_now(owner_mob)] [charges_desc] [long_rest_text][feature_text]"
+	desc = "Sit or lie down and click to rest for [DisplayTimeText(owner_mob.get_rest_duration())], [recovery_text] I may eat, drink and talk; moving away, getting up, damage, attacks and casting interrupt it. [slots.describe_rest_now(owner_mob)] [charges_desc] [long_rest_text][feature_text]"
 	return TRUE
 
-/// Food, the seat and nearby fires change without a slot update, so the text is rebuilt when read.
+/// Food, the seat, the roof and nearby fires change without a slot update, so the text is rebuilt when read.
 /atom/movable/screen/spell_rest_hud/examine_ui(mob/user)
 	refresh_rest_hud()
 	return ..()

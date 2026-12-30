@@ -187,8 +187,8 @@
 	TEST_ASSERT_EQUAL(slots.get_current(1), 3, "A level change refilled a spent slot.")
 	TEST_ASSERT_EQUAL(slots.get_caster_level(), 5, "A full caster's caster level is not its class level.")
 	slots.archetype = CASTER_HALF
-	TEST_ASSERT_EQUAL(slots.get_caster_level(), 2, "A half caster's caster level is not half its class level.")
-	TEST_ASSERT_EQUAL(slots.get_slot_row()[1], 3, "A level five half caster should hold three level one slots.")
+	TEST_ASSERT_EQUAL(slots.get_caster_level(), 3, "A half caster's caster level is not half its class level rounded up.")
+	TEST_ASSERT_EQUAL(slots.get_slot_row()[1], 4, "A level five half caster should hold four level one slots.")
 	slots.archetype = CASTER_THIRD
 	TEST_ASSERT_EQUAL(slots.get_caster_level(), 1, "A third caster's caster level is not a third of its class level.")
 	slots.archetype = CASTER_FULL
@@ -553,7 +553,7 @@
 	TEST_ASSERT(world.time - started_at >= SHORT_REST_DURATION, "Short rest completed early.")
 	TEST_ASSERT_EQUAL(slots.get_short_rest_current(), 2, "Completed short rest did not spend exactly one charge.")
 	TEST_ASSERT_EQUAL(slots.get_current(5), 1, "Completed short rest lost its priority tier.")
-	TEST_ASSERT_EQUAL(slots.get_current(1), 3, "Completed short rest recovered the wrong amount.")
+	TEST_ASSERT_EQUAL(slots.get_current(1), 4, "Completed short rest recovered the wrong amount.")
 	// A body that cannot sleep takes the waiting long rest with the one-minute rest.
 	slots.short_rest_current = 0
 	slots.slots_current["2"] = 0

@@ -148,6 +148,10 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 	var/tmp/rest_last_health
 	/// Comforts of the rest going on now; null between rests.
 	var/tmp/datum/rest_comforts/comforts
+	/// World time of the body's last meal or drink that refreshes; null when it had none.
+	var/tmp/last_refreshed
+	/// That meal or drink, in words.
+	var/tmp/last_refreshment
 	/// World time of the last roll to hold charges, so one hit tests a charge at most once.
 	var/tmp/last_charge_check
 
@@ -192,15 +196,19 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 	RegisterSignal(body, COMSIG_LIVING_HEAD_STRUCK, PROC_REF(on_head_struck))
 	RegisterSignal(body, COMSIG_MOB_DEATH, PROC_REF(on_death))
 	RegisterSignals(body, LAND_SERVICE_SIGNALS, PROC_REF(on_land_tended))
+	RegisterSignal(body, COMSIG_MOB_FOOD_EAT, PROC_REF(on_body_ate))
+	RegisterSignal(body, COMSIG_CARBON_SWALLOWED, PROC_REF(on_body_swallowed))
 	update_hud()
 
 /datum/spell_slots/proc/detach_body()
 	var/mob/living/old_body = body_ref?.resolve()
 	body_ref = null
 	rest_interrupted = TRUE
+	last_refreshed = null
+	last_refreshment = null
 	if(!old_body)
 		return
-	UnregisterSignal(old_body, list(COMSIG_SKILL_RANK_CHANGE, COMSIG_LIVING_WOUND_GAINED, COMSIG_LIVING_HEAD_STRUCK, COMSIG_MOB_DEATH))
+	UnregisterSignal(old_body, list(COMSIG_SKILL_RANK_CHANGE, COMSIG_LIVING_WOUND_GAINED, COMSIG_LIVING_HEAD_STRUCK, COMSIG_MOB_DEATH, COMSIG_MOB_FOOD_EAT, COMSIG_CARBON_SWALLOWED))
 	UnregisterSignal(old_body, LAND_SERVICE_SIGNALS)
 	if(ishuman(old_body))
 		var/mob/living/carbon/human/human_body = old_body
@@ -257,13 +265,13 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 /datum/spell_slots/proc/get_class_level()
 	return clamp(round(class_level), 0, CLASS_LEVEL_MAX)
 
-/// Level on the slot table: the class level, halved for half casters, a third for third casters.
+/// Slot table level: the class level; half casters halve it rounded up from level two, third casters take a third.
 /datum/spell_slots/proc/get_caster_level(level = get_class_level())
 	switch(archetype)
 		if(CASTER_FULL, CASTER_PACT)
 			return level
 		if(CASTER_HALF)
-			return floor(level / 2)
+			return level >= 2 ? CEILING(level / 2, 1) : 0
 		if(CASTER_THIRD)
 			return floor(level / 3)
 	return 0
@@ -719,6 +727,26 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 
 // Rests
 
+/datum/spell_slots/proc/on_body_ate(datum/source)
+	SIGNAL_HANDLER
+	remember_refreshment("a meal")
+
+/datum/spell_slots/proc/on_body_swallowed(datum/source, list/swallowed, atom/vessel)
+	SIGNAL_HANDLER
+	var/refreshment = get_swallowed_refreshment(swallowed, vessel)
+	if(refreshment)
+		remember_refreshment(refreshment)
+
+/datum/spell_slots/proc/remember_refreshment(refreshment)
+	last_refreshed = world.time
+	last_refreshment = refreshment
+
+/// The last meal or drink in words while it still refreshes a rest begun now, else null.
+/datum/spell_slots/proc/get_recent_refreshment()
+	if(isnull(last_refreshed) || world.time - last_refreshed > REST_REFRESHMENT_MEMORY)
+		return null
+	return last_refreshment
+
 /datum/spell_slots/proc/rest_is_valid(mob/living/body)
 	if(rest_interrupted || QDELETED(body) || body.health <= 0 || body.stat == DEAD)
 		return FALSE
@@ -816,13 +844,13 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 	update_hud()
 
 /// Waits the rest out. A do_after here would refuse those of eating, drinking and bandaging meanwhile.
-/datum/spell_slots/proc/wait_out_rest(mob/living/body)
-	var/datum/progressbar/bar = body.client ? new /datum/progressbar(body, SHORT_REST_DURATION, body) : null
+/datum/spell_slots/proc/wait_out_rest(mob/living/body, duration = SHORT_REST_DURATION)
+	var/datum/progressbar/bar = body.client ? new /datum/progressbar(body, duration, body) : null
 	var/datum/cogbar/cog = new(body)
 	var/started_at = world.time
 	var/next_look = started_at + REST_COMFORT_INTERVAL
 	. = TRUE
-	while(world.time < started_at + SHORT_REST_DURATION)
+	while(world.time < started_at + duration)
 		stoplag(1)
 		if(QDELETED(src) || !rest_is_valid(body))
 			. = FALSE
@@ -882,7 +910,9 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 			to_chat(body, span_warning("I cannot rest while I am casting, bound, held or this badly hurt."))
 		return FALSE
 
-	var/rest_time = DisplayTimeText(SHORT_REST_DURATION)
+	// Leaving the roof means moving, which breaks the rest, so the length is settled once.
+	var/duration = body.get_rest_duration()
+	var/rest_time = DisplayTimeText(duration)
 	var/rules_text = "I may eat, drink and talk. Moving away, getting up, being hurt, attacking or casting will interrupt it."
 	if(night_rest)
 		to_chat(body, span_notice("I cannot sleep, so I settle down for [rest_time] to take my long rest. [rules_text]"))
@@ -893,7 +923,7 @@ GLOBAL_LIST_INIT(pact_slot_rows, list(
 	else
 		to_chat(body, span_notice("I settle down for [rest_time], a short rest. An armed level comes back first, then the lowest. [rules_text]"))
 	begin_rest(body)
-	var/completed = wait_out_rest(body)
+	var/completed = wait_out_rest(body, duration)
 	if(QDELETED(src))
 		return FALSE
 	completed = completed && rest_is_valid(body)

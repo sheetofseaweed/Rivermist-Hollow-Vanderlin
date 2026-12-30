@@ -10,6 +10,8 @@
 	var/holy_area = FALSE
 	var/cell_area = FALSE
 	var/ceiling_protected = FALSE //Prevents tunneling into these from above
+	/// TRUE for a safe, comfortable building: it counts for two comforts of a short rest and shortens it.
+	var/rest_shelter = FALSE
 
 /area/indoors
 	name = "indoors rt"
@@ -556,6 +558,7 @@
 	background_track_night = null
 
 /area/indoors/town/magician
+	rest_shelter = TRUE
 	name = "Wizard's Tower"
 	icon_state = "magician"
 	ambient_index = AMBIENCE_MYSTICAL

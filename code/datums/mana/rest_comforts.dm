@@ -1,9 +1,9 @@
-// Comforts of a short rest: a fire, a meal, company, music and a seat decide what the rest returns.
+// Comforts of a short rest: a safe roof, a fire, a meal, company, music and a seat decide what it returns.
 
 /// Comforts gathered during one short rest. It listens to the rester and to those close by until deleted.
 /datum/rest_comforts
 	var/mob/living/rester
-	/// What was eaten or drunk during the rest, in words; null while nothing was.
+	/// What was eaten or drunk during the rest or shortly before it, in words; null while nothing was.
 	var/refreshment
 	/// The rester has said or emoted something during the rest.
 	var/rester_spoke = FALSE
@@ -17,6 +17,7 @@
 /datum/rest_comforts/New(mob/living/body)
 	. = ..()
 	rester = body
+	refreshment = rester.mind?.spell_slots?.get_recent_refreshment()
 	RegisterSignal(rester, COMSIG_MOB_FOOD_EAT, PROC_REF(on_meal))
 	RegisterSignal(rester, COMSIG_CARBON_SWALLOWED, PROC_REF(on_swallow))
 	RegisterSignal(rester, list(COMSIG_MOB_SAY, COMSIG_MOB_EMOTE), PROC_REF(on_rester_talk))
@@ -50,19 +51,13 @@
 	refreshment = "a meal"
 	tell_new_comforts()
 
-/// Anything drunk refreshes but water. Food reports its own bites, and smoke or a pressed rag is no drink.
 /datum/rest_comforts/proc/on_swallow(datum/source, list/swallowed, atom/vessel)
 	SIGNAL_HANDLER
 	if(refreshment)
 		return
-	if(istype(vessel, /obj/item/reagent_containers/food) || istype(vessel, /obj/item/clothing/face/cigarette) || istype(vessel, /obj/item/reagent_containers/glass/rag))
-		return
-	for(var/reagent_path in swallowed)
-		if(ispath(reagent_path, /datum/reagent/water))
-			continue
-		refreshment = istype(vessel, /obj/item/reagent_containers/glass/bowl) ? "a meal" : "a drink"
+	refreshment = get_swallowed_refreshment(swallowed, vessel)
+	if(refreshment)
 		tell_new_comforts()
-		return
 
 /datum/rest_comforts/proc/on_rester_talk(datum/source)
 	SIGNAL_HANDLER
@@ -78,18 +73,7 @@
 
 /// Every comfort the rester has now, in the order they are counted.
 /datum/rest_comforts/proc/get_comforts()
-	var/list/comforts = list()
-	if(rester.has_rest_fire())
-		comforts += REST_COMFORT_WARMTH
-	if(refreshment)
-		comforts += REST_COMFORT_REFRESHMENT
-	if(rester_spoke && company_spoke)
-		comforts += REST_COMFORT_COMPANY
-	if(rester.hears_played_music())
-		comforts += REST_COMFORT_MUSIC
-	if(rester.has_rest_seat())
-		comforts += REST_COMFORT_SEAT
-	return comforts
+	return rester.get_rest_comforts(refreshment, rester_spoke && company_spoke)
 
 /datum/rest_comforts/proc/get_tier()
 	return get_rest_tier(get_comforts())
@@ -106,10 +90,12 @@
 	for(var/comfort in get_comforts() - told)
 		told += comfort
 		switch(comfort)
+			if(REST_COMFORT_SHELTER)
+				to_chat(rester, span_notice("I am at ease under a safe roof."))
 			if(REST_COMFORT_WARMTH)
 				to_chat(rester, span_notice("The fire's warmth eases me."))
 			if(REST_COMFORT_REFRESHMENT)
-				to_chat(rester, span_notice("[capitalize(refreshment)] refreshes me."))
+				to_chat(rester, span_notice("With [refreshment] in me, I rest easier."))
 			if(REST_COMFORT_COMPANY)
 				to_chat(rester, span_notice("Good company lifts my rest."))
 			if(REST_COMFORT_MUSIC)
@@ -117,9 +103,25 @@
 			if(REST_COMFORT_SEAT)
 				to_chat(rester, span_notice("A proper seat takes the weight off me."))
 
-/// Rest tier for a list of comforts; more than three count as three.
+/// What was swallowed, in words. Null for water, smoke, a pressed rag, and food, which reports its own bites.
+/proc/get_swallowed_refreshment(list/swallowed, atom/vessel)
+	if(istype(vessel, /obj/item/reagent_containers/food) || istype(vessel, /obj/item/clothing/face/cigarette) || istype(vessel, /obj/item/reagent_containers/glass/rag))
+		return null
+	for(var/reagent_path in swallowed)
+		if(!ispath(reagent_path, /datum/reagent/water))
+			return istype(vessel, /obj/item/reagent_containers/glass/bowl) ? "a meal" : "a drink"
+	return null
+
+/// How many comforts this one counts for.
+/proc/get_rest_comfort_worth(comfort)
+	return comfort == REST_COMFORT_SHELTER ? REST_SHELTER_WORTH : 1
+
+/// Rest tier for a list of comforts; a worth above three counts as three.
 /proc/get_rest_tier(list/comforts)
-	return min(length(comforts), REST_TIER_FINE)
+	var/worth = 0
+	for(var/comfort in comforts)
+		worth += get_rest_comfort_worth(comfort)
+	return min(worth, REST_TIER_FINE)
 
 /proc/get_rest_tier_name(tier)
 	switch(tier)
@@ -140,7 +142,7 @@
 			return SHORT_REST_BUDGET_GOOD
 		if(REST_TIER_FINE)
 			return SHORT_REST_BUDGET_FINE
-	return SHORT_REST_BUDGET
+	return SHORT_REST_BUDGET_PLAIN
 
 /// Time a pact caster waits after a rest of this tier.
 /proc/get_rest_tier_pact_wait(tier)
@@ -153,13 +155,17 @@
 			return PACT_REST_COOLDOWN_FINE
 	return PACT_REST_COOLDOWN
 
-/// Names the comforts that count, the first three at most.
+/// Names the comforts that count, in order, until they make a fine rest.
 /proc/describe_rest_comforts(list/comforts, fire_name = "a fire", refreshment = "a meal")
 	var/list/names = list()
+	var/worth = 0
 	for(var/comfort in comforts)
-		if(length(names) >= REST_TIER_FINE)
+		if(worth >= REST_TIER_FINE)
 			break
+		worth += get_rest_comfort_worth(comfort)
 		switch(comfort)
+			if(REST_COMFORT_SHELTER)
+				names += "the shelter of a safe roof"
 			if(REST_COMFORT_WARMTH)
 				names += fire_name
 			if(REST_COMFORT_REFRESHMENT)
@@ -171,6 +177,33 @@
 			if(REST_COMFORT_SEAT)
 				names += "a seat"
 	return english_list(names)
+
+/// Comforts around this body, in the order they are counted. A safe roof stands in for the seat under it.
+/mob/living/proc/get_rest_comforts(refreshed = FALSE, has_company = FALSE)
+	var/list/comforts = list()
+	var/sheltered = has_rest_shelter()
+	if(sheltered)
+		comforts += REST_COMFORT_SHELTER
+	if(has_rest_fire())
+		comforts += REST_COMFORT_WARMTH
+	if(refreshed)
+		comforts += REST_COMFORT_REFRESHMENT
+	if(has_company)
+		comforts += REST_COMFORT_COMPANY
+	if(hears_played_music())
+		comforts += REST_COMFORT_MUSIC
+	if(!sheltered && has_rest_seat())
+		comforts += REST_COMFORT_SEAT
+	return comforts
+
+/// TRUE inside a building whose area is marked as a safe, comfortable refuge.
+/mob/living/proc/has_rest_shelter()
+	var/area/place = get_area(src)
+	return !!place?.rest_shelter
+
+/// How long a short rest begun here lasts.
+/mob/living/proc/get_rest_duration()
+	return has_rest_shelter() ? SHORT_REST_DURATION_SHELTER : SHORT_REST_DURATION
 
 /// TRUE on furniture made to sit or lie on, as opposed to a mount or a pillory.
 /proc/is_rest_furniture(atom/movable/surface)
@@ -191,12 +224,16 @@
 	var/atom/movable/surface = get_rest_surface()
 	return istype(surface, /obj/structure/bed) || istype(surface, /obj/structure/chair/bench)
 
-/// TRUE while a campfire, hearth or fire bowl burns close by; wall fires, torches and ovens do not count.
+/// TRUE while a fire one would sit by burns close; torches, candles, lamps, forges and furnaces do not count.
 /mob/living/proc/has_rest_fire()
-	var/static/list/warm_fires = typecacheof(list(
-		/obj/machinery/light/fueled/campfire,
-		/obj/machinery/light/fueled/hearth,
-		/obj/machinery/light/fueled/firebowl,
+	var/static/list/warm_fires = zebra_typecacheof(list(
+		/obj/machinery/light/fueled/campfire = TRUE,
+		/obj/machinery/light/fueled/hearth = TRUE,
+		/obj/machinery/light/fueled/firebowl = TRUE,
+		/obj/machinery/light/fueled/oven = TRUE,
+		/obj/machinery/light/fueled/wallfire = TRUE,
+		/obj/machinery/light/fueled/wallfire/candle = FALSE,
+		/obj/machinery/light/fueled/wallfire/floorcandle = FALSE,
 	))
 	var/turf/spot = get_turf(src)
 	if(!spot)
@@ -217,16 +254,8 @@
 
 /// Names the comforts here now, the rest they would make and what could still add to it.
 /datum/spell_slots/proc/describe_rest_now(mob/living/body)
-	var/list/present = list()
-	if(comforts)
-		present = comforts.get_comforts()
-	else
-		if(body.has_rest_fire())
-			present += REST_COMFORT_WARMTH
-		if(body.hears_played_music())
-			present += REST_COMFORT_MUSIC
-		if(body.has_rest_seat())
-			present += REST_COMFORT_SEAT
+	var/refreshment = comforts ? comforts.refreshment : get_recent_refreshment()
+	var/list/present = comforts ? comforts.get_comforts() : body.get_rest_comforts(refreshment)
 	var/tier = get_rest_tier(present)
 	var/gain = ""
 	// What a waiting long rest returns follows food and bed, so no number is promised for it here.
@@ -236,7 +265,7 @@
 		gain = ", then [DisplayTimeText(get_rest_tier_pact_wait(tier))] before the next"
 	else if(has_any_slots())
 		gain = ", [get_rest_tier_budget(tier) + (body.find_song_of_rest_bard() ? SONG_OF_REST_BONUS : 0)] slot levels"
-	var/what = length(present) ? capitalize(describe_rest_comforts(present, refreshment = comforts?.refreshment)) : "Nothing here to ease me"
+	var/what = length(present) ? capitalize(describe_rest_comforts(present, refreshment = refreshment)) : "Nothing here to ease me"
 	. = "[what]: a [get_rest_tier_name(tier)] rest[gain]."
 	if(tier >= REST_TIER_FINE)
 		return
@@ -247,3 +276,5 @@
 		missing += "company"
 	if(length(missing))
 		. += " [capitalize(english_list(missing))] would add to it."
+	if(!(REST_COMFORT_SHELTER in present))
+		. += " Under a safe roof in town I rest better and faster."

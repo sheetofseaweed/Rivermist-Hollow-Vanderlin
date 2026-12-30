@@ -160,7 +160,7 @@
 
 /datum/action/cooldown/spell/undirected/divine_smite
 	name = "Divine Smite"
-	desc = "Spend a spell slot to wreathe your next melee hit in radiance: fifteen holy fire per slot level, more against the undead."
+	desc = "Wreathe your next melee hit in radiance: fifteen holy fire per slot level, more against the undead. A smite charge pays for a level one smite, and a short rest returns every charge. With no charge left, or with a higher slot level armed, the smite spends a spell slot instead."
 	button_icon_state = "createlight"
 	sound = 'sound/magic/timestop.ogg'
 
@@ -179,6 +179,15 @@
 	slot_only = TRUE
 	learnable = FALSE
 	slot_label = "Divine Smite"
+	feature_id = FEATURE_DIVINE_SMITE
+	feature_rest = REST_SHORT
+
+/// A mind with no caster class gets slot state before the grant, so it can hold the charges too.
+/datum/action/cooldown/spell/undirected/divine_smite/Grant(mob/grant_to)
+	var/mob/living/holder = grant_to
+	if(istype(holder) && holder.mind && !holder.ensure_spell_slots_for_job())
+		holder.mind.ensure_spell_slots()
+	return ..()
 
 /datum/action/cooldown/spell/undirected/divine_smite/can_cast_spell(feedback)
 	. = ..()
@@ -186,9 +195,49 @@
 		return FALSE
 	return isliving(owner)
 
+/// One charge for a plain smite; an empty pool or a higher armed level leaves the slot to pay.
+/datum/action/cooldown/spell/undirected/divine_smite/get_feature_cost()
+	var/datum/spell_slots/slots = register_feature()
+	if(!slots || slots.get_feature_charges(feature_id) <= 0)
+		return 0
+	return slots.get_armed_level() > SPELL_SLOT_MIN ? 0 : 1
+
+/// Slots are the fallback, so an empty pool never blocks the cast on its own.
+/datum/action/cooldown/spell/undirected/divine_smite/feature_ready(feedback = TRUE)
+	register_feature()
+	return TRUE
+
+/// A charge stands in for the slot, but the forsaken are refused either way.
+/datum/action/cooldown/spell/undirected/divine_smite/slot_can_cast(feedback = TRUE)
+	var/mob/living/carbon/human/believer = owner
+	var/forsaken = istype(believer) && believer.cleric?.forsaken
+	if(!forsaken && get_feature_cost() > 0)
+		return TRUE
+	return ..()
+
+/// A spent charge makes this cast free of its slot and fixes it at the plain level.
+/datum/action/cooldown/spell/undirected/divine_smite/spend_feature(amount = 1)
+	. = ..()
+	if(.)
+		free_cast = TRUE
+		cast_slot_level = slot_level
+		owner.balloon_alert(owner, "[get_slot_label()]: charge")
+
+/datum/action/cooldown/spell/undirected/divine_smite/clear_slot_cast()
+	free_cast = FALSE
+	return ..()
+
+/datum/action/cooldown/spell/undirected/divine_smite/get_slot_cost_text()
+	return "a smite charge, or [..()]"
+
 /datum/action/cooldown/spell/undirected/divine_smite/cast(mob/living/cast_on)
 	. = ..()
 	var/level = get_effect_level() || 1
+	if(free_cast)
+		var/charges_left = get_spell_slots()?.get_feature_charges(feature_id) || 0
+		to_chat(owner, span_notice("I spend a smite charge. I have [charges_left] left."))
+	else if(uses_spell_slots())
+		to_chat(owner, span_notice("I spend a level [cast_slot_level] spell slot on my smite."))
 	// The second argument is the effect's length; null keeps its own.
 	cast_on.apply_status_effect(/datum/status_effect/divine_smite, null, cast_on.get_active_held_item(), level, get_casting_stat_multiplier())
 
@@ -202,6 +251,12 @@
 	var/smite_level = 1
 	/// The paladin's casting stat multiplier at the moment of the cast.
 	var/damage_multiplier = 1
+	/// Target of the latest swing; only a blow that lands makes it signal damage from its striker.
+	var/datum/weakref/watched_ref
+	/// TRUE once the latest weapon swing got past every defence.
+	var/tmp/swing_landed = FALSE
+	/// World time after which the latest punch can no longer land.
+	var/tmp/punch_ends = 0
 
 /atom/movable/screen/alert/status_effect/buff/divine_smite
 	name = "Divine Smite"
@@ -216,30 +271,73 @@
 		buffed_item = WEAKREF(I)
 		if(!I.light_outer_range && I.light_system == STATIC_LIGHT)
 			I.set_light(1)
+		RegisterSignal(I, COMSIG_ITEM_ATTACK, PROC_REF(item_swing))
 		RegisterSignal(I, COMSIG_ITEM_AFTERATTACK, PROC_REF(item_afterattack))
+		RegisterSignal(I, COMSIG_ITEM_ATTACK_QDELETED, PROC_REF(target_destroyed))
 	else
 		RegisterSignal(owner, COMSIG_MOB_ATTACK_HAND, PROC_REF(hand_attack))
 
 /datum/status_effect/divine_smite/on_remove()
 	. = ..()
+	stop_watching()
 	UnregisterSignal(owner, COMSIG_MOB_ATTACK_HAND)
 	if(buffed_item)
 		var/obj/item/I = buffed_item.resolve()
 		if(istype(I))
 			I.set_light(0)
-			UnregisterSignal(I, COMSIG_ITEM_AFTERATTACK)
+			UnregisterSignal(I, list(COMSIG_ITEM_ATTACK, COMSIG_ITEM_AFTERATTACK, COMSIG_ITEM_ATTACK_QDELETED))
+
+/// Forgets the last swing and listens for the new one to land.
+/datum/status_effect/divine_smite/proc/watch_target(mob/living/target)
+	stop_watching()
+	watched_ref = WEAKREF(target)
+	RegisterSignal(target, COMSIG_MOB_APPLY_DAMAGE, PROC_REF(on_target_struck))
+
+/datum/status_effect/divine_smite/proc/stop_watching()
+	var/mob/living/target = watched_ref?.resolve()
+	if(target)
+		UnregisterSignal(target, COMSIG_MOB_APPLY_DAMAGE)
+	watched_ref = null
+	swing_landed = FALSE
+
+/// A miss, dodge or parry never sets the striker on its target, not even a parry that bruises the arm.
+/datum/status_effect/divine_smite/proc/on_target_struck(mob/living/source, damage, damagetype, def_zone)
+	var/mob/living/striker = source.get_damage_attack_context()
+	if(!striker || damage <= 0)
+		return
+	if(buffed_item)
+		if(striker.get_active_held_item() == buffed_item.resolve())
+			swing_landed = TRUE
+		return
+	if(striker != owner || world.time > punch_ends)
+		return
+	stop_watching()
+	smite(source, owner)
+
+/datum/status_effect/divine_smite/proc/item_swing(obj/item/source, mob/living/target, mob/living/user, list/modifiers)
+	watch_target(target)
 
 /datum/status_effect/divine_smite/proc/item_afterattack(obj/item/source, atom/target, mob/user, proximity_flag, list/modifiers)
-	if(!proximity_flag || !isliving(target))
-		return
-	smite(target, user)
+	var/landed = swing_landed && proximity_flag && target == watched_ref?.resolve()
+	stop_watching()
+	if(landed)
+		smite(target, user)
+
+/// A landed blow that destroyed its target spends the smite with nothing left to burn.
+/datum/status_effect/divine_smite/proc/target_destroyed(obj/item/source, atom/target, mob/user, proximity_flag, list/modifiers)
+	if(swing_landed)
+		qdel(src)
+	else
+		stop_watching()
 
 /datum/status_effect/divine_smite/proc/hand_attack(datum/source, mob/living/carbon/human/M, mob/living/carbon/human/H, datum/martial_art/attacker_style)
 	if(!istype(M) || !istype(H))
 		return
 	if(!istype(M.used_intent, INTENT_HARM))
 		return
-	smite(H, M)
+	// The punch lands after its windup; the margin covers a slow tick.
+	punch_ends = world.time + M.used_intent.swingdelay + 0.5 SECONDS
+	watch_target(H)
 
 /datum/status_effect/divine_smite/proc/smite(mob/living/target, mob/user)
 	var/damage = DIVINE_SMITE_DAMAGE_PER_LEVEL * smite_level

@@ -68,26 +68,35 @@
 #define SHORT_REST_BASE_CHARGES 2
 #define SHORT_REST_ADVANCED_CHARGES 3
 #define SHORT_REST_DURATION (30 SECONDS)
-// Rest tiers: how many comforts counted, up to three.
+/// Length of a short rest that begins under a safe roof.
+#define SHORT_REST_DURATION_SHELTER (15 SECONDS)
+// Rest tiers: what the comforts are worth together, up to three.
 #define REST_TIER_ROUGH 0
 #define REST_TIER_PLAIN 1
 #define REST_TIER_GOOD 2
 #define REST_TIER_FINE 3
-/// Slot levels a plain rest returns; potions and the long rest use it too.
+/// Slot levels that a potion returns at once, and that every long rest returns before its share.
 #define SHORT_REST_BUDGET 8
-#define SHORT_REST_BUDGET_ROUGH 6
+// Slot levels a short rest returns by its tier.
+#define SHORT_REST_BUDGET_ROUGH 8
+#define SHORT_REST_BUDGET_PLAIN 9
 #define SHORT_REST_BUDGET_GOOD 10
 #define SHORT_REST_BUDGET_FINE 12
 /// Share of the body's maximum energy that a good or fine rest restores.
 #define REST_ENERGY_SHARE (1 / 3)
 // Comforts of a short rest, in the order they are counted and named.
+#define REST_COMFORT_SHELTER "shelter"
 #define REST_COMFORT_WARMTH "warmth"
 #define REST_COMFORT_REFRESHMENT "refreshment"
 #define REST_COMFORT_COMPANY "company"
 #define REST_COMFORT_MUSIC "music"
 #define REST_COMFORT_SEAT "seat"
+/// Comforts that a safe roof counts for; any other comfort counts for one.
+#define REST_SHELTER_WORTH 2
+/// Time before a rest within which a meal or a drink still refreshes it.
+#define REST_REFRESHMENT_MEMORY (5 MINUTES)
 /// Tiles within which a lit fire warms a resting body.
-#define REST_WARMTH_RANGE 2
+#define REST_WARMTH_RANGE 3
 /// Tiles within which another's talk is company for a resting body.
 #define REST_COMPANY_RANGE 3
 /// Tiles within which played music reaches a body, as for the music mood.
@@ -149,6 +158,7 @@
 #define FEATURE_KI "ki"
 #define FEATURE_HUNTERS_MARK "hunters_mark"
 #define FEATURE_ACTION_SURGE "action_surge"
+#define FEATURE_DIVINE_SMITE "divine_smite"
 /// Wild Shape charges per short rest.
 #define WILD_SHAPE_CHARGES 2
 /// Rage charges before the Expert and Master bonuses.
@@ -189,6 +199,8 @@
 #define UNDYING_SENTINEL_HEAL_PER_RANK 10
 /// Divine Smite holy fire per slot level.
 #define DIVINE_SMITE_DAMAGE_PER_LEVEL 15
+/// Free plain smites a paladin holds; a short rest returns them.
+#define DIVINE_SMITE_CHARGES 4
 /// Hunter's Mark length before upcasting, and the extra brute each of the hunter's hits deals.
 #define HUNTERS_MARK_DURATION (3 MINUTES)
 #define HUNTERS_MARK_BONUS_DAMAGE 5
