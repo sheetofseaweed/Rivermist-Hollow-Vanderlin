@@ -228,11 +228,15 @@ SUBSYSTEM_DEF(housing)
 	if(property_owners[property.property_id] || temporary_claims[property.property_id])
 		return FALSE
 
+	if(user.client.player_details.claimed_house)
+		return FALSE
+
 	// Check if user already has a property with this save_id (permanent or temporary)
 	if(player_owns_save_id(ckey, property.save_id))
 		return FALSE
 
 	// Set temporary claim
+	user.client.player_details.claimed_house = TRUE
 	temporary_claims[property.property_id] = list("ckey" = ckey, "slot" = slot)
 	property.owner_ckey = ckey
 	property.owner_property_slot = slot
@@ -473,12 +477,16 @@ SUBSYSTEM_DEF(housing)
 
 	// If already claimed by this user, allow saving
 	if(linked_property?.owner_ckey == user.ckey)
-		save_property_design(user)
+		ui_interact(user)
 		return
 
 	// Check if already claimed/owned
 	if(SShousing.property_owners[linked_property.property_id] || SShousing.temporary_claims[linked_property.property_id])
 		to_chat(user, span_warning("This property is already claimed!"))
+		return
+
+	if(user.client.player_details.claimed_house)
+		to_chat(user, span_warning("You have already claimed a house this round!"))
 		return
 
 	// Check if user already owns a property with this save_id
@@ -530,6 +538,51 @@ SUBSYSTEM_DEF(housing)
 	else
 		to_chat(user, span_warning("Failed to claim property!"))
 
+/obj/structure/sign/property_sign/claim/ui_interact(mob/user, datum/tgui/ui)
+	if(!linked_property || linked_property.owner_ckey != user.ckey)
+		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "PropertySign")
+		ui.open()
+
+/obj/structure/sign/property_sign/claim/ui_static_data(mob/user)
+	return list("slot" = linked_property?.owner_property_slot)
+
+/obj/structure/sign/property_sign/claim/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(. || linked_property?.owner_ckey != ui.user.ckey)
+		return
+	var/mob/user = ui.user
+	ui.close()
+	switch(action)
+		if("save")
+			save_property_design(user)
+		if("clone_key")
+			clone_key(user)
+
+/obj/structure/sign/property_sign/claim/proc/clone_key(mob/user)
+	var/list/door_access = get_door_access()
+	if(!door_access)
+		to_chat(user, span_warning("There is no lock on the door to copy a key for!"))
+		return
+	var/obj/item/key/new_key = new(get_turf(src))
+	new_key.lockids = door_access
+	user.put_in_hands(new_key)
+	to_chat(user, span_notice("You get a copy of the door key."))
+
+/obj/structure/sign/property_sign/claim/proc/get_door_access()
+	var/turf/corner = locate(linked_property.x, linked_property.y, z)
+	var/closest = INFINITY
+	for(var/turf/place as anything in CORNER_BLOCK(corner, linked_property.template_x, linked_property.template_y))
+		for(var/obj/structure/door/door in place)
+			var/datum/lock/key/door_lock = door.lock
+			var/distance = get_dist(src, door)
+			if(distance >= closest || !istype(door_lock) || !length(door_lock.lockid_list))
+				continue
+			closest = distance
+			. = door_lock.lockid_list.Copy()
+
 /obj/structure/sign/property_sign/claim/proc/save_property_design(mob/user)
 	if(!linked_property || linked_property.owner_ckey != user.ckey)
 		return
@@ -537,10 +590,6 @@ SUBSYSTEM_DEF(housing)
 	var/slot = linked_property.owner_property_slot
 	if(!slot)
 		to_chat(user, span_warning("No slot assigned to this property!"))
-		return
-
-	var/confirm = alert(user, "Save the current state to design slot [slot]?", "Save Property", "Yes", "No")
-	if(confirm != "Yes")
 		return
 
 	if(SShousing.save_property(linked_property, user.ckey, slot))

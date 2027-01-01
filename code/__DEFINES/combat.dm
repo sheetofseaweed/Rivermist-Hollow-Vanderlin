@@ -581,3 +581,10 @@ GLOBAL_LIST_INIT(shove_disarming_types, typecacheof(list(
 #define BIND_FOOT_R "bind_foot_r"
 #define BIND_TORSO "bind_torso"
 #define BIND_NECK "bind_neck"
+
+/// Shortest windup, in deciseconds, that outlines the swinger.
+#define SWING_TELEGRAPH_MIN 4
+/// The effect outlives the windup by this much, so the disrupt check after the sleep can still read it.
+#define SWING_WINDUP_GRACE 2
+/// Windup of the heaviest animals, in deciseconds.
+#define BEAST_HEAVY_WINDUP 7

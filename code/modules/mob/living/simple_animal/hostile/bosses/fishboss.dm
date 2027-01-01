@@ -23,8 +23,8 @@
 	melee_damage_lower = 65
 	melee_damage_upper = 90
 	attack_windup = BEAST_HEAVY_WINDUP
-	health = 4500
-	maxHealth = 4500
+	health = 2500
+	maxHealth = 2500
 	base_strength = 18
 	base_perception = 15
 	base_intelligence = 12
@@ -34,12 +34,14 @@
 	base_fortune = 14
 	projectiletype = /obj/projectile/bullet/reusable/deepone
 	projectilesound = 'sound/combat/wooshes/punch/punchwoosh (1).ogg'
-	patron = /datum/patron/divine/abyssor
+	patron = /datum/patron/faerun/evil_gods/Umberlee
 
 	animal_type = /datum/blood_type/human/triton
 	stat_attack = SOFT_CRIT
 	loot = list(/obj/item/weapon/mace/goden/deepduke)
 	ai_controller = /datum/ai_controller/fishboss
+	var/max_minions = 6
+	var/minion_reserve = 12
 	var/list/phase_messages = list(
 		"<span class='warning'>The Duke of the Deep's eyes glow with an intense blue light as its skin starts to shift!</span>",
 		"<span class='warning'>The Duke of the Deep roars in anger as barnacles and coral formations burst from its skin!</span>",
@@ -54,6 +56,7 @@
 /mob/living/simple_animal/hostile/boss/fishboss/Initialize()
 	. = ..()
 	AddComponent(/datum/component/ai_aggro_system)
+	AddComponent(/datum/component/minion_tracker)
 	RegisterSignal(src, COMSIG_LIVING_HEALTH_UPDATE, PROC_REF(check_phase_transition))
 	// Create unique name from list of possibilities
 	var/list/possible_titles = list(
@@ -73,6 +76,15 @@
 			color = "#DDFFEE"
 		if("blue")
 			color = "#DDEEFF"
+
+/mob/living/simple_animal/hostile/boss/fishboss/proc/get_minion_places()
+	return max(0, min(max_minions - ai_controller.blackboard[BB_MINION_COUNT], minion_reserve))
+
+/mob/living/simple_animal/hostile/boss/fishboss/proc/add_minion(mob/living/minion)
+	minion_reserve--
+	ai_controller.set_blackboard_key(BB_MINION_COUNT, ai_controller.blackboard[BB_MINION_COUNT] + 1)
+	var/datum/component/minion_tracker/tracker = GetComponent(/datum/component/minion_tracker)
+	tracker.register_minion(minion)
 
 /mob/living/simple_animal/hostile/boss/fishboss/proc/check_phase_transition()
 	if(!ai_controller)
