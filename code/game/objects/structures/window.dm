@@ -36,7 +36,8 @@
 		AddComponent(/datum/component/repairable, repair_thresholds, broken_repair,  'sound/misc/wood_saw.ogg', repair_skill)
 
 /obj/structure/window/Destroy()
-	GLOB.acoustic_system?.m2_invalidate_geometry(get_turf(src))
+	if(GLOB.acoustic_system?.m2_geometry_invalidation_enabled())
+		GLOB.acoustic_system.m2_invalidate_geometry(get_turf(src))
 	return ..()
 
 /obj/structure/window/Moved(atom/old_loc, movement_dir, forced, list/old_locs)
@@ -44,7 +45,8 @@
 	var/turf/old_turf = get_turf(old_loc)
 	var/turf/new_turf = get_turf(src)
 	if(old_turf != new_turf)
-		GLOB.acoustic_system?.m2_invalidate_geometry(new_turf ? new_turf : old_turf)
+		if(GLOB.acoustic_system?.m2_geometry_invalidation_enabled())
+			GLOB.acoustic_system.m2_invalidate_geometry(new_turf ? new_turf : old_turf)
 	return .
 
 /obj/structure/window/get_explosion_resistance()

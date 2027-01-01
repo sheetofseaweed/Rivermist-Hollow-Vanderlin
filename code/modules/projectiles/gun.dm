@@ -84,7 +84,7 @@
 		shake_camera(user, recoil + 1, recoil)
 
 	// The report and its ammunition-owned reflection tail are separate events.
-	playsound(user, fire_sound, fire_sound_volume, vary_fire_sound, acoustic_profile = /datum/acoustic_event_profile/weapon_report)
+	playsound(user, fire_sound, fire_sound_volume, vary_fire_sound, acoustic_profile = /datum/acoustic_event_profile/weapon_report, ignore_walls = FALSE)
 	play_fire_sound_tail(get_turf(src), FALSE, acoustic_firing_casing || chambered, acoustic_firing_casing_type)
 	acoustic_firing_casing = null
 	acoustic_firing_casing_type = null

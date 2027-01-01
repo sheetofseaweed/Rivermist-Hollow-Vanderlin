@@ -45,7 +45,7 @@ GLOBAL_LIST_EMPTY(created_sound_groups)
 	var/start_volume
 	/// (soundfile) Played before starting the mid_sounds loop.
 	var/start_sound
-	/// How long to wait before starting the main loop after playing start_sound.
+	/// How long to wait before starting the main sound loop after playing start_sound.
 	var/start_length
 	/// Override for volume of end sound.
 	var/end_volume
@@ -99,6 +99,8 @@ GLOBAL_LIST_EMPTY(created_sound_groups)
 	var/last_acoustic_refresh_time
 	/// Whether this loop is waiting in SSoundloopers' bounded acoustic queue.
 	var/acoustic_dispatch_pending = FALSE
+	/// Initial full-acoustic playback has not yet been dispatched.
+	var/acoustic_initial_dispatch_pending = FALSE
 
 /datum/looping_sound/New(_parent, start_immediately=FALSE, _direct=FALSE, _channel = 0)
 	if(islist(_parent))
@@ -154,6 +156,7 @@ GLOBAL_LIST_EMPTY(created_sound_groups)
 		last_loop_attempt_time = null
 		last_acoustic_refresh_time = null
 		active_sound = null
+		acoustic_initial_dispatch_pending = FALSE
 		if(acoustic_dispatch_pending)
 			SSsoundloopers.remove_acoustic_dispatch(src)
 	if(on_behalf_of)
@@ -193,12 +196,23 @@ GLOBAL_LIST_EMPTY(created_sound_groups)
 
 /// How often the server should refresh this loop's listener-specific state.
 /// Ordinary loops retain their configured mid_length cadence. Acoustic loops
-/// refresh at the shorter of mid_length and acoustic_refresh_interval.
+/// refresh no more frequently than the 10-decisecond minimum.
 /datum/looping_sound/proc/get_process_interval()
 	if(!acoustic_profile)
 		return mid_length
-	var/refresh_interval = acoustic_refresh_interval > 0 ? acoustic_refresh_interval : 10
-	return max(1, min(mid_length, refresh_interval))
+	var/refresh_interval = get_acoustic_refresh_interval()
+	var/logical_interval = max(10, mid_length)
+	return min(logical_interval, refresh_interval)
+
+/// Resolve the profile-specific cadence once per scheduler decision. Persistent
+/// ambience deliberately refreshes less often than weapon reports and tails.
+/datum/looping_sound/proc/get_acoustic_refresh_interval()
+	var/refresh_interval = max(10, acoustic_refresh_interval > 0 ? acoustic_refresh_interval : 10)
+	if(acoustic_profile && GLOB.acoustic_system)
+		var/datum/acoustic_event_profile/profile = GLOB.acoustic_system.resolve_event_profile(acoustic_profile)
+		if(profile)
+			refresh_interval = max(refresh_interval, profile.loop_refresh_interval)
+	return refresh_interval
 
 /// True only for full-propagation loops, which are the expensive refreshes budgeted by SSoundloopers.
 /datum/looping_sound/proc/uses_full_acoustic_dispatch()
@@ -209,7 +223,8 @@ GLOBAL_LIST_EMPTY(created_sound_groups)
 
 /// Whether the next logical mid_length attempt is due; does not consume the cadence.
 /datum/looping_sound/proc/is_loop_attempt_due(current_time)
-	return isnull(last_loop_attempt_time) || current_time > last_loop_attempt_time + max(0, mid_length)
+	var/attempt_interval = acoustic_profile ? max(10, mid_length) : max(0, mid_length)
+	return isnull(last_loop_attempt_time) || current_time > last_loop_attempt_time + attempt_interval
 
 /// Returns TRUE once per configured mid_length cadence, regardless of the chance result.
 /datum/looping_sound/proc/should_attempt_loop(current_time)
@@ -222,7 +237,7 @@ GLOBAL_LIST_EMPTY(created_sound_groups)
 /datum/looping_sound/proc/should_refresh_acoustic(current_time)
 	if(!acoustic_profile || isnull(active_sound))
 		return FALSE
-	var/refresh_interval = acoustic_refresh_interval > 0 ? acoustic_refresh_interval : 10
+	var/refresh_interval = get_acoustic_refresh_interval()
 	return isnull(last_acoustic_refresh_time) || current_time > last_acoustic_refresh_time + refresh_interval
 
 /// Consume one logical loop iteration, preserving max_loops as a count of mid_length attempts.
@@ -236,6 +251,11 @@ GLOBAL_LIST_EMPTY(created_sound_groups)
 
 /datum/looping_sound/proc/sound_loop()
 //	START_PROCESSING(SSsoundloopers, src)
+	// Map-loaded acoustic loops can be registered before any client exists.
+	// Do not resolve listeners, room profiles, or routes until playback can
+	// actually be delivered.
+	if(acoustic_profile && !length(GLOB.clients))
+		return 0
 	if(!cursound)
 		cursound = get_sound(starttime)
 
@@ -365,15 +385,24 @@ GLOBAL_LIST_EMPTY(created_sound_groups)
 	timerid = null
 	if(stopped)
 		return
+	if(uses_full_acoustic_dispatch())
+		// Initial full propagation must use the same bounded queue as later
+		// refreshes; calling sound_loop() here would bypass its per-tick budget.
+		acoustic_initial_dispatch_pending = TRUE
+		starttime = world.time
+		SSsoundloopers.queue_acoustic_dispatch(src)
+		START_PROCESSING(SSsoundloopers, src)
+		return
 	if(sound_loop())
 		return
 	START_PROCESSING(SSsoundloopers, src)
 
-/// Simple proc that's executed when the looping sound is stopped, so that the `end_sound` can be played, if there's one.
+/// Simple proc that's executed when the sound loop is stopped, so that the `end_sound` can be played, if there's one.
 /datum/looping_sound/proc/on_stop()
 //	play(end_sound)
 	if(acoustic_dispatch_pending)
 		SSsoundloopers.remove_acoustic_dispatch(src)
+	acoustic_initial_dispatch_pending = FALSE
 	active_sound = null
 	last_loop_attempt_time = null
 	last_acoustic_refresh_time = null

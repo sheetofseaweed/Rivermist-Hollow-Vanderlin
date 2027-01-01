@@ -22,6 +22,9 @@
 	cartridge_wording = "ball"
 	var/rammed = FALSE
 	load_sound = 'sound/foley/nockarrow.ogg'
+	// Keep enough headroom for the ammunition-owned reflection tail. The tail
+	// bank targets 1.5x this report volume; the BYOND volume ceiling is 100.
+	fire_sound_volume = 60
 	fire_sound = 'modular_rmh/sound/combat/ranged/puffershot.ogg' // now we have a fucking sound for the fucking GUN, that wasn't hard was it?
 	equip_sound = 'sound/foley/gun_equip.ogg'
 	pickup_sound = 'sound/foley/gun_equip.ogg'

@@ -22,6 +22,9 @@
 /datum/acoustic_event_profile
 	/// Selects the event's propagation algorithm.
 	var/pipeline = ACOUSTIC_PIPELINE_DIRECT
+	/// Minimum interval between listener-state refreshes for persistent loops.
+	/// One-shot events ignore this value.
+	var/loop_refresh_interval = 10
 
 	/// Relative energy represented by low, mid and high frequency bands.
 	var/low_band_weight = 0.30
@@ -140,8 +143,12 @@
 /// A fixed reference volume keeps route coverage stable while actual playback
 /// volume remains listener-specific.
 /datum/acoustic_event_profile/ambient_loop
-	pipeline = ACOUSTIC_PIPELINE_FULL
-	propagation_reference_volume = 100
+	// Persistent ambience must not rebuild a full route map every second. Its
+	// normal looping-sound delivery is already range-bounded and listener-local;
+	// reserve full propagation for discrete reports, tails, explosions, and
+	// similarly important events.
+	pipeline = ACOUSTIC_PIPELINE_DIRECT
+	loop_refresh_interval = 30
 	low_band_weight = 0.35
 	mid_band_weight = 0.45
 	high_band_weight = 0.20

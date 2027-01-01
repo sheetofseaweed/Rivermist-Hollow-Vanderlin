@@ -34,7 +34,7 @@
 		return
 
 	var/datum/acoustic_system/acoustics = GLOB.acoustic_system
-	var/datum/acoustic_event_profile/resolved_profile = acoustics.resolve_event_profile(acoustic_profile)
+	var/datum/acoustic_event_profile/resolved_profile = acoustics ? acoustics.resolve_event_profile(acoustic_profile) : null
 	if(resolved_profile && !acoustics.m2_validate_integration_contract())
 		// Preserve native RMH playback while the acoustic integration is not
 		// ready. Do not run route search against missing or partial host services.

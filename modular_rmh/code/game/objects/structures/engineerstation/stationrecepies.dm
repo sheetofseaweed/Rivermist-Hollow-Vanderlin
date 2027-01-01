@@ -77,7 +77,7 @@
 	name = "Lead balls"
 	category = "Tools&Ammo"
 	desc = "Five lead balls. Fits every musket out there."
-	created_item = /obj/item/ammo_casing/caseless/bullet
+	created_item = /obj/item/ammo_casing/caseless/bullet/musket
 	output_amount = 5
 	resource_costs = list(
 		"tin" = 1,

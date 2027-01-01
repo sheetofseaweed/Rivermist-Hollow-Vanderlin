@@ -39,6 +39,7 @@ SUBSYSTEM_DEF(sounds)
 /datum/controller/subsystem/sounds/Initialize()
 	setup_available_channels()
 	find_all_available_sounds()
+	sound_lengths = list()
 
 	if(!(RUST_G))
 		to_chat(world, span_boldnotice("Sounds subsystem: No rust_g detected."))
@@ -49,6 +50,7 @@ SUBSYSTEM_DEF(sounds)
 		sounds_to_precache |= GLOB.ambience_assoc_sounds[key]
 
 	precache_sounds()
+	precache_acoustic_sound_lengths()
 
 	. = ..()
 
@@ -170,6 +172,19 @@ SUBSYSTEM_DEF(sounds)
 		sound_lengths[sound_path] = text2num(sound_lengths[sound_path])
 
 	sounds_to_precache = null
+
+/// Powder reports and reflection tails are used on demand, so include their
+/// lengths in the startup batch instead of making the first shot synchronously
+/// query rust_g.
+/datum/controller/subsystem/sounds/proc/precache_acoustic_sound_lengths()
+	cache_sounds(list(
+		'modular_rmh/sound/soundtails/tail_indoors_small_close_06.ogg',
+		'modular_rmh/sound/soundtails/tail_indoors_large_close_01.ogg',
+		'modular_rmh/sound/soundtails/tail_urban_city_close_01.ogg',
+		'modular_rmh/sound/soundtails/tail_urban_town_mid_04.ogg',
+		'modular_rmh/sound/soundtails/noise_field_mid_end_02.ogg',
+		'modular_rmh/sound/soundtails/reflection_sniper_02.ogg',
+	))
 
 /// Cache a list of sound lengths.
 /datum/controller/subsystem/sounds/proc/cache_sounds(list/paths)

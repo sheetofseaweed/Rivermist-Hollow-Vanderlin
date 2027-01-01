@@ -120,6 +120,7 @@
 /datum/acoustic_system/proc/m2_get_portal_structure(turf/T)
 	if(!T)
 		return null
+	m2_ensure_topology_current()
 
 	// Most queried turfs are not doors or windows. Cache both positive and
 	// negative results for the current topology generation so route expansion
@@ -237,6 +238,7 @@
 /datum/acoustic_system/proc/m2_get_or_create_portal(turf/portal_turf)
 	if(!portal_turf)
 		return null
+	m2_ensure_topology_current()
 
 	var/datum/acoustic_portal/P = m2_portal_by_turf[portal_turf]
 	if(P)
@@ -271,6 +273,7 @@
 /datum/acoustic_system/proc/m2_get_or_create_compartment(turf/start_turf)
 	if(!start_turf)
 		return null
+	m2_ensure_topology_current()
 
 	// Resolve cached positive and negative results before classifying the turf.
 	// The previous order repeated portal/floor checks for every route edge even
@@ -525,14 +528,26 @@
 	 * the old compartment on the rest of its footprint. Structural changes
 	 * are infrequent compared with sound playback, so discard the topology
 	 * snapshot atomically rather than retaining partially stale regions.
+	 *
+	 * The rebuild itself is deferred until the next topology read. Map loading
+	 * and batch structure edits can touch thousands of atoms in one burst; doing
+	 * a full qdel/rebuild for each callback was the round-start lag spike.
 	 */
 	var/old_generation = m2_topology_generation
 	var/entries_before_clear = length(m2_propagation_cache)
 	m2_geometry_invalidations++
-	m2_route_cache_entries_cleared += entries_before_clear
-	reset_m2_topology()
-	m2_last_geometry_invalidation = "[changed_atom.type] at ([changed_turf.x],[changed_turf.y],[changed_turf.z]); generation [old_generation]->[m2_topology_generation]; propagation entries cleared=[entries_before_clear]."
+	if(!m2_topology_dirty)
+		m2_route_cache_entries_cleared += entries_before_clear
+		clear_m2_route_caches()
+		m2_topology_dirty = TRUE
+	m2_last_geometry_invalidation = "[changed_atom.type] at ([changed_turf.x],[changed_turf.y],[changed_turf.z]); generation [old_generation]->deferred; propagation entries cleared=[entries_before_clear]."
 	return TRUE
+
+
+/datum/acoustic_system/proc/m2_ensure_topology_current()
+	if(!m2_topology_dirty)
+		return
+	reset_m2_topology()
 
 
 /**
@@ -548,6 +563,7 @@
 	var/turf/changed_turf = get_turf(changed_atom)
 	if(!changed_turf)
 		return FALSE
+	m2_ensure_topology_current()
 
 	var/datum/acoustic_portal/P = m2_portal_by_turf[changed_turf]
 	if(!P)
@@ -570,6 +586,15 @@
 		var/list/dependent_keys = m2_route_cache_portal_dependencies[portal_turf]
 		if(islist(dependent_keys))
 			cache_keys_to_remove |= dependent_keys
+
+	// A partial route search has not examined the entire reachable graph, so
+	// its portal dependency list cannot prove that an unvisited portal is
+	// irrelevant. Invalidate every cached partial map on any portal change.
+	// Complete maps retain the cheaper reverse-dependency invalidation above.
+	for(var/cache_key in m2_propagation_cache)
+		var/list/cache_entry = m2_propagation_cache[cache_key]
+		if(cache_entry && cache_entry["search_complete"] != TRUE)
+			cache_keys_to_remove |= cache_key
 
 	var/invalidated_cache_count = 0
 	for(var/cache_key_to_remove in cache_keys_to_remove)
@@ -1469,7 +1494,7 @@
 			dependent_keys += cache_key
 
 
-/** Evict least-recently-used completed maps until both cache budgets fit. */
+/** Evict least-recently-used reusable maps until both cache budgets fit. */
 /datum/acoustic_system/proc/m2_trim_propagation_cache()
 	while(length(m2_propagation_cache) > m2_max_route_cache_entries || m2_route_cache_turf_entries > m2_max_route_cache_turf_entries)
 		var/oldest_key
@@ -1489,6 +1514,7 @@
 /datum/acoustic_system/proc/m2_get_full_transmission_map(turf/source_turf, max_distance, datum/acoustic_event_profile/profile, list/distance_map_out, source_volume = 50, falloff_max_distance = SOUND_RANGE, falloff_distance = SOUND_DEFAULT_FALLOFF_DISTANCE, falloff_exponent = SOUND_FALLOFF_EXPONENT, ignore_walls = FALSE)
 	if(!source_turf)
 		return null
+	m2_ensure_topology_current()
 
 	var/low_weight = profile ? profile.low_band_weight : 0.30
 	var/mid_weight = profile ? profile.mid_band_weight : 0.45
@@ -1549,27 +1575,38 @@
 	if(transmission["_acoustic_complete"] != TRUE)
 		m2_route_searches_truncated++
 
-	// Only complete maps are reusable. Partial searches are reported but never
-	// cached as if they described the full reachable acoustic region.
+	// Do not cache a budget-truncated map as a normal reusable map. The
+	// dispatcher treats an absent turf as inaudible, so reusing a partial map
+	// would turn an expansion-budget decision into a persistent false negative.
+	// Full maps remain reusable; a partial result is returned for this dispatch
+	// only and will be rebuilt if another event needs it.
 	var/is_complete = transmission["_acoustic_complete"] == TRUE
-	if(is_complete)
-		var/list/portal_dependencies = transmission["_acoustic_portal_dependencies"]
-		var/turf_entry_count = length(distances)
-		m2_route_cache_clock++
-		var/list/new_cache_entry = list(
-			"transmission" = transmission,
-			"distances" = distances,
-			"max_distance" = max_distance,
-			"complete" = TRUE,
-			"turf_entries" = turf_entry_count,
-			"last_used" = m2_route_cache_clock,
-			"portal_dependencies" = islist(portal_dependencies) ? portal_dependencies.Copy() : list()
-		)
-		m2_propagation_cache[cache_key] = new_cache_entry
-		m2_route_cache_turf_entries += turf_entry_count
-		m2_route_cache_peak_turf_entries = max(m2_route_cache_peak_turf_entries, m2_route_cache_turf_entries)
-		m2_register_propagation_cache_entry(cache_key, new_cache_entry)
-		m2_trim_propagation_cache()
+	if(!is_complete)
+		if(distance_map_out)
+			distance_map_out.Cut()
+			for(var/turf/T as anything in distances)
+				distance_map_out[T] = distances[T]
+		return transmission
+
+	var/list/portal_dependencies = transmission["_acoustic_portal_dependencies"]
+	var/turf_entry_count = length(distances)
+	m2_route_cache_clock++
+	var/list/new_cache_entry = list(
+		"transmission" = transmission,
+		"distances" = distances,
+		"max_distance" = max_distance,
+		// Only complete searches reach this cache.
+		"complete" = TRUE,
+		"search_complete" = TRUE,
+		"turf_entries" = turf_entry_count,
+		"last_used" = m2_route_cache_clock,
+		"portal_dependencies" = islist(portal_dependencies) ? portal_dependencies.Copy() : list()
+	)
+	m2_propagation_cache[cache_key] = new_cache_entry
+	m2_route_cache_turf_entries += turf_entry_count
+	m2_route_cache_peak_turf_entries = max(m2_route_cache_peak_turf_entries, m2_route_cache_turf_entries)
+	m2_register_propagation_cache_entry(cache_key, new_cache_entry)
+	m2_trim_propagation_cache()
 
 	if(distance_map_out)
 		distance_map_out.Cut()

@@ -64,7 +64,12 @@
 		acoustics.m2_last_tail_diagnostic = "Missing room key. bank=[bank_type] profile=[source_room.type] key=[tail_key]"
 		return FALSE
 
-	var/tail_sound = soundbank.room_tails[tail_key]
+	// Keep room-tail selection in the same ammunition-owned resolver used by
+	// the Rimstation implementation. The explicit bank lookup above remains so
+	// diagnostics can distinguish a missing bank from a missing room entry.
+	var/tail_sound = acoustics.get_ammunition_room_tail(fired_ammunition, source_room, was_suppressed)
+	if(!tail_sound && islist(soundbank.room_tails) && soundbank.room_tails[tail_key])
+		tail_sound = soundbank.room_tails[tail_key]
 	if(!tail_sound)
 		acoustics.m2_tail_missing_sound++
 		acoustics.m2_last_tail_diagnostic = "Missing sound. bank=[bank_type] key=[tail_key] resource=[tail_sound]"
@@ -87,11 +92,13 @@
 
 	// The soundbank volume is a floor; the weapon's configured report volume
 	// is the reference. The bank multiplier targets the requested 1.5:1 tail-to-report
-	// ratio, while respecting BYOND's 100 cap.
+	// ratio, while respecting BYOND's 100 cap. This is a playback-volume ratio;
+	// room gain, wall transmission and distance still affect what a listener hears.
 	var/report_volume = max(0, fire_sound_volume)
 	var/scaled_tail_volume = round(report_volume * soundbank.tail_report_volume_multiplier)
 	var/effective_tail_volume = min(100, max(soundbank.tail_volume, scaled_tail_volume))
 	var/achieved_tail_report_ratio = report_volume > 0 ? (effective_tail_volume / report_volume) : 0
+	var/tail_volume_headroom_limited = scaled_tail_volume > 100
 
 	var/list/delivery_stats = list()
 	playsound(
@@ -103,6 +110,7 @@
 		channel = acoustic_tail_channel,
 		acoustic_profile = soundbank.tail_acoustic_profile,
 		acoustic_delivery_stats = delivery_stats,
+		ignore_walls = FALSE,
 	)
 
 	// Subsystem sound lengths are deciseconds. Use a safe fallback when rust_g is absent.
@@ -136,7 +144,7 @@
 		acoustics.m2_last_tail_diagnostic = "Tail resolved but no local playback was submitted. source=[source_position] area=[source_area_type] profile=[source_room.type] key=[tail_key] candidates=[candidate_count] audible_distance=[audible_distance] [listener_detail]"
 		return FALSE
 	acoustics.m2_tail_submitted_to_clients++
-	acoustics.m2_last_tail_diagnostic = "Submitted [tail_sound] key=[tail_key] source=[source_position] area=[source_area_type] profile=[source_room.type] propagation=[propagation_status] expanded=[propagation_expanded] pending=[propagation_pending] candidates=[candidate_count] submitted=[submitted_count] [listener_detail] casing=[fired_casing_type] bank=[bank_type] report_volume=[report_volume] tail_volume=[effective_tail_volume] tail_multiplier=[soundbank.tail_report_volume_multiplier] achieved_ratio=[round(achieved_tail_report_ratio, 0.01)]"
+	acoustics.m2_last_tail_diagnostic = "Submitted [tail_sound] key=[tail_key] source=[source_position] area=[source_area_type] profile=[source_room.type] propagation=[propagation_status] expanded=[propagation_expanded] pending=[propagation_pending] candidates=[candidate_count] submitted=[submitted_count] [listener_detail] casing=[fired_casing_type] bank=[bank_type] report_volume=[report_volume] tail_volume=[effective_tail_volume] tail_multiplier=[soundbank.tail_report_volume_multiplier] achieved_ratio=[round(achieved_tail_report_ratio, 0.01)] headroom_limited=[tail_volume_headroom_limited]"
 	return TRUE
 
 
@@ -145,6 +153,129 @@
 	if(acoustic_tail_channel)
 		SSsounds.free_sound_channel(acoustic_tail_channel)
 		acoustic_tail_channel = null
+
+
+/// Cannon fire bypasses /obj/item/gun and therefore needs its own report-tail
+/// dispatch. Keep this on the acoustic firearm module so it shares the same
+/// room selection, propagation, diagnostics, and volume rules as gun tails.
+/obj/structure/cannon
+	/// One reusable playback channel for the cannon's reflection tail.
+	var/acoustic_tail_channel = null
+	/// Timer that releases the reserved channel after the current tail ends.
+	var/acoustic_tail_timer = null
+
+
+/obj/structure/cannon/proc/play_cannon_sound_tail(turf/firing_origin)
+	if(!firing_origin)
+		return FALSE
+
+	var/datum/acoustic_system/acoustics = GLOB.acoustic_system
+	if(!acoustics)
+		return FALSE
+	if(!acoustics.m2_validate_integration_contract())
+		acoustics.m2_last_tail_diagnostic = "Tail suppressed: RMH acoustic integration contract is not ready. [acoustics.m2_integration_last_diagnostic]"
+		return FALSE
+	acoustics.m2_tail_events_attempted++
+	acoustics.m2_last_tail_source_turf = firing_origin
+	acoustics.m2_last_tail_diagnostic = "Cannon tail dispatch started."
+
+	var/datum/acoustic_room_profile/source_room = acoustics.get_room_profile(firing_origin)
+	var/area/source_area = get_area(firing_origin)
+	var/source_area_type = source_area ? source_area.type : "no area"
+	if(!source_room)
+		acoustics.m2_last_tail_diagnostic = "Cannon tail has no source room profile."
+		return FALSE
+
+	var/datum/acoustic_soundbank/soundbank = acoustics.get_ammunition_soundbank_type(/datum/acoustic_soundbank/cannon_report)
+	if(!soundbank)
+		acoustics.m2_tail_missing_bank++
+		acoustics.m2_last_tail_diagnostic = "Cannon tail soundbank failed to resolve."
+		return FALSE
+
+	var/tail_key = source_room.room_sound_tail
+	if(!tail_key)
+		acoustics.m2_tail_missing_room_key++
+		acoustics.m2_last_tail_diagnostic = "Cannon tail has no room key. profile=[source_room.type]"
+		return FALSE
+
+	var/tail_sound = islist(soundbank.room_tails) ? soundbank.room_tails[tail_key] : null
+	if(!tail_sound)
+		acoustics.m2_tail_missing_sound++
+		acoustics.m2_last_tail_diagnostic = "Missing cannon tail sound. key=[tail_key] resource=[tail_sound]"
+		return FALSE
+
+	// Cannon fire bypasses /obj/item/gun, so it needs the same managed channel
+	// lifecycle explicitly. Repeated shots replace the previous tail cleanly.
+	if(!acoustic_tail_channel)
+		acoustic_tail_channel = SSsounds.reserve_sound_channel(src)
+	if(!acoustic_tail_channel)
+		acoustics.m2_tail_no_channel++
+		acoustics.m2_last_tail_diagnostic = "Unable to reserve cannon tail playback channel."
+		return FALSE
+	if(acoustic_tail_timer)
+		deltimer(acoustic_tail_timer)
+		acoustic_tail_timer = null
+
+	var/report_volume = 60
+	var/scaled_tail_volume = round(report_volume * soundbank.tail_report_volume_multiplier)
+	var/effective_tail_volume = min(100, max(soundbank.tail_volume, scaled_tail_volume))
+	var/achieved_tail_report_ratio = report_volume > 0 ? (effective_tail_volume / report_volume) : 0
+	var/tail_volume_headroom_limited = scaled_tail_volume > 100
+	var/list/delivery_stats = list()
+	playsound(
+		firing_origin,
+		tail_sound,
+		effective_tail_volume,
+		FALSE,
+		soundbank.tail_range,
+		channel = acoustic_tail_channel,
+		acoustic_profile = soundbank.tail_acoustic_profile,
+		acoustic_delivery_stats = delivery_stats,
+		ignore_walls = FALSE,
+	)
+
+	var/tail_lifetime = 30
+	if(RUST_G)
+		var/tail_duration = SSsounds.get_sound_length(tail_sound)
+		if(tail_duration > 0)
+			tail_lifetime = max(1, round(tail_duration) + 1)
+	acoustic_tail_timer = addtimer(CALLBACK(src, PROC_REF(release_acoustic_tail_channel)), tail_lifetime, TIMER_STOPPABLE)
+
+	var/candidate_count = delivery_stats["candidate_listeners"] || 0
+	var/submitted_count = delivery_stats["submitted_listeners"] || 0
+	var/source_position = delivery_stats["source_turf"] || "unknown"
+	var/audible_distance = delivery_stats["audible_distance"] || 0
+	var/propagation_status = delivery_stats["propagation_status"] || "not reported"
+	var/propagation_expanded = delivery_stats["propagation_expanded"] || 0
+	var/propagation_pending = delivery_stats["propagation_pending"] || 0
+	if(!candidate_count)
+		acoustics.m2_tail_no_candidates++
+		acoustics.m2_last_tail_diagnostic = "Cannon tail resolved ([tail_key] -> [tail_sound]) source=[source_position] area=[source_area_type] profile=[source_room.type] audible_distance=[audible_distance] propagation=[propagation_status] expanded=[propagation_expanded] pending=[propagation_pending]; no listeners passed propagation."
+		return FALSE
+	if(!submitted_count)
+		acoustics.m2_tail_no_delivery++
+		acoustics.m2_last_tail_diagnostic = "Cannon tail resolved but no local playback was submitted. source=[source_position] area=[source_area_type] profile=[source_room.type] key=[tail_key] candidates=[candidate_count] audible_distance=[audible_distance]"
+		return FALSE
+	acoustics.m2_tail_submitted_to_clients++
+	acoustics.m2_last_tail_diagnostic = "Submitted cannon tail [tail_sound] key=[tail_key] source=[source_position] area=[source_area_type] profile=[source_room.type] propagation=[propagation_status] expanded=[propagation_expanded] pending=[propagation_pending] candidates=[candidate_count] submitted=[submitted_count] report_volume=[report_volume] tail_volume=[effective_tail_volume] tail_multiplier=[soundbank.tail_report_volume_multiplier] achieved_ratio=[round(achieved_tail_report_ratio, 0.01)] headroom_limited=[tail_volume_headroom_limited]"
+	return TRUE
+
+
+/obj/structure/cannon/proc/release_acoustic_tail_channel()
+	acoustic_tail_timer = null
+	if(acoustic_tail_channel)
+		SSsounds.free_sound_channel(acoustic_tail_channel)
+		acoustic_tail_channel = null
+
+
+/obj/structure/cannon/Destroy()
+	if(acoustic_tail_timer)
+		deltimer(acoustic_tail_timer)
+		acoustic_tail_timer = null
+	if(acoustic_tail_channel)
+		SSsounds.free_sound_channel(acoustic_tail_channel)
+		acoustic_tail_channel = null
+	return ..()
 
 
 /// Displays acoustic firing, route-cache and tail-delivery diagnostics.
@@ -167,7 +298,7 @@
 	to_chat(src, span_admin("<b>Route-derived listener bounds</b>: hits=[A.m2_listener_bounds_cache_hits], misses=[A.m2_listener_bounds_cache_misses], route_turfs_scanned=[A.m2_listener_bounds_turfs_scanned]"))
 	to_chat(src, span_admin("<b>Acoustic loop scheduler</b>: queued=[SSsoundloopers.acoustic_dispatches_queued], processed=[SSsoundloopers.acoustic_dispatches_processed], pending=[length(SSsoundloopers.acoustic_pending)], peak_pending=[SSsoundloopers.acoustic_dispatch_queue_peak], budget=[SSsoundloopers.max_acoustic_dispatches_per_tick]/tick, budget_exhaustions=[SSsoundloopers.acoustic_dispatch_budget_exhaustions]"))
 	to_chat(src, span_admin("<b>Last route search</b>: status=[A.m2_last_route_search_status], source=[A.m2_last_route_search_source], radius=[A.m2_last_route_search_radius], expanded=[A.m2_last_route_search_expanded], pending=[A.m2_last_route_search_pending]"))
-	to_chat(src, span_admin("<b>Geometry invalidation</b>: count=[A.m2_geometry_invalidations], cache_entries_cleared=[A.m2_route_cache_entries_cleared], last=[A.m2_last_geometry_invalidation]"))
+	to_chat(src, span_admin("<b>Geometry invalidation</b>: count=[A.m2_geometry_invalidations], rebuilds=[A.m2_topology_rebuilds], pending=[A.m2_topology_dirty], cache_entries_cleared=[A.m2_route_cache_entries_cleared], last=[A.m2_last_geometry_invalidation]"))
 	to_chat(src, span_admin("<b>Room-profile invalidation</b>: count=[A.m2_room_profile_invalidations], generation=[A.m2_room_profile_generation], cache_entries_cleared=[A.m2_room_profile_cache_entries_cleared], last=[A.m2_last_room_profile_invalidation]"))
 	to_chat(src, span_admin("<b>Musket magazine rejects</b>: count=[A.m2_musket_mag_rejected_casings], last_casing=[A.m2_last_musket_mag_rejection]"))
 	to_chat(src, span_admin("<b>Tail dispatch</b>: attempted=[A.m2_tail_events_attempted], submitted_to_clients=[A.m2_tail_submitted_to_clients], missing_bank=[A.m2_tail_missing_bank], missing_key=[A.m2_tail_missing_room_key], missing_sound=[A.m2_tail_missing_sound], no_channel=[A.m2_tail_no_channel], no_candidates=[A.m2_tail_no_candidates], no_delivery=[A.m2_tail_no_delivery]"))
@@ -214,6 +345,7 @@
 	A.m2_last_route_search_expanded = 0
 	A.m2_last_route_search_pending = 0
 	A.m2_geometry_invalidations = 0
+	A.m2_topology_rebuilds = 0
 	A.m2_route_cache_entries_cleared = 0
 	A.m2_last_geometry_invalidation = "Diagnostics reset."
 	A.m2_room_profile_invalidations = 0
@@ -596,7 +728,7 @@
 		return
 	var/list/overlay_images = list()
 	var/list/visible_turfs = view(12, mob)
-	for(var/turf/T as anything in visible_turfs)
+	for(var/turf/T in visible_turfs)
 		var/datum/acoustic_room_profile/profile = A.get_room_profile(T)
 		if(!profile || profile.type == /datum/acoustic_room_profile/default)
 			continue
@@ -688,7 +820,7 @@
 	if(!A)
 		return
 	var/list/candidate_turfs = list()
-	for(var/turf/T as anything in view(12, mob))
+	for(var/turf/T in view(12, mob))
 		candidate_turfs += T
 	if(length(candidate_turfs) < 2)
 		to_chat(src, span_warning("At least two visible turfs are required."))
@@ -913,7 +1045,7 @@
 	if(!A)
 		return
 	var/list/candidate_turfs = list()
-	for(var/turf/T as anything in range(12, mob))
+	for(var/turf/T in range(12, mob))
 		candidate_turfs += T
 	if(length(candidate_turfs) < 2)
 		to_chat(src, span_warning("At least two nearby turfs are required."))

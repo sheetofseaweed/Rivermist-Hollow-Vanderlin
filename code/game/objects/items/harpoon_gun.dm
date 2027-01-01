@@ -2,6 +2,8 @@
 	acoustic_profile = /datum/acoustic_event_profile/ambient_loop
 	ignore_walls = FALSE
 	mid_sounds = list('sound/zipline_mid.ogg' = 1) // place holder
+	mid_length = 10
+	acoustic_refresh_interval = 10
 	volume = 5
 
 /// Fire a projectile from this atom at another atom

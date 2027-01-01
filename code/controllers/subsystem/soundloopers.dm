@@ -97,20 +97,26 @@ SUBSYSTEM_DEF(soundloopers)
 		acoustic_dispatch_budget_tick = world.time
 		acoustic_dispatches_this_tick = 0
 
+	// Do not spend propagation work when nobody can receive the sound. Leave
+	// queued entries in place so initial playback is not lost before login.
 	// Process the oldest due acoustic refreshes first. Queue membership is
 	// unique per source, so a backlog cannot grow faster than active loops.
 	while(length(acoustic_pending) && acoustic_dispatches_this_tick < max(1, max_acoustic_dispatches_per_tick))
+		if(!length(GLOB.clients))
+			break
 		var/datum/looping_sound/thing = pop_acoustic_dispatch()
 		if(!thing)
 			continue
-		if(world.time > thing.starttime + thing.get_process_interval())
-			if(thing.is_loop_attempt_due(world.time) || thing.should_refresh_acoustic(world.time))
+		var/initial_dispatch = thing.acoustic_initial_dispatch_pending
+		if(initial_dispatch || world.time > thing.starttime + thing.get_process_interval())
+			if(initial_dispatch || thing.is_loop_attempt_due(world.time) || thing.should_refresh_acoustic(world.time))
 				if(!consume_acoustic_dispatch_budget(world.time))
 					queue_acoustic_dispatch(thing)
 					break
+				thing.acoustic_initial_dispatch_pending = FALSE
 				acoustic_dispatches_processed++
-			if(thing.sound_loop())
-				continue
+				if(thing.sound_loop())
+					continue
 		if(MC_TICK_CHECK)
 			return
 

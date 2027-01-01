@@ -92,6 +92,10 @@ GLOBAL_DATUM_INIT(acoustic_system, /datum/acoustic_system, new)
 	var/m2_last_route_search_pending = 0
 	/// Geometry changes currently invalidate the global propagation cache.
 	var/m2_geometry_invalidations = 0
+	/// Geometry changes are coalesced until the next topology read. This avoids
+	/// rebuilding the entire map once per atom during map setup or batch edits.
+	var/m2_topology_dirty = FALSE
+	var/m2_topology_rebuilds = 0
 	var/m2_route_cache_entries_cleared = 0
 	var/m2_last_geometry_invalidation = "No geometry invalidation recorded."
 	/// Strict musket magazine rejects generic same-caliber rounds.
@@ -157,11 +161,18 @@ GLOBAL_DATUM_INIT(acoustic_system, /datum/acoustic_system, new)
 			/datum/acoustic_room_profile/default,
 			/datum/acoustic_room_profile/indoor,
 			/datum/acoustic_room_profile/outdoor,
+			/datum/acoustic_room_profile/urban_town,
+			/datum/acoustic_room_profile/urban_city,
 			/datum/acoustic_room_profile/large,
+			/datum/acoustic_room_profile/reflective,
 			/datum/acoustic_room_profile/tunnel,
+			/datum/acoustic_room_profile/dull,
 		)
 	if(isnull(soundbank_type))
-		soundbank_type = /datum/acoustic_soundbank/musket_ball
+		soundbank_type = list(
+			/datum/acoustic_soundbank/musket_ball,
+			/datum/acoustic_soundbank/cannon_report,
+		)
 
 	for(var/profile_type as anything in event_profile_types)
 		if(!ispath(profile_type, /datum/acoustic_event_profile))
@@ -171,8 +182,10 @@ GLOBAL_DATUM_INIT(acoustic_system, /datum/acoustic_system, new)
 		if(!ispath(profile_type, /datum/acoustic_room_profile))
 			failures += "Invalid or missing RMH room profile [profile_type]."
 
-	if(!ispath(soundbank_type, /datum/acoustic_soundbank))
-		failures += "Invalid or missing RMH ammunition soundbank [soundbank_type]."
+	var/list/soundbank_types = islist(soundbank_type) ? soundbank_type : list(soundbank_type)
+	for(var/bank_type as anything in soundbank_types)
+		if(!ispath(bank_type, /datum/acoustic_soundbank))
+			failures += "Invalid or missing RMH acoustic soundbank [bank_type]."
 
 	return !length(failures)
 
@@ -252,6 +265,13 @@ GLOBAL_DATUM_INIT(acoustic_system, /datum/acoustic_system, new)
 /datum/acoustic_system/proc/get_room_profile(turf/source_turf)
 	if(!source_turf)
 		return null
+	// Debug selectors and host callbacks may provide an atom even though the
+	// resolver is turf-based. Normalize it before touching turf-only fields.
+	if(!isturf(source_turf))
+		source_turf = get_turf(source_turf)
+	if(!source_turf)
+		return null
+	m2_ensure_topology_current()
 
 	// The result depends on the turf/area override, physical compartment
 	// classification and the current profile generation. Cache that resolved
@@ -540,8 +560,17 @@ GLOBAL_DATUM_INIT(acoustic_system, /datum/acoustic_system, new)
 	m2_route_cache_tick = world.time
 
 
+/// Geometry is stable while atoms are being created by the map loader. Avoid
+/// clearing acoustic caches once per map atom; the first runtime mutation will
+/// invalidate them after SSatoms has entered its normal state.
+/datum/acoustic_system/proc/m2_geometry_invalidation_enabled()
+	return SSatoms && SSatoms.initialized == INITIALIZATION_INNEW_REGULAR
+
+
 /datum/acoustic_system/proc/reset_m2_topology()
 	m2_topology_generation++
+	m2_topology_dirty = FALSE
+	m2_topology_rebuilds++
 
 	for(var/turf/T as anything in m2_compartment_by_turf)
 		var/datum/acoustic_compartment/C = m2_compartment_by_turf[T]

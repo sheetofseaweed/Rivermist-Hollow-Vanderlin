@@ -128,6 +128,10 @@
 		if (old_has_opaque_atom != T.has_opaque_atom)
 			T.reconsider_lights()
 
+	if(GLOB.acoustic_system?.m2_geometry_invalidation_enabled() \
+		&& (istype(src, /obj/structure) || istype(src, /obj/machinery)))
+		GLOB.acoustic_system?.m2_invalidate_geometry(src)
+
 /atom/vv_edit_var(var_name, var_value)
 	switch (var_name)
 		if ("light_outer_range")

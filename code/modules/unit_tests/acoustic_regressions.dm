@@ -48,6 +48,8 @@
 	TEST_ASSERT_NOTNULL(bank, "Explicit musket soundbank must resolve")
 	TEST_ASSERT_EQUAL(bank, system.get_ammunition_soundbank_type(/datum/acoustic_soundbank/musket_ball), "Soundbank datums should be cached by exact type")
 	TEST_ASSERT_NOTNULL(bank.room_tails["indoors_small_close"], "Musket bank should contain its configured small-room tail")
+	for(var/room_key in list("middle", "dull", "tunnel", "reflection_sniper", "indoors_small_close", "indoors_large_close", "urban_city_close", "urban_town_mid", "noise_field_mid_end"))
+		TEST_ASSERT_NOTNULL(bank.room_tails[room_key], "Musket bank should resolve the [room_key] room-tail class")
 	TEST_ASSERT_NULL(system.get_ammunition_soundbank_type(null), "Missing soundbank type must not fall back to another bank")
 	qdel(system)
 
@@ -157,6 +159,34 @@
 	qdel(system)
 
 
+/// Powder weapons should manufacture the bank-owning casing while preserving
+/// compatibility with generic same-caliber lead balls loaded by hand.
+/datum/unit_test/acoustic_powder_magazine_casing/Run()
+	var/obj/item/ammo_box/magazine/internal/shot/musk/loaded/magazine = new
+	TEST_ASSERT_EQUAL(magazine.ammo_type, /obj/item/ammo_casing/caseless/bullet/musket, "Standard powder magazines must use the dedicated musket casing")
+	var/obj/item/ammo_casing/round = magazine.get_round()
+	TEST_ASSERT_NOTNULL(round, "A test acoustic powder magazine should contain a round")
+	TEST_ASSERT_EQUAL(round.type, /obj/item/ammo_casing/caseless/bullet/musket, "Powder magazine initialization must create the dedicated casing subtype")
+	TEST_ASSERT_EQUAL(round.acoustic_soundbank, /datum/acoustic_soundbank/musket_ball, "The chambered musket casing must retain its soundbank")
+	qdel(round)
+	var/obj/item/ammo_casing/generic_round = new /obj/item/ammo_casing/caseless/bullet
+	TEST_ASSERT(magazine.give_round(generic_round), "Powder magazines must preserve same-caliber lead-ball compatibility")
+	TEST_ASSERT_EQUAL(generic_round.acoustic_soundbank, /datum/acoustic_soundbank/musket_ball, "Accepted generic lead balls must receive the powder soundbank")
+	qdel(generic_round)
+	qdel(magazine)
+
+
+/// Cannon reports have a dedicated bank because cannon fire bypasses the gun
+/// firing pipeline entirely.
+/datum/unit_test/acoustic_cannon_soundbank/Run()
+	var/datum/acoustic_soundbank/bank = new /datum/acoustic_soundbank/cannon_report
+	TEST_ASSERT(islist(bank.room_tails), "Cannon soundbank must define room-tail samples")
+	TEST_ASSERT(bank.room_tails["indoors_large_close"], "Cannon soundbank must cover large indoor rooms")
+	TEST_ASSERT(bank.room_tails["urban_town_mid"], "Cannon soundbank must cover town rooms")
+	TEST_ASSERT_EQUAL(bank.tail_report_volume_multiplier, 1.50, "Cannon tail must preserve the configured 1.5x report multiplier")
+	qdel(bank)
+
+
 /// Chance failures consume one logical loop cadence instead of retrying every subsystem tick.
 /datum/unit_test/acoustic_loop_attempt_cadence/Run()
 	var/datum/looping_sound/loop = allocate(/datum/looping_sound)
@@ -166,12 +196,20 @@
 	TEST_ASSERT(!loop.should_attempt_loop(110), "The strict legacy interval boundary must be preserved.")
 	TEST_ASSERT(loop.should_attempt_loop(111), "The next chance attempt should occur after the configured mid_length cadence.")
 	TEST_ASSERT(!loop.is_loop_attempt_due(112), "A failed chance roll must leave the next logical attempt scheduled, not due immediately.")
+	TEST_ASSERT_EQUAL(loop.get_process_interval(), 10, "A 10-decisecond acoustic cadence should remain unchanged.")
+
 	loop.acoustic_profile = /datum/acoustic_event_profile/ambient_loop
+	loop.mid_length = 1
 	loop.active_sound = 'sound/blank.ogg'
 	loop.acoustic_refresh_interval = 10
 	loop.last_acoustic_refresh_time = 200
-	TEST_ASSERT(!loop.should_refresh_acoustic(210), "Refresh should respect the strict interval boundary.")
-	TEST_ASSERT(loop.should_refresh_acoustic(211), "Listener refresh should become due independently of chance cadence.")
+	loop.last_loop_attempt_time = 300
+
+	TEST_ASSERT_EQUAL(loop.get_process_interval(), 30, "Ambient loops should refresh listener state on the profile cadence.")
+	TEST_ASSERT(!loop.is_loop_attempt_due(310), "Acoustic loop attempts must preserve the strict 10-decisecond boundary.")
+	TEST_ASSERT(loop.is_loop_attempt_due(311), "Acoustic loop attempts should become due after the 10-decisecond floor.")
+	TEST_ASSERT(!loop.should_refresh_acoustic(230), "Refresh should respect the ambient profile interval boundary.")
+	TEST_ASSERT(loop.should_refresh_acoustic(231), "Listener refresh should become due independently of chance cadence.")
 	qdel(loop)
 
 
@@ -190,7 +228,7 @@
 /datum/unit_test/acoustic_loop_dispatch_classification/Run()
 	var/datum/looping_sound/loop = allocate(/datum/looping_sound)
 	loop.acoustic_profile = /datum/acoustic_event_profile/ambient_loop
-	TEST_ASSERT(loop.uses_full_acoustic_dispatch(), "Ambient loops should use the bounded full-propagation scheduler.")
+	TEST_ASSERT(!loop.uses_full_acoustic_dispatch(), "Ambient loops should stay on the direct propagation path.")
 	loop.direct = TRUE
 	TEST_ASSERT(!loop.uses_full_acoustic_dispatch(), "Direct client playback must retain its immediate path.")
 	qdel(loop)

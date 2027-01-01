@@ -29,7 +29,8 @@
 /obj/structure/ladder/Destroy(force)
 	if ((resistance_flags & INDESTRUCTIBLE) && !force)
 		return QDEL_HINT_LETMELIVE
-	GLOB.acoustic_system?.m2_invalidate_geometry(get_turf(src))
+	if(GLOB.acoustic_system?.m2_geometry_invalidation_enabled())
+		GLOB.acoustic_system.m2_invalidate_geometry(get_turf(src))
 	disconnect()
 	return ..()
 
@@ -38,7 +39,8 @@
 	var/turf/old_turf = get_turf(old_loc)
 	var/turf/new_turf = get_turf(src)
 	if(old_turf != new_turf)
-		GLOB.acoustic_system?.m2_invalidate_geometry(new_turf ? new_turf : old_turf)
+		if(GLOB.acoustic_system?.m2_geometry_invalidation_enabled())
+			GLOB.acoustic_system.m2_invalidate_geometry(new_turf ? new_turf : old_turf)
 	return .
 
 /obj/structure/ladder/LateInitialize()
@@ -61,7 +63,8 @@
 
 	update_appearance(UPDATE_ICON_STATE)
 	if(!m2_mapload_initialized)
-		GLOB.acoustic_system?.m2_invalidate_geometry(get_turf(src))
+		if(GLOB.acoustic_system?.m2_geometry_invalidation_enabled())
+			GLOB.acoustic_system.m2_invalidate_geometry(get_turf(src))
 
 /obj/structure/ladder/proc/disconnect()
 	if(up && up.down == src)

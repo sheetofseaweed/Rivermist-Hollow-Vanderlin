@@ -786,6 +786,14 @@
 	SEND_SIGNAL(src, COMSIG_MOVABLE_MOVED, OldLoc, Dir, Forced)
 	var/turf/old_turf = get_turf(OldLoc)
 	var/turf/new_turf = get_turf(src)
+	// Acoustic topology is keyed by turf and must be invalidated when a
+	// movable boundary changes cells. Door/window subclasses have more precise
+	// hooks, so avoid invalidating those twice.
+	if(GLOB.acoustic_system?.m2_geometry_invalidation_enabled() \
+		&& (istype(src, /obj/structure) || istype(src, /obj/machinery)) \
+		&& !istype(src, /obj/structure/door) && !istype(src, /obj/structure/window) \
+		&& !istype(src, /obj/structure/ladder))
+		GLOB.acoustic_system?.m2_invalidate_geometry(old_turf ? old_turf : new_turf)
 
 	if(HAS_SPATIAL_GRID_CONTENTS(src))
 		if(old_turf && new_turf && (old_turf.z != new_turf.z \
@@ -1618,3 +1626,8 @@
 	. = anchored
 	anchored = new_value
 	SEND_SIGNAL(src, COMSIG_MOVABLE_SET_ANCHORED, new_value)
+	if(GLOB.acoustic_system?.m2_geometry_invalidation_enabled() \
+		&& (istype(src, /obj/structure) || istype(src, /obj/machinery)) \
+		&& !istype(src, /obj/structure/door) && !istype(src, /obj/structure/window) \
+		&& !istype(src, /obj/structure/ladder))
+		GLOB.acoustic_system?.m2_invalidate_geometry(src)
