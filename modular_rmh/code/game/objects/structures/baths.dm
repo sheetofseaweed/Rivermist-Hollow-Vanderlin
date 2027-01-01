@@ -14,6 +14,8 @@
 	move_resist = MOVE_FORCE_NORMAL
 	drag_slowdown = 6
 	var/max_reagent_volume = 900
+	/// Lets direct turf spills fill the bath through the open-container check.
+	var/obj/item/reagent_containers/bath_spill_receiver/spill_receiver
 	/// Liquid needed to bathe. Below it the liquid overlay and the immersion mask scale down.
 	var/water_overlay_min_volume = 600
 	/// Hygiene multiplier for washing in clean water, same as bathhouse pools.
@@ -60,9 +62,52 @@
 		qdel(src)
 
 /obj/structure/bath/Destroy()
+	QDEL_NULL(spill_receiver)
 	update_occupant_turf(null)
 	stop_reagent_touch_timer()
 	return ..()
+
+// Direct turf spills check for open-reagent-container items.
+/obj/item/reagent_containers/bath_spill_receiver
+	name = "bath spill receiver"
+	icon = null
+	invisibility = INVISIBILITY_ABSTRACT
+	mouse_opacity = MOUSE_OPACITY_TRANSPARENT
+	anchored = TRUE
+	interaction_flags_item = NONE
+	resistance_flags = EVERYTHING_PROOF
+	var/obj/structure/bath/bath
+
+/obj/item/reagent_containers/bath_spill_receiver/Initialize(mapload, obj/structure/bath/owner)
+	. = ..()
+	QDEL_NULL(reagents)
+	bath = owner
+
+/obj/item/reagent_containers/bath_spill_receiver/Destroy()
+	bath = null
+	reagents = null
+	return ..()
+
+/obj/item/reagent_containers/bath_spill_receiver/is_open_container()
+	if(QDELETED(bath) || bath.loc != loc || !isturf(loc))
+		return FALSE
+	reagents = bath.reagents
+	return ..()
+
+/obj/item/reagent_containers/bath_spill_receiver/extinguish()
+	reagents = null
+
+/obj/item/reagent_containers/bath_spill_receiver/fire_act(added, maxstacks)
+	return
+
+/obj/item/reagent_containers/bath_spill_receiver/heating_act()
+	return
+
+/obj/item/reagent_containers/bath_spill_receiver/temperature_expose(exposed_temperature, exposed_volume)
+	return
+
+/obj/item/reagent_containers/bath_spill_receiver/ex_act()
+	return
 
 // Washing
 
@@ -273,7 +318,12 @@
 			remove_occupant_appearance(occupant)
 	occupant_turf = new_turf
 	if(!occupant_turf)
+		QDEL_NULL(spill_receiver)
 		return
+	if(QDELETED(spill_receiver))
+		spill_receiver = new(occupant_turf, src)
+	else
+		spill_receiver.forceMove(occupant_turf)
 	RegisterSignal(occupant_turf, COMSIG_ATOM_ENTERED, PROC_REF(on_occupant_entered))
 	for(var/mob/living/occupant in occupant_turf)
 		add_occupant_appearance(occupant)
