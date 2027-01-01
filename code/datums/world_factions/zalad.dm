@@ -167,6 +167,7 @@
 		// Food
 		/datum/supply_pack/food/drinks/spottedhen,
 		/datum/supply_pack/food/roastedcoffee,
+		/datum/supply_pack/food/drinks/jagdtrunk,
 		// Materials
 			// Seeds
 		/datum/supply_pack/seeds/sunflowers,
