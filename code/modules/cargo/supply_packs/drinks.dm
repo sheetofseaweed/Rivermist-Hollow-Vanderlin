@@ -87,6 +87,11 @@
 	cost = 305
 	contains = /obj/item/reagent_containers/glass/bottle/elfblue
 
+/datum/supply_pack/food/drinks/jagdtrunk
+	name = "Rashemi Hunter's Bitter"
+	cost = 30
+	contains = /obj/item/reagent_containers/glass/bottle/jagdtrunk
+
 /datum/supply_pack/food/drinks/black1
 	name = "Shou Baijiu"
 	cost = 30
