@@ -267,7 +267,9 @@
 	var/current_orgasm_progress = arousal_data["orgasm_progress"] || 0
 	var/state_summary = "feel [arousal_state_words(current_arousal)]"
 
-	if(arousal_component.is_spent())
+	if(!arousal_component.can_hold_back())
+		state_summary += ", and too far gone to think"
+	else if(arousal_component.is_spent())
 		state_summary += ", but spent from recent release"
 
 	if(current_orgasm_progress >= PASSIVE_EJAC_THRESHOLD)
@@ -512,6 +514,14 @@
 		return TRUE
 	return get_cached_erp_pref(/datum/erp_preference/boolean/allow_player_erp_when_disconnected) == TRUE
 
+/// TRUE for a player's body, also after its player logged out, ghosted or moved to another body; one an AI runs now is a mob.
+/mob/living/proc/fathers_as_player()
+	if(client)
+		return TRUE
+	if(ai_controller)
+		return FALSE
+	return !!(mind?.key || mind?.cached_erp_preferences || cached_erp_preferences)
+
 /datum/mind
 	var/tmp/list/cached_erp_preferences
 	var/tmp/cached_erp_preferences_revision = -1
@@ -540,6 +550,11 @@
 	var/tmp/cached_horny_mob_family_flags = NONE
 	var/tmp/cached_allow_belly_inflation = null
 	var/tmp/cached_nonmatching_horny_mobs_are_nonlethal = null
+	var/tmp/cached_come_undone = null
+	/// Organ slot to multiplier, or null when every organ is average.
+	var/tmp/list/cached_sensitivities = null
+	/// Time between climaxes, in deciseconds.
+	var/tmp/cached_climax_recovery = null
 
 	///npc organs to use
 	var/ball_organ = /obj/item/organ/genitals/filling_organ/testicles
@@ -724,12 +739,20 @@
 	cached_horny_mob_family_flags = NONE
 	cached_allow_belly_inflation = null
 	cached_nonmatching_horny_mobs_are_nonlethal = null
+	cached_come_undone = null
+	cached_sensitivities = null
+	cached_climax_recovery = null
 	if(!cached_erp_preferences)
 		return
 	var/datum/erp_preference/boolean/allow_belly_inflation/belly_pref = new
 	cached_allow_belly_inflation = belly_pref.get_value_from_list(cached_erp_preferences)
 	var/datum/erp_preference/boolean/nonmatching_horny_mobs_are_nonlethal/nonlethal_pref = new
 	cached_nonmatching_horny_mobs_are_nonlethal = nonlethal_pref.get_value_from_list(cached_erp_preferences)
+	var/datum/erp_preference/boolean/come_undone/undone_pref = new
+	cached_come_undone = undone_pref.get_value_from_list(cached_erp_preferences)
+	cached_sensitivities = get_sensitivities_from_prefs(cached_erp_preferences)
+	var/datum/erp_preference/numeric/climax_recovery/recovery_pref = new
+	cached_climax_recovery = recovery_pref.get_value_from_list(cached_erp_preferences) SECONDS
 	cached_horny_mob_pref_flags = cached_erp_preferences[/datum/erp_preference/bitflag/horny_mobs] || NONE
 	var/allowed_families = cached_erp_preferences[/datum/erp_preference/bitflag/horny_mob_types]
 	if(isnull(allowed_families))
@@ -787,6 +810,10 @@
 /mob/living/proc/get_cached_nonmatching_horny_mobs_are_nonlethal()
 	refresh_erp_preference_cache()
 	return cached_nonmatching_horny_mobs_are_nonlethal == TRUE
+
+/mob/living/proc/get_cached_come_undone()
+	refresh_erp_preference_cache()
+	return cached_come_undone == TRUE
 
 /mob/living/proc/get_cached_horny_mob_pref_flags()
 	refresh_erp_preference_cache()

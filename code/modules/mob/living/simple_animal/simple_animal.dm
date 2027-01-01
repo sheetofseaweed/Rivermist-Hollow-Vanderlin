@@ -159,6 +159,8 @@ GLOBAL_VAR_INIT(farm_animals, FALSE)
 	var/drops_without_meals = FALSE //RMH EDITED
 
 	var/swinging = FALSE
+	/// Deciseconds this animal winds up before a blow lands, when that is longer than its intent's own swingdelay.
+	var/attack_windup = 0
 
 	buckle_lying = FALSE
 	cmode = 1
@@ -1009,6 +1011,8 @@ GLOBAL_VAR_INIT(farm_animals, FALSE)
 //ANIMAL RIDING
 
 /mob/living/simple_animal/hostile/user_unbuckle_mob(mob/living/M, mob/user)
+	if(M == lower_passenger)
+		return ..()
 	if(user != M)
 		return
 	var/time2mount = 0
@@ -1106,7 +1110,7 @@ GLOBAL_VAR_INIT(farm_animals, FALSE)
 	return relaydrive(user, direction)
 
 /mob/living/simple_animal/hostile/relaydrive(mob/living/user, direction)
-	if(!tame || user.buckled != src)
+	if(!tame || user.buckled != src || user == lower_passenger)
 		return FALSE
 	var/old_location = loc
 	. = ..()
@@ -1187,7 +1191,7 @@ GLOBAL_VAR_INIT(farm_animals, FALSE)
 /mob/living/simple_animal/buckle_mob(mob/living/buckled_mob, force = FALSE, check_loc = TRUE, buckle_mob_flags = NONE)
 	. = ..()
 	// A fresh rider hasn't been told anything yet, however much the last one heard.
-	if(.)
+	if(. && buckled_mob != lower_passenger)
 		mount_hunger_warning = MOUNT_WARNING_NONE
 
 /mob/living/simple_animal/Life()

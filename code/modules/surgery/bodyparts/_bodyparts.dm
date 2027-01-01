@@ -14,7 +14,8 @@
 
 	var/disinfects_in
 	var/mob/living/carbon/owner
-	var/mob/living/carbon/original_owner
+	/// Weakref to the body the limb was first cut from
+	var/datum/weakref/original_owner
 	/// a cache of the original owner's DNA unique identifier. only gets updated from shit like changeling absorb so it carries between owners
 	var/fingerprint
 	var/status = BODYPART_ORGANIC
@@ -243,8 +244,9 @@
 	var/datum/blood_type/blood_type
 	if(owner)
 		blood_type = owner.get_blood_type()
-	else if(original_owner)
-		blood_type = original_owner.get_blood_type()
+	else
+		var/mob/living/carbon/former_owner = original_owner?.resolve()
+		blood_type = former_owner?.get_blood_type()
 	return blood_type?.color || COLOR_BLOOD
 
 /obj/item/bodypart/proc/is_robotic_limb()
@@ -1066,8 +1068,13 @@
 	//yes this does mean vampires can use rotten limbs
 	if((HAS_TRAIT(src, TRAIT_ROTTEN) || skeletonized) && !(owner.mob_biotypes & MOB_UNDEAD))
 		return set_disabled(BODYPART_DISABLED_ROT)
+	var/limping = FALSE
 	for(var/datum/wound/ouchie as anything in wounds)
 		if(!ouchie.disabling)
+			continue
+		// One fracture costs a taur one support. Other disabling injuries still take precedence.
+		if(!limping && body_zone == BODY_ZONE_TAUR && istype(ouchie, /datum/wound/fracture))
+			limping = TRUE
 			continue
 		return set_disabled(BODYPART_DISABLED_WOUND)
 	if(HAS_TRAIT(owner, TRAIT_PARALYSIS) || HAS_TRAIT(src, TRAIT_PARALYSIS))
@@ -1078,7 +1085,7 @@
 	var/total_dam = get_damage()
 	if((total_dam >= max_damage) || (HAS_TRAIT(owner, TRAIT_EASYLIMBDISABLE) && (total_dam >= (max_damage * 0.6))))
 		return set_disabled(BODYPART_DISABLED_DAMAGE)
-	return set_disabled(BODYPART_NOT_DISABLED)
+	return set_disabled(limping ? BODYPART_LIMPING : BODYPART_NOT_DISABLED)
 
 /obj/item/bodypart/proc/set_disabled(new_disabled)
 	if(bodypart_disabled == new_disabled)
@@ -1238,8 +1245,8 @@
 	if(source)
 		C = source
 		if(!original_owner)
-			original_owner = source
-	else if(original_owner && owner != original_owner) //Foreign limb
+			original_owner = WEAKREF(source)
+	else if(original_owner && (!owner || WEAKREF(owner) != original_owner)) //Foreign limb
 		no_update = TRUE
 	else
 		C = owner
@@ -1473,7 +1480,7 @@
 		var/color = specific_markings[key]
 		var/datum/body_marking/BM = GLOB.body_markings[key]
 		// Stored DNA can still name a marking that was renamed or removed.
-		if(!BM)
+		if(!BM || istype(BM, /datum/body_marking/horse))
 			continue
 
 		var/render_limb_string = specific_render_zone

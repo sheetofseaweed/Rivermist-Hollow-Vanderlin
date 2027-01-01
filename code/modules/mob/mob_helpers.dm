@@ -730,6 +730,8 @@
 		cmode_timer = addtimer(TRAIT_CALLBACK_REMOVE(src, TRAIT_BLOCKED_DIAGONAL, "combat"), 10 SECONDS, TIMER_STOPPABLE | TIMER_OVERRIDE | TIMER_UNIQUE)
 	else
 		cmode = TRUE
+		if(L.active_partner_dance)
+			qdel(L.active_partner_dance)
 		playsound_local(src, 'sound/misc/combon.ogg', 100)
 		L.reset_defense_cooldowns()
 		ADD_TRAIT(src, TRAIT_BLOCKED_DIAGONAL, "combat")
@@ -1092,3 +1094,10 @@
 			return "Visitor"
 		used_title = job_datum.get_informed_title(src, ignore_pronouns)
 	return used_title
+
+/mob/proc/get_nutrition_percent()
+	return floor(src.nutrition * 100 / NUTRITION_LEVEL_FULL)
+
+/mob/proc/get_hydration_percent()
+	return floor(src.hydration * 100 / HYDRATION_LEVEL_FULL)
+
