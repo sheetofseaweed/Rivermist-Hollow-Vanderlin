@@ -224,13 +224,16 @@
 	var/atom/movable/surface = get_rest_surface()
 	return istype(surface, /obj/structure/bed) || istype(surface, /obj/structure/chair/bench)
 
-/// TRUE while a fire one would sit by burns close; torches, candles, lamps, forges and furnaces do not count.
+/// TRUE while a fire, forge, furnace or cauldron burns close; torches, candles and lamps do not count.
 /mob/living/proc/has_rest_fire()
 	var/static/list/warm_fires = zebra_typecacheof(list(
 		/obj/machinery/light/fueled/campfire = TRUE,
 		/obj/machinery/light/fueled/hearth = TRUE,
 		/obj/machinery/light/fueled/firebowl = TRUE,
 		/obj/machinery/light/fueled/oven = TRUE,
+		/obj/machinery/light/fueled/forge = TRUE,
+		/obj/machinery/light/fueled/smelter = TRUE,
+		/obj/machinery/light/fueled/cauldron = TRUE,
 		/obj/machinery/light/fueled/wallfire = TRUE,
 		/obj/machinery/light/fueled/wallfire/candle = FALSE,
 		/obj/machinery/light/fueled/wallfire/floorcandle = FALSE,

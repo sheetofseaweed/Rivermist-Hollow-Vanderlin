@@ -384,6 +384,8 @@ GLOBAL_LIST_EMPTY(pending_party_invites)
 /mob/living/carbon
 	/// When TRUE this mob's attacks, shots and spells skip its own party members.
 	var/party_fire_guard = FALSE
+	/// Tiles the party list stood left of its usual place when it was last drawn.
+	var/party_hud_shift = 0
 	COOLDOWN_DECLARE(party_spare_message_cooldown)
 
 /mob/living/carbon/Login()
@@ -421,7 +423,21 @@ GLOBAL_LIST_EMPTY(pending_party_invites)
 		to_chat(src, span_notice("I hold back: [ally] is in my party."))
 	return TRUE
 
+/// Tiles the party list steps left to clear other buttons on the right edge.
+/mob/living/carbon/proc/get_party_hud_shift()
+	return 0
+
+/// Redraws the party list only when its step left is out of date.
+/mob/living/carbon/proc/sync_party_hud_shift()
+	if(get_party_hud_shift() != party_hud_shift)
+		update_party_hud()
+
+/// Place of a party list element, from its place in the top row.
+/mob/living/carbon/proc/get_party_hud_loc(top_row_loc, row)
+	return shift_screen_loc(top_row_loc, -party_hud_shift, -row)
+
 /mob/living/carbon/proc/update_party_hud()
+	party_hud_shift = get_party_hud_shift()
 	clear_party_huds()
 	if(!client || !current_party)
 		return
@@ -435,11 +451,11 @@ GLOBAL_LIST_EMPTY(pending_party_invites)
 		var/member_rank = current_party.get_member_rank(member_ckey)
 
 		var/atom/movable/screen/party_member_health/health_hud = new()
-		health_hud.screen_loc = "EAST-1:28,CENTER+[2-hud_index]:15"
+		health_hud.screen_loc = get_party_hud_loc(ui_party_health, hud_index)
 		health_hud.set_party_member(member_mob, current_party)
 
 		var/atom/movable/screen/party_member_name/name_hud = new()
-		name_hud.screen_loc = "EAST-1,CENTER+[2-hud_index]:15"
+		name_hud.screen_loc = get_party_hud_loc(ui_party_name, hud_index)
 		name_hud.set_party_member(member_mob, current_party, member_rank)
 
 		client.screen += health_hud

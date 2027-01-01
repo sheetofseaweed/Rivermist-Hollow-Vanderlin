@@ -225,6 +225,8 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	S["default_slot"]		>> default_slot
 	S["ignoring"]			>> ignoring
 	S["menuoptions"]		>> menuoptions
+	S["spell_slot_hud_vertical_place"] >> spell_slot_hud_vertical_place
+	S["spell_slot_hud_horizontal_place"] >> spell_slot_hud_horizontal_place
 	S["multi_ready_slots"] >> multi_ready_slots
 	if(!islist(multi_ready_slots))
 		multi_ready_slots = list()
@@ -242,6 +244,8 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	menuoptions	= SANITIZE_LIST(menuoptions)
 	be_special = SANITIZE_LIST(be_special)
 	key_bindings = sanitize_islist(key_bindings, list())
+	spell_slot_hud_vertical_place = sanitize_spell_slot_hud_place(spell_slot_hud_vertical_place)
+	spell_slot_hud_horizontal_place = sanitize_spell_slot_hud_place(spell_slot_hud_horizontal_place)
 
 	check_new_keybindings()
 
@@ -272,6 +276,8 @@ SAVEFILE UPDATING/VERSIONING - 'Simplified', or rather, more coder-friendly ~Car
 	WRITE_FILE(S["menuoptions"], menuoptions)
 	WRITE_FILE(S["key_bindings"], key_bindings)
 	WRITE_FILE(S["multi_ready_slots"], multi_ready_slots)
+	WRITE_FILE(S["spell_slot_hud_vertical_place"], spell_slot_hud_vertical_place)
+	WRITE_FILE(S["spell_slot_hud_horizontal_place"], spell_slot_hud_horizontal_place)
 
 	preference_save_to_savefile(S, PREF_PLAYER)
 	character_setup_save_menu_prefs(S)

@@ -328,7 +328,7 @@
 	minor_button.slot_level = SPELL_SLOT_MINOR
 	TEST_ASSERT_EQUAL(live_button.alpha, 255, "The pact level button was not live.")
 	TEST_ASSERT(!live_button.hidden_by_pact(), "The pact level button was hidden.")
-	TEST_ASSERT_EQUAL(live_button.screen_loc, get_spell_slot_screen_loc(SPELL_SLOT_MIN), "The pact button did not take the first tier position.")
+	TEST_ASSERT_EQUAL(live_button.get_hud_cell(), SPELL_SLOT_CELL_FIRST_LEVEL, "The pact button did not take the first tier position.")
 	TEST_ASSERT(unused_button.hidden_by_pact(), "A numbered button outside the pact level stayed visible.")
 	TEST_ASSERT(!minor_button.hidden_by_pact(), "Pact casters lost the MIN button.")
 	var/atom/movable/screen/spell_rest_hud/rest_button = allocate(/atom/movable/screen/spell_rest_hud)

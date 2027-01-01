@@ -839,7 +839,6 @@
 	first_time_text = "HERBALIST'S HUT"
 
 /area/indoors/town/rmh/druid
-	rest_shelter = FALSE
 	name = "Druid's Den"
 	first_time_text = "DRUID'S DEN"
 
@@ -1170,6 +1169,7 @@
 	converted_type = /area/outdoors/exposed/rmh/under/basement
 
 /area/under/town/rmh/basement/mages
+	rest_shelter = TRUE
 	name = "mage's basement"
 	icon_state = "basement"
 	droning_index = DRONING_BASEMENT
@@ -1182,6 +1182,7 @@
 	soundenv = 5
 
 /area/under/town/rmh/basement/tavern
+	rest_shelter = TRUE
 	name = "tavern's basement"
 	icon_state = "basement"
 	droning_index = DRONING_BASEMENT
@@ -1329,7 +1330,6 @@
 	soundenv = 5
 
 /area/indoors/town/rmh/chapel/basement
-	rest_shelter = FALSE
 	name = "The Ancient Crypt"
 	icon_state = "church"
 	first_time_text = "THE ANCIENT CRYPT"

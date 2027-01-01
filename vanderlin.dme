@@ -2872,6 +2872,7 @@
 #include "code\modules\client\preferences\datums\toggle\showrolls.dm"
 #include "code\modules\client\preferences\datums\toggle\snore_while_asleep.dm"
 #include "code\modules\client\preferences\datums\toggle\speech_moans.dm"
+#include "code\modules\client\preferences\datums\toggle\spell_slots_vertical.dm"
 #include "code\modules\client\preferences\datums\toggle\tgui_fancy.dm"
 #include "code\modules\client\preferences\datums\toggle\tgui_lock.dm"
 #include "code\modules\client\preferences\datums\toggle\wants_adoption.dm"

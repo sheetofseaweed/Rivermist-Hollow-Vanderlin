@@ -226,6 +226,26 @@
 
 #define rogueui_rmbintents "WEST-4:-16,CENTER+1"
 
+// Spell slot bar: size of the column's buttons, and pixels from one of its cells to the next.
+#define SPELL_SLOT_COLUMN_SCALE (2 / 3)
+#define SPELL_SLOT_COLUMN_STEP round(32 * SPELL_SLOT_COLUMN_SCALE)
+// Pixels between a tile's corner and the corner of the button drawn small in its middle.
+#define SPELL_SLOT_COLUMN_INSET round(16 * (1 - SPELL_SLOT_COLUMN_SCALE))
+#define SPELL_SLOT_HUD_CELLS 8
+// Places of the bar's first cell; the column's puts its middle on the middle of the view.
+#define ui_spell_slots_vertical "EAST,CENTER:[round((SPELL_SLOT_HUD_CELLS - 1) * SPELL_SLOT_COLUMN_STEP / 2)]"
+#define ui_spell_slots_horizontal "CENTER-4,SOUTH+2"
+// What sits in the bar's cells.
+#define SPELL_SLOT_CELL_MINOR 0
+#define SPELL_SLOT_CELL_TOGGLE 1
+#define SPELL_SLOT_CELL_REST 2
+#define SPELL_SLOT_CELL_FIRST_LEVEL 3
+
+// Party list: places of its top row, then how many of the view's last columns it stands on.
+#define ui_party_health "EAST-1:28,CENTER+2:15"
+#define ui_party_name "EAST-1,CENTER+2:15"
+#define PARTY_HUD_COLUMNS 2
+
 //borgs
 #define ui_borg_health "EAST-1:28,CENTER-1:15"		//borgs have the health display where humans have the pressure damage indicator.
 
