@@ -536,6 +536,12 @@ GLOBAL_LIST_INIT(shove_disarming_types, typecacheof(list(
 #define SWINGDELAY_PENALTY 2    // Reserved: defensive penalty when struck mid-swing. NOT yet implemented - currently behaves as NORMAL; deferred.
 #define SWINGDELAY_CANCEL 3     // No defense during it; interrupted if struck.
 #define SWINGDELAY_CANCELSLOW 4 // Same as CANCEL but movement is also crippled.
+/// Shortest windup, in deciseconds, that outlines the swinger.
+#define SWING_TELEGRAPH_MIN 4
+/// The effect outlives the windup by this much, so the disrupt check after the sleep can still read it.
+#define SWING_WINDUP_GRACE 2
+/// Windup of the heaviest animals, in deciseconds.
+#define BEAST_HEAVY_WINDUP 7
 
 // Defense cooldown bounds (deciseconds). setparrytime/dodgetime default to DEFENSE_CD_DEFAULT.
 #define DEFENSE_CD_DEFAULT 12

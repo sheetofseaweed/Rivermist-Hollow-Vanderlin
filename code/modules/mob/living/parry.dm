@@ -101,12 +101,8 @@
 	var/datum/status_effect/buff/protection_evil_good/ward = has_status_effect(/datum/status_effect/buff/protection_evil_good)
 	var/protection_disadvantage = ward?.is_warded_against(user)
 
-	if(body_position == LYING_DOWN)
-		parry_modifier -= 2
-	parry_modifier += get_enmity_penalty(user)
-	parry_modifier += get_divine_defense_modifier()
+	parry_modifier += (get_enmity_penalty(user) + get_divine_defense_modifier()) * DEFENSE_DICE_MODIFIER_STEP
 
-	// Speed penalty for fast weapons still applies
 	// Fast weapons are harder to parry in faster hands
 	if(user.mind)
 		var/obj/item/master = intenty.get_master_item()

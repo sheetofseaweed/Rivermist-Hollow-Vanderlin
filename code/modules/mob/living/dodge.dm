@@ -406,6 +406,7 @@ GLOBAL_LIST_INIT(dodge_rough_footing, typecacheof(list(
 		steps -= 2
 	if(user.attributes?.has_diceroll_modifier(/datum/diceroll_modifier/fervor))
 		steps -= 1
+	steps += get_enmity_penalty(user) + get_divine_defense_modifier()
 
 	//knowing how an attack works helps dodge it, an attacker who knows it better makes it harder
 	if(attacking_item)

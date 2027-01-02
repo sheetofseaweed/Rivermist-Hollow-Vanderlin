@@ -546,6 +546,13 @@
 	TEST_ASSERT_EQUAL(get_score(defender, attacker), 50, "Guidance on the attacker should take 10.")
 	attacker.attributes.remove_diceroll_modifier(/datum/diceroll_modifier/guidance)
 
+	defender.apply_status_effect(/datum/status_effect/buff/shield_of_faith)
+	TEST_ASSERT_EQUAL(get_score(defender, attacker), 70, "Shield of Faith should add 10.")
+	defender.remove_status_effect(/datum/status_effect/buff/shield_of_faith)
+	defender.apply_status_effect(/datum/status_effect/debuff/vow_of_enmity, null, attacker)
+	TEST_ASSERT_EQUAL(get_score(defender, attacker), 50, "An attacker who swore enmity should take 10.")
+	defender.remove_status_effect(/datum/status_effect/debuff/vow_of_enmity)
+
 	var/obj/item/weapon/knife/dagger/held = allocate(/obj/item/weapon/knife/dagger, centre)
 	TEST_ASSERT(defender.put_in_active_hand(held), "Test setup: the defender could not hold the dagger.")
 	var/list/lengths = list(WLENGTH_SHORT, WLENGTH_NORMAL, WLENGTH_LONG, WLENGTH_GREAT)
