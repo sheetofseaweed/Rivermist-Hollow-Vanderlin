@@ -5,7 +5,8 @@
 	if(parrying_penalty_timer)
 		deltimer(parrying_penalty_timer)
 		parrying_penalty_timer = null
-	parrying_penalty += incoming  // Stacks additively
+	// Stacks additively up to the cap; every parry restarts the rest.
+	parrying_penalty = min(parrying_penalty + incoming, PARRYING_PENALTY_MAX)
 	parrying_penalty_timer = addtimer(CALLBACK(src, PROC_REF(remove_parrying_penalty)), duration, TIMER_STOPPABLE)
 
 /mob/living/proc/remove_parrying_penalty()

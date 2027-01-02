@@ -208,7 +208,11 @@
 /datum/ai_behavior/basic_melee_attack/human_npc/finish_action(datum/ai_controller/controller, succeeded, target_key, targetting_datum_key, hiding_location_key)
 	. = ..()
 	var/mob/living/carbon/human/pawn = controller.pawn
-	if(!QDELETED(pawn))
+	// The parent drops combat mode after every swing; a fighter who still has a target stays ready.
+	var/datum/ai_controller/human_npc/npc_controller = controller
+	if(istype(npc_controller))
+		npc_controller.update_combat_readiness()
+	else if(!QDELETED(pawn))
 		pawn.cmode = FALSE
 	controller.clear_blackboard_key(BB_HUMAN_NPC_COMMITTED_SWING_TOKEN)
 	if(!QDELETED(pawn))

@@ -146,6 +146,7 @@
 #include "npc_act_families.dm"
 #include "npc_act_text.dm"
 #include "npc_breaking_point.dm"
+#include "npc_combat_readiness.dm"
 #include "npc_knotting.dm"
 #include "parry_rolls.dm"
 #include "party_friendly_fire.dm"

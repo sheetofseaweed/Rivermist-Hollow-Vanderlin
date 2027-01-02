@@ -516,6 +516,8 @@ GLOBAL_LIST_INIT(shove_disarming_types, typecacheof(list(
 #define PARRY_CHANCE_MAX_MINDLESS 80
 /// Taken off the parry chance by every successful parry, until PARRYING_PENALTY_COOLDOWN_DURATION passes without one.
 #define PARRYING_PENALTY 5
+/// The most those penalties add up to, however long the exchange lasts.
+#define PARRYING_PENALTY_MAX 25
 /// Minimum stamina spent on a successful parry after tempo modifiers.
 #define PARRY_STAMINA_MIN 3
 /// Default penalty for dodging dicerolls, normally lasts DODGING_PENALTY_COOLDOWN_DURATION

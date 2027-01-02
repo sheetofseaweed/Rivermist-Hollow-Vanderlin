@@ -170,6 +170,12 @@
 	TEST_ASSERT_EQUAL(get_chance(defender, attacker), 46, "Two parries should cost the next 10%.")
 	TEST_ASSERT(abs(timeleft(defender.parrying_penalty_timer) - PARRYING_PENALTY_COOLDOWN_DURATION) <= 1, "The rest should be counted from the last parry.")
 
+	// A long exchange tires the hands only so far.
+	for(var/i in 1 to 10)
+		get_chance(defender, attacker)
+	TEST_ASSERT_EQUAL(defender.parrying_penalty, PARRYING_PENALTY_MAX, "The penalty should stop growing at its cap.")
+	TEST_ASSERT_EQUAL(get_chance(defender, attacker), 56 - PARRYING_PENALTY_MAX, "A long run of parries should cost no more than the cap.")
+
 	defender.remove_parrying_penalty()
 	defender.forced_result = DICE_FAILURE
 	TEST_ASSERT_EQUAL(get_chance(defender, attacker), 56, "Rested hands should parry as well as before.")
