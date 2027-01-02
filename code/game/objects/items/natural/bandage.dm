@@ -25,6 +25,22 @@
 	icon2 = "bandageroll2"
 	icon2step = 4
 
+/obj/item/natural/bundle/cloth/bandage/interact_with_atom(atom/interacting_with, mob/living/user, list/modifiers)
+	if(amount <= 0)
+		qdel(src)
+		return ITEM_INTERACT_SUCCESS
+
+	if(!ishuman(interacting_with))
+		return ITEM_INTERACT_SUCCESS
+
+	var/obj/item/natural/cloth/used_bandage = spawn_loose_unit()
+	if(used_bandage.bandage(interacting_with, user))
+		amount--
+		update_bundle()
+		return ITEM_INTERACT_SUCCESS
+
+	return ITEM_INTERACT_SUCCESS
+
 /obj/item/natural/bundle/cloth/bandage/full
 	icon_state = "bandageroll2"
 	amount = 4
