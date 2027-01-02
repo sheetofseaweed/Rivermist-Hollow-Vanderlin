@@ -846,6 +846,11 @@
 	. = dir != newdir
 	dir = newdir
 	SEND_SIGNAL(src, COMSIG_ATOM_POST_DIR_CHANGE, oldDir, newdir)
+	if(. && GLOB.acoustic_system?.m2_geometry_invalidation_enabled() \
+		&& (istype(src, /obj/structure) || istype(src, /obj/machinery)) \
+		&& !istype(src, /obj/structure/door) && !istype(src, /obj/structure/window) \
+		&& !istype(src, /obj/structure/ladder))
+		GLOB.acoustic_system?.m2_invalidate_geometry(src)
 
 /**
  * Wash this atom
@@ -1448,3 +1453,6 @@
 	. = density
 	density = new_value
 	SEND_SIGNAL(src, COMSIG_ATOM_DENSITY_CHANGED, new_value)
+	if(GLOB.acoustic_system?.m2_geometry_invalidation_enabled() \
+		&& (istype(src, /obj/structure) || istype(src, /obj/machinery)))
+		GLOB.acoustic_system?.m2_invalidate_geometry(src)

@@ -7,11 +7,13 @@
 	anchored = TRUE
 	var/obj/structure/ladder/down   //the ladder below this one
 	var/obj/structure/ladder/up     //the ladder above this one
+	var/m2_mapload_initialized = TRUE
 	obj_flags = BLOCK_Z_OUT_DOWN
 	resistance_flags = INDESTRUCTIBLE
 
 /obj/structure/ladder/Initialize(mapload, obj/structure/ladder/up, obj/structure/ladder/down)
-	..()
+	. = ..()
+	m2_mapload_initialized = mapload
 	if (up)
 		src.up = up
 		up.down = src
@@ -20,13 +22,26 @@
 		src.down = down
 		down.up = src
 		down.update_appearance(UPDATE_ICON_STATE)
+	if(!mapload)
+		GLOB.acoustic_system?.m2_invalidate_geometry(get_turf(src))
 	return INITIALIZE_HINT_LATELOAD
 
 /obj/structure/ladder/Destroy(force)
 	if ((resistance_flags & INDESTRUCTIBLE) && !force)
 		return QDEL_HINT_LETMELIVE
+	if(GLOB.acoustic_system?.m2_geometry_invalidation_enabled())
+		GLOB.acoustic_system.m2_invalidate_geometry(get_turf(src))
 	disconnect()
 	return ..()
+
+/obj/structure/ladder/Moved(atom/old_loc, movement_dir, forced, list/old_locs)
+	. = ..()
+	var/turf/old_turf = get_turf(old_loc)
+	var/turf/new_turf = get_turf(src)
+	if(old_turf != new_turf)
+		if(GLOB.acoustic_system?.m2_geometry_invalidation_enabled())
+			GLOB.acoustic_system.m2_invalidate_geometry(new_turf ? new_turf : old_turf)
+	return .
 
 /obj/structure/ladder/LateInitialize()
 	// By default, discover ladders above and below us vertically
@@ -47,6 +62,9 @@
 			L.update_appearance(UPDATE_ICON_STATE)
 
 	update_appearance(UPDATE_ICON_STATE)
+	if(!m2_mapload_initialized)
+		if(GLOB.acoustic_system?.m2_geometry_invalidation_enabled())
+			GLOB.acoustic_system.m2_invalidate_geometry(get_turf(src))
 
 /obj/structure/ladder/proc/disconnect()
 	if(up && up.down == src)

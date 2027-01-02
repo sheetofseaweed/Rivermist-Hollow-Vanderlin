@@ -75,6 +75,7 @@
 #include "ai_npc_reactions.dm"
 #include "ai_planning_freezes.dm"
 #include "ai_targeting_allegiances.dm"
+#include "acoustic_regressions.dm"
 #include "anchored_mobs.dm"
 #include "animal_breeding.dm"
 #include "armor_penetration.dm"

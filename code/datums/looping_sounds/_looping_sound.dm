@@ -45,7 +45,7 @@ GLOBAL_LIST_EMPTY(created_sound_groups)
 	var/start_volume
 	/// (soundfile) Played before starting the mid_sounds loop.
 	var/start_sound
-	/// How long to wait before starting the main loop after playing start_sound.
+	/// How long to wait before starting the main sound loop after playing start_sound.
 	var/start_length
 	/// Override for volume of end sound.
 	var/end_volume
@@ -75,6 +75,14 @@ GLOBAL_LIST_EMPTY(created_sound_groups)
 	var/list/thingshearing = list()
 	/// Are we ignoring walls? Defaults to TRUE.
 	var/ignore_walls = TRUE
+	/// Optional acoustic event profile. Null preserves the legacy looping-sound path.
+	var/acoustic_profile
+	/// Apply each listener's dedicated music-device volume slider in addition
+	/// to the normal master-volume preference during acoustic delivery.
+	var/music_device_audio = FALSE
+	/// Re-evaluation interval for opted-in acoustic loops, in deciseconds.
+	/// The client-side repeat sound is updated in place; it is not restarted.
+	var/acoustic_refresh_interval = 10
 	/// The ID of the timer that's used to loop the sounds.
 	var/timerid
 	/// Has the looping started yet?
@@ -82,7 +90,17 @@ GLOBAL_LIST_EMPTY(created_sound_groups)
 	///our sound channel
 	var/channel
 	var/datum/sound_group/sound_group
-	var/starttime // A world.time snapshot of when the loop was started.
+	var/starttime // Scheduler anchor for the next processing pass.
+	/// Last cadence boundary at which chance/max_loops were evaluated.
+	var/last_loop_attempt_time
+	/// Sound currently occupying this loop's client channel (start or mid sound).
+	var/active_sound
+	/// Last acoustic listener-state refresh, independent of loop chance cadence.
+	var/last_acoustic_refresh_time
+	/// Whether this loop is waiting in SSoundloopers' bounded acoustic queue.
+	var/acoustic_dispatch_pending = FALSE
+	/// Initial full-acoustic playback has not yet been dispatched.
+	var/acoustic_initial_dispatch_pending = FALSE
 
 /datum/looping_sound/New(_parent, start_immediately=FALSE, _direct=FALSE, _channel = 0)
 	if(islist(_parent))
@@ -132,7 +150,15 @@ GLOBAL_LIST_EMPTY(created_sound_groups)
 /datum/looping_sound/proc/start(atom/on_behalf_of)
 	if(QDELETED(src))
 		return
+	var/was_stopped = stopped
 	stopped = FALSE
+	if(was_stopped)
+		last_loop_attempt_time = null
+		last_acoustic_refresh_time = null
+		active_sound = null
+		acoustic_initial_dispatch_pending = FALSE
+		if(acoustic_dispatch_pending)
+			SSsoundloopers.remove_acoustic_dispatch(src)
 	if(on_behalf_of)
 		set_parent(on_behalf_of)
 	loop_started = TRUE
@@ -168,23 +194,95 @@ GLOBAL_LIST_EMPTY(created_sound_groups)
 //		deltimer(timerid)
 //		timerid = null
 
-/datum/looping_sound/proc/sound_loop()
-//	START_PROCESSING(SSsoundloopers, src)
-	if(!cursound)
-		cursound = get_sound(starttime)
+/// How often the server should refresh this loop's listener-specific state.
+/// Ordinary loops retain their configured mid_length cadence. Acoustic loops
+/// refresh no more frequently than the 10-decisecond minimum.
+/datum/looping_sound/proc/get_process_interval()
+	if(!acoustic_profile)
+		return mid_length
+	var/refresh_interval = get_acoustic_refresh_interval()
+	var/logical_interval = max(10, mid_length)
+	return min(logical_interval, refresh_interval)
 
+/// Resolve the profile-specific cadence once per scheduler decision. Persistent
+/// ambience deliberately refreshes less often than weapon reports and tails.
+/datum/looping_sound/proc/get_acoustic_refresh_interval()
+	var/refresh_interval = max(10, acoustic_refresh_interval > 0 ? acoustic_refresh_interval : 10)
+	if(acoustic_profile && GLOB.acoustic_system)
+		var/datum/acoustic_event_profile/profile = GLOB.acoustic_system.resolve_event_profile(acoustic_profile)
+		if(profile)
+			refresh_interval = max(refresh_interval, profile.loop_refresh_interval)
+	return refresh_interval
+
+/// True only for full-propagation loops, which are the expensive refreshes budgeted by SSoundloopers.
+/datum/looping_sound/proc/uses_full_acoustic_dispatch()
+	if(!acoustic_profile || direct || !GLOB.acoustic_system)
+		return FALSE
+	var/datum/acoustic_event_profile/profile = GLOB.acoustic_system.resolve_event_profile(acoustic_profile)
+	return profile && profile.pipeline == ACOUSTIC_PIPELINE_FULL
+
+/// Whether the next logical mid_length attempt is due; does not consume the cadence.
+/datum/looping_sound/proc/is_loop_attempt_due(current_time)
+	var/attempt_interval = acoustic_profile ? max(10, mid_length) : max(0, mid_length)
+	return isnull(last_loop_attempt_time) || current_time > last_loop_attempt_time + attempt_interval
+
+/// Returns TRUE once per configured mid_length cadence, regardless of the chance result.
+/datum/looping_sound/proc/should_attempt_loop(current_time)
+	if(is_loop_attempt_due(current_time))
+		last_loop_attempt_time = current_time
+		return TRUE
+	return FALSE
+
+/// Checks whether an acoustic loop's current client sound needs listener-state refresh.
+/datum/looping_sound/proc/should_refresh_acoustic(current_time)
+	if(!acoustic_profile || isnull(active_sound))
+		return FALSE
+	var/refresh_interval = get_acoustic_refresh_interval()
+	return isnull(last_acoustic_refresh_time) || current_time > last_acoustic_refresh_time + refresh_interval
+
+/// Consume one logical loop iteration, preserving max_loops as a count of mid_length attempts.
+/datum/looping_sound/proc/consume_loop_iteration()
 	if(max_loops && cur_num_loops >= max_loops)
 		cur_num_loops = 0
-		stop()
-		return 1
-	else if(max_loops)
+		return FALSE
+	if(max_loops)
 		cur_num_loops++
+	return TRUE
+
+/datum/looping_sound/proc/sound_loop()
+//	START_PROCESSING(SSsoundloopers, src)
+	// Map-loaded acoustic loops can be registered before any client exists.
+	// Do not resolve listeners, room profiles, or routes until playback can
+	// actually be delivered.
+	if(acoustic_profile && !length(GLOB.clients))
+		return 0
+	if(!cursound)
+		cursound = get_sound(starttime)
 
 	if(stopped)
 		stop()
 		return 1
-	if(!chance || prob(chance))
-		play(cursound)
+
+	var/loop_attempt_due = should_attempt_loop(world.time)
+	var/chance_succeeded = FALSE
+	if(loop_attempt_due)
+		if(!consume_loop_iteration())
+			stop()
+			return 1
+		chance_succeeded = !chance || prob(chance)
+		if(chance_succeeded)
+			play(cursound)
+
+	// Acoustic loops keep the existing client-side repeat sound alive and
+	// refresh only listener-specific output between logical loop attempts.
+	// A failed chance roll must not replace the current sound with the next one.
+	if(acoustic_profile && !chance_succeeded && should_refresh_acoustic(world.time))
+		play(active_sound)
+
+	// A failed roll with no refresh to perform still advances the scheduler
+	// anchor; otherwise the subsystem would retry the same roll every tick.
+	if(!chance_succeeded && !should_refresh_acoustic(world.time))
+		starttime = world.time
 //	if(!timerid)
 //		timerid = addtimer(CALLBACK(src, PROC_REF(sound_loop), world.time), mid_length, TIMER_CLIENT_TIME | TIMER_STOPPABLE | TIMER_LOOP)
 
@@ -203,23 +301,40 @@ GLOBAL_LIST_EMPTY(created_sound_groups)
 		S.channel = channel
 		S.volume = volume_override || volume //Use volume as fallback if theres no override
 	var/atom/thing = parent
+	active_sound = soundfile
+
+	// Vary pitch once per continuous loop, not on every acoustic refresh.
+	if(acoustic_profile && vary && !frequency)
+		frequency = get_rand_frequency()
 
 	starttime = world.time
+	if(acoustic_profile)
+		last_acoustic_refresh_time = world.time
 
 	if(direct)
 		if(ismob(thing))
 			var/mob/mob = thing
 			mob.playsound_local(mob, S, volume, vary, frequency, falloff_exponent = falloff_exponent, falloff_distance = falloff_distance, repeat = src, channel = channel)
 	else
-		var/list/R = playsound(thing, S, volume, vary, extra_range, falloff_exponent, frequency, channel, ignore_walls = ignore_walls, falloff_distance = falloff_distance, repeat = src)
+		// Keep the dispatch status so a truncated full-propagation search is not
+		// mistaken for proof that every omitted listener is out of range.
+		var/list/acoustic_dispatch_stats = acoustic_profile ? list() : null
+		var/list/acoustic_submitted_listeners = acoustic_profile ? list() : null
+		var/list/R = playsound(thing, S, volume, vary, extra_range, falloff_exponent, frequency, channel, ignore_walls = ignore_walls, falloff_distance = falloff_distance, repeat = src, acoustic_profile = acoustic_profile, acoustic_delivery_stats = acoustic_dispatch_stats, music_device_audio = music_device_audio, acoustic_submitted_listeners = acoustic_submitted_listeners)
+		if(acoustic_submitted_listeners)
+			R = acoustic_submitted_listeners
 		if(!R || !R.len)
 			R = list()
+		var/propagation_status = acoustic_dispatch_stats ? acoustic_dispatch_stats["propagation_status"] : "NOT_FULL"
+		var/propagation_complete = propagation_status != "PARTIAL" && propagation_status != "BUDGET_EXHAUSTED" && propagation_status != "NO_RESULT" && propagation_status != "UNKNOWN"
 		for(var/mob/M as anything in thingshearing)
-			if(!M.client)
+			if(!M || QDELETED(M) || !M.client)
 				thingshearing -= M
 				continue
-			if(!(M in R) || M.IsSleeping())// they are out of range
-				var/list/L = M.client.played_loops[src]
+			var/list/L = M.client.played_loops[src]
+			var/listener_cannot_hear = !M.can_hear() || !get_turf(M.get_sense_anchor())
+			var/listener_was_not_resolved = !(M in R) && !propagation_complete
+			if(listener_cannot_hear || M.IsSleeping() || (!listener_was_not_resolved && !(M in R)))
 				if(L)
 					var/sound/SD = L["SOUND"]
 					if(SD)
@@ -227,12 +342,16 @@ GLOBAL_LIST_EMPTY(created_sound_groups)
 							L["MUTESTATUS"] = TRUE
 							L["VOL"] = 0
 							M.mute_sound(SD)
-							//M.play_ambience()
 						else
 							M.client.played_loops -= src
 							thingshearing -= M
 							M.stop_sound_channel(SD.channel)
-			else
+				continue
+			// A route-map candidate is not necessarily audible after actual
+			// playback volume, per-listener preferences, and falloff are applied.
+			// Only notify subclasses when the client has an active audible loop.
+			var/list/active_loop_state = M.client.played_loops[src]
+			if(active_loop_state && !active_loop_state["MUTESTATUS"] && active_loop_state["VOL"] >= SOUND_AUDIBLE_VOLUME_MIN)
 				on_hear_sound(M)
 
 /datum/looping_sound/proc/on_hear_sound(mob/M)
@@ -255,7 +374,10 @@ GLOBAL_LIST_EMPTY(created_sound_groups)
 	if(timerid)
 		deltimer(timerid)
 	timerid = addtimer(CALLBACK(src, PROC_REF(begin_loop)), start_wait, TIMER_CLIENT_TIME | TIMER_STOPPABLE)
-	if(persistent_loop && !(src in GLOB.persistent_sound_loops))
+	// Acoustic loops rediscover listeners through playsound() on their refresh
+	// cadence. The legacy client-side persistent-loop scanner would overwrite
+	// route-aware volume and panning with geometric distance-only values.
+	if(persistent_loop && !acoustic_profile && !(src in GLOB.persistent_sound_loops))
 		GLOB.persistent_sound_loops |= src
 
 /// The proc that handles starting the actual core sound loop.
@@ -263,13 +385,27 @@ GLOBAL_LIST_EMPTY(created_sound_groups)
 	timerid = null
 	if(stopped)
 		return
+	if(uses_full_acoustic_dispatch())
+		// Initial full propagation must use the same bounded queue as later
+		// refreshes; calling sound_loop() here would bypass its per-tick budget.
+		acoustic_initial_dispatch_pending = TRUE
+		starttime = world.time
+		SSsoundloopers.queue_acoustic_dispatch(src)
+		START_PROCESSING(SSsoundloopers, src)
+		return
 	if(sound_loop())
 		return
 	START_PROCESSING(SSsoundloopers, src)
 
-/// Simple proc that's executed when the looping sound is stopped, so that the `end_sound` can be played, if there's one.
+/// Simple proc that's executed when the sound loop is stopped, so that the `end_sound` can be played, if there's one.
 /datum/looping_sound/proc/on_stop()
 //	play(end_sound)
+	if(acoustic_dispatch_pending)
+		SSsoundloopers.remove_acoustic_dispatch(src)
+	acoustic_initial_dispatch_pending = FALSE
+	active_sound = null
+	last_loop_attempt_time = null
+	last_acoustic_refresh_time = null
 	STOP_PROCESSING(SSsoundloopers, src)
 	if(persistent_loop)
 		GLOB.persistent_sound_loops -= src

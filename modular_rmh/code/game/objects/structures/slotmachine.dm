@@ -269,7 +269,7 @@ GLOBAL_VAR_INIT(slotmachine_lock_count, 0)
 	update_appearance()
 	add_fingerprint(user)
 	say("[wager] amna on the reels. Tymora watch over you!")
-	playsound(src, 'sound/misc/letsgogambling.ogg', 50, TRUE)
+	playsound(src, 'sound/misc/letsgogambling.ogg', 50, TRUE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 	for(var/i in 1 to length(result))
 		addtimer(CALLBACK(src, PROC_REF(stop_reel), i, result[i]), SLOTMACHINE_REEL_DELAY * i)
 	addtimer(CALLBACK(src, PROC_REF(finish_spin), fortune_total, natural, symbol), SLOTMACHINE_REEL_DELAY * length(result) + 0.5 SECONDS)
@@ -321,7 +321,7 @@ GLOBAL_VAR_INIT(slotmachine_lock_count, 0)
 	lever_down = FALSE
 	update_appearance()
 	visible_message(span_notice("The reel stops at... [symbol]!"))
-	playsound(src, 'modular_rmh/sound/machines/ping.ogg', 50, TRUE)
+	playsound(src, 'modular_rmh/sound/machines/ping.ogg', 50, TRUE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 
 /obj/structure/fake_machine/slotmachine/proc/finish_spin(fortune_total, natural, symbol)
 	if(!spinning)
@@ -333,11 +333,11 @@ GLOBAL_VAR_INIT(slotmachine_lock_count, 0)
 	pending_prize = 0
 	if(prize)
 		total_paid += prize
-		playsound(src, 'modular_rmh/sound/machines/jackpot.ogg', 50, TRUE)
+		playsound(src, 'modular_rmh/sound/machines/jackpot.ogg', 50, TRUE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 		say(win_message(prize, fortune_total, natural, symbol))
 		give_coins(prize, player)
 	else
-		playsound(src, 'sound/misc/machineno.ogg', 50, TRUE)
+		playsound(src, 'sound/misc/machineno.ogg', 50, TRUE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 		say(lose_message(fortune_total, natural))
 	bank_excess()
 

@@ -199,7 +199,7 @@ GLOBAL_LIST_INIT(herbal_mortar_recipes, init_subtypes(/datum/herbal_mortar_recip
 			to_chat(user, span_warning("This is not a known herbal mixture. I need the exact herbs, preparation state, and water, or exactly ten measures of one remedy with a single enhancer, as listed in the apothecary's handbook, with nothing else."))
 		return TRUE
 	to_chat(user, span_notice("I begin preparing [selected.name]..."))
-	playsound(src, 'sound/foley/mortarpestle.ogg', 100, FALSE)
+	playsound(src, 'sound/foley/mortarpestle.ogg', 100, FALSE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 	if(!do_after(user, selected.preparation_time, src) || QDELETED(src) || !user.CanReach(src))
 		return TRUE
 	// prepare() checks the mortar again, since its contents may have changed during the work.

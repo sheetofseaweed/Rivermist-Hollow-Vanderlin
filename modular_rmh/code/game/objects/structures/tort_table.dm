@@ -65,7 +65,7 @@
 				user.visible_message(
 					span_notice("[user] releases the lever on [src]."),
 					span_notice("I release the lever on [src]."))
-				playsound(get_turf(src), 'sound/foley/lever.ogg', 80, TRUE)
+				playsound(get_turf(src), 'sound/foley/lever.ogg', 80, TRUE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 				STOP_PROCESSING(SSobj, src)
 
 			if("Torture")
@@ -74,7 +74,7 @@
 				user.visible_message(
 					span_warning("[user] pulls the lever on [src]!"),
 					span_warning("I pull the lever on [src]!"))
-				playsound(get_turf(src), 'sound/foley/lever.ogg', 80, TRUE)
+				playsound(get_turf(src), 'sound/foley/lever.ogg', 80, TRUE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 
 				for(var/mob/living/M in buckled_mobs)
 					if(isnull(torture_targets[M]))
@@ -93,7 +93,7 @@
 	user.visible_message(
 		span_warning("[user] latches the lever on [src]."),
 		span_warning("I latch the lever on [src]."))
-	playsound(get_turf(src), 'sound/foley/lever.ogg', 80, TRUE)
+	playsound(get_turf(src), 'sound/foley/lever.ogg', 80, TRUE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 	return SECONDARY_ATTACK_CANCEL_ATTACK_CHAIN
 
 /obj/structure/bondage/torture_table/lever/post_buckle_mob(mob/living/M)

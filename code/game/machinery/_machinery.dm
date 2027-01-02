@@ -46,6 +46,8 @@
 	return INITIALIZE_HINT_LATELOAD
 
 /obj/machinery/Destroy()
+	if(GLOB.acoustic_system?.m2_geometry_invalidation_enabled() && isturf(loc))
+		GLOB.acoustic_system?.m2_invalidate_geometry(src)
 	GLOB.machines.Remove(src)
 	if(!speed_process)
 		STOP_PROCESSING(SSmachines, src)

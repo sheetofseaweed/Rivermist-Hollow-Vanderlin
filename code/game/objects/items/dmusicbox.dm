@@ -3,7 +3,8 @@
 /datum/looping_sound/dmusloop
 	parent_type = /datum/looping_sound/musloop
 	volume = 100
-	extra_range = 5
+	// Preserve the old 7 + 5 tile hearing radius with SOUND_RANGE=17.
+	extra_range = -5
 	ignore_walls = TRUE
 
 /obj/item/dmusicbox

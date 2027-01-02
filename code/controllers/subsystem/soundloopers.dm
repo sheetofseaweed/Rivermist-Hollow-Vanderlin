@@ -7,6 +7,53 @@ SUBSYSTEM_DEF(soundloopers)
 	var/list/processing = list()
 	var/list/currentrun = list()
 	var/client_ticker = 0
+	/// Acoustic refreshes are FIFO and contain at most one pending entry per source.
+	var/list/acoustic_pending = list()
+	/// Maximum full acoustic loop refreshes allowed in one world-time tick.
+	var/max_acoustic_dispatches_per_tick = 8
+	var/acoustic_dispatch_budget_tick = -1
+	var/acoustic_dispatches_this_tick = 0
+	var/acoustic_dispatches_queued = 0
+	var/acoustic_dispatches_processed = 0
+	var/acoustic_dispatch_budget_exhaustions = 0
+	var/acoustic_dispatch_queue_peak = 0
+	var/acoustic_dispatch_last_exhaustion_tick = -1
+
+/datum/controller/subsystem/soundloopers/proc/queue_acoustic_dispatch(datum/looping_sound/thing)
+	if(!thing || QDELETED(thing) || thing.acoustic_dispatch_pending)
+		return FALSE
+	thing.acoustic_dispatch_pending = TRUE
+	acoustic_pending += thing
+	acoustic_dispatches_queued++
+	acoustic_dispatch_queue_peak = max(acoustic_dispatch_queue_peak, length(acoustic_pending))
+	return TRUE
+
+/datum/controller/subsystem/soundloopers/proc/remove_acoustic_dispatch(datum/looping_sound/thing)
+	if(!thing || !thing.acoustic_dispatch_pending)
+		return
+	acoustic_pending -= thing
+	thing.acoustic_dispatch_pending = FALSE
+
+/datum/controller/subsystem/soundloopers/proc/pop_acoustic_dispatch()
+	while(length(acoustic_pending))
+		var/datum/looping_sound/thing = acoustic_pending[1]
+		acoustic_pending -= thing
+		if(thing && !QDELETED(thing))
+			thing.acoustic_dispatch_pending = FALSE
+		if(!thing || QDELETED(thing) || thing.stopped || !(thing in processing))
+			continue
+		return thing
+	return null
+
+/datum/controller/subsystem/soundloopers/proc/consume_acoustic_dispatch_budget(current_time)
+	if(acoustic_dispatch_budget_tick != current_time)
+		acoustic_dispatch_budget_tick = current_time
+		acoustic_dispatches_this_tick = 0
+	var/budget = max(1, max_acoustic_dispatches_per_tick)
+	if(acoustic_dispatches_this_tick >= budget)
+		return FALSE
+	acoustic_dispatches_this_tick++
+	return TRUE
 
 /datum/controller/subsystem/soundloopers/fire(resumed = 0)
 	if (!resumed || !currentrun.len)
@@ -32,11 +79,13 @@ SUBSYSTEM_DEF(soundloopers)
 				return
 			continue
 
-		if(world.time > thing.starttime + thing.mid_length) //Make sure we don't try to trigger it while a loop is playing
-			if(thing.sound_loop()) //returns 1 if it fails for some reason
+		if(world.time > thing.starttime + thing.get_process_interval()) // Refresh acoustic loops without restarting their client-side repeat sound.
+			if(thing.uses_full_acoustic_dispatch() && (thing.is_loop_attempt_due(world.time) || thing.should_refresh_acoustic(world.time)))
+				queue_acoustic_dispatch(thing)
+			else if(thing.sound_loop()) //returns 1 if it fails for some reason
 				continue
 
-		if(check_clients && thing.persistent_loop)
+		if(check_clients && thing.persistent_loop && !thing.acoustic_profile)
 			for(var/client/C as anything in GLOB.clients)
 				if(C.mob) //Not in the lobby
 					C.update_sounds()
@@ -44,10 +93,43 @@ SUBSYSTEM_DEF(soundloopers)
 		if (MC_TICK_CHECK)
 			return
 
+	if(acoustic_dispatch_budget_tick != world.time)
+		acoustic_dispatch_budget_tick = world.time
+		acoustic_dispatches_this_tick = 0
+
+	// Do not spend propagation work when nobody can receive the sound. Leave
+	// queued entries in place so initial playback is not lost before login.
+	// Process the oldest due acoustic refreshes first. Queue membership is
+	// unique per source, so a backlog cannot grow faster than active loops.
+	while(length(acoustic_pending) && acoustic_dispatches_this_tick < max(1, max_acoustic_dispatches_per_tick))
+		if(!length(GLOB.clients))
+			break
+		var/datum/looping_sound/thing = pop_acoustic_dispatch()
+		if(!thing)
+			continue
+		var/initial_dispatch = thing.acoustic_initial_dispatch_pending
+		if(initial_dispatch || world.time > thing.starttime + thing.get_process_interval())
+			if(initial_dispatch || thing.is_loop_attempt_due(world.time) || thing.should_refresh_acoustic(world.time))
+				if(!consume_acoustic_dispatch_budget(world.time))
+					queue_acoustic_dispatch(thing)
+					break
+				thing.acoustic_initial_dispatch_pending = FALSE
+				acoustic_dispatches_processed++
+				if(thing.sound_loop())
+					continue
+		if(MC_TICK_CHECK)
+			return
+
+	if(length(acoustic_pending) && acoustic_dispatch_last_exhaustion_tick != world.time && acoustic_dispatches_this_tick >= max(1, max_acoustic_dispatches_per_tick))
+		acoustic_dispatch_budget_exhaustions++
+		acoustic_dispatch_last_exhaustion_tick = world.time
+
 /client/proc/update_sounds()
 	//First we need to periodically scan if we moved into range of an already-playing sound
 	for(var/datum/looping_sound/PS as anything in GLOB.persistent_sound_loops)
 		if(QDELETED(PS))
+			continue
+		if(PS.acoustic_profile)
 			continue
 		if(PS in played_loops) //Make sure it's not already on the list
 			continue
@@ -72,6 +154,10 @@ SUBSYSTEM_DEF(soundloopers)
 	//Now we check how far away etc we are
 	for(var/datum/looping_sound/loop as anything in played_loops)
 		if(QDELETED(loop))
+			continue
+		// Acoustic loops are updated by the source-side propagation dispatcher.
+		// Do not overwrite their route-aware volume/pan with legacy geometric math.
+		if(loop.acoustic_profile)
 			continue
 		if(mob && loop.parent == mob) //the sound's coming from inside the house!
 			continue

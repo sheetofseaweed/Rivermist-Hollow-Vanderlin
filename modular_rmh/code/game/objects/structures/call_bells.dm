@@ -14,7 +14,7 @@
 	if(world.time < last_ring + 15)
 		return
 	user.visible_message(span_info("[user] starts ringing the bell."))
-	playsound(src, 'modular_rmh/sound/misc/bell_common.ogg', 100, extrarange = 8, ignore_walls = TRUE)
+	playsound(src, 'modular_rmh/sound/misc/bell_common.ogg', 100, extrarange = 8, ignore_walls = TRUE, acoustic_profile = /datum/acoustic_event_profile/world_sound)
 	flick("bell_commonpressed", src)
 	last_ring = world.time
 
@@ -40,14 +40,14 @@
 	if(world.time < last_ring + 50)
 		return
 	user.visible_message(span_info("[user] rings the bell."))
-	playsound(src, 'modular_rmh/sound/misc/boatbell.ogg', 100, extrarange = 5)
+	playsound(src, 'modular_rmh/sound/misc/boatbell.ogg', 100, extrarange = 5, acoustic_profile = /datum/acoustic_event_profile/world_sound)
 	last_ring = world.time
 
 /obj/structure/boatbell/fluff/attack_hand(mob/user)
 	if(world.time < last_ring + 50)
 		return
 	user.visible_message(span_info("[user] rings the bell."))
-	playsound(src, 'modular_rmh/sound/misc/boatbell.ogg', 100, extrarange = 5)
+	playsound(src, 'modular_rmh/sound/misc/boatbell.ogg', 100, extrarange = 5, acoustic_profile = /datum/acoustic_event_profile/world_sound)
 	last_ring = world.time
 
 // CALL BELLS
@@ -82,7 +82,7 @@
 
 	src.on_cooldown = TRUE
 	user.visible_message(span_info("[user] rings [src]!"))
-	playsound(src, 'modular_rmh/sound/misc/bell_small.ogg', 100, extrarange = 5)
+	playsound(src, 'modular_rmh/sound/misc/bell_small.ogg', 100, extrarange = 5, acoustic_profile = /datum/acoustic_event_profile/world_sound)
 	addtimer(CALLBACK(src, PROC_REF(reset_cooldown)), src.cooldown)
 	on_rung(user)
 

@@ -63,8 +63,10 @@
 	/// Track the last mob that bumped the door for auto-re-locking
 	var/datum/weakref/last_bumper = null
 
-/obj/structure/door/Initialize()
-	. = ..()
+/obj/structure/door/Initialize(mapload)
+	. = ..(mapload)
+	if(!mapload)
+		GLOB.acoustic_system?.m2_invalidate_geometry(get_turf(src))
 	if(has_bolt && has_viewport)
 		warning("[src] at [AREACOORD(src)] has both a deadbolt and a viewport, these will conflict as they both use attack_hand_secondary.")
 	if(has_bolt && lock?.uses_key)
@@ -81,6 +83,22 @@
 
 	// Click on the floor to close doors
 	AddComponent(/datum/component/redirect_attack_hand_from_turf)
+
+/obj/structure/door/Destroy()
+	// Remove the old portal/blocker from acoustic topology before its turf contents change.
+	if(GLOB.acoustic_system?.m2_geometry_invalidation_enabled())
+		GLOB.acoustic_system.m2_invalidate_geometry(get_turf(src))
+	return ..()
+
+/obj/structure/door/Moved(atom/old_loc, movement_dir, forced, list/old_locs)
+	. = ..()
+	var/turf/old_turf = get_turf(old_loc)
+	var/turf/new_turf = get_turf(src)
+	if(old_turf != new_turf)
+		// Topology is globally generation-scoped, so one invalidation covers both footprints.
+		if(GLOB.acoustic_system?.m2_geometry_invalidation_enabled())
+			GLOB.acoustic_system.m2_invalidate_geometry(new_turf ? new_turf : old_turf)
+	return .
 
 /obj/structure/door/get_explosion_resistance()
 	if(!door_opened)
@@ -234,6 +252,9 @@
 		density = FALSE
 		. = step(user, get_dir(user, loc))
 		density = TRUE
+		// Ghost passage temporarily changes density. If an acoustic route is
+		// built while step() yields, refresh the portal after restoring the door.
+		GLOB.acoustic_system?.m2_invalidate_portal_state(src)
 
 /obj/structure/door/Bumped(atom/movable/AM)
 	. = ..()
@@ -428,7 +449,7 @@
 /obj/structure/door/proc/Open(silent = FALSE, mob/user)
 	switching_states = TRUE
 	if(!silent)
-		playsound(src, open_sound, 90)
+		playsound(src, open_sound, 90, acoustic_profile = /datum/acoustic_event_profile/machinery)
 	if(!windowed)
 		set_opacity(FALSE)
 	flick("[initial(icon_state)]opening",src)
@@ -438,6 +459,7 @@
 	layer = OPEN_DOOR_LAYER
 	update_appearance(UPDATE_ICON_STATE)
 	switching_states = FALSE
+	GLOB.acoustic_system?.m2_invalidate_portal_state(src)
 
 	if(close_delay > 0)
 		addtimer(CALLBACK(src, PROC_REF(Close), silent), close_delay)
@@ -455,6 +477,7 @@
 	switching_states = FALSE
 	air_update_turf(TRUE)
 	SEND_SIGNAL(src, COMSIG_DOOR_OPENED, user)
+	GLOB.acoustic_system?.m2_invalidate_portal_state(src)
 
 /obj/structure/door/proc/Close(silent = FALSE)
 	if(switching_states || !door_opened || obj_broken)
@@ -463,7 +486,7 @@
 		return
 	switching_states = TRUE
 	if(!silent)
-		playsound(src, close_sound, 90)
+		playsound(src, close_sound, 90, acoustic_profile = /datum/acoustic_event_profile/machinery)
 	if(!windowed)
 		set_opacity(TRUE)
 	flick("[initial(icon_state)]closing", src)
@@ -474,6 +497,7 @@
 	update_appearance(UPDATE_ICON_STATE)
 	switching_states = FALSE
 	air_update_turf(TRUE)
+	GLOB.acoustic_system?.m2_invalidate_portal_state(src)
 
 /obj/structure/door/proc/force_closed()
 	switching_states = TRUE
@@ -485,6 +509,7 @@
 	update_appearance(UPDATE_ICON_STATE)
 	switching_states = FALSE
 	air_update_turf(TRUE)
+	GLOB.acoustic_system?.m2_invalidate_portal_state(src)
 
 /obj/structure/door/proc/viewport_toggle(mob/user)
 	if(switching_states || door_opened)
@@ -493,12 +518,14 @@
 		to_chat(user, span_info("I slide the viewport open."))
 		windowed = TRUE
 		set_opacity(FALSE)
-		playsound(src, 'sound/foley/doors/windowup.ogg', 100)
+		playsound(src, 'sound/foley/doors/windowup.ogg', 100, acoustic_profile = /datum/acoustic_event_profile/machinery)
+		GLOB.acoustic_system?.m2_invalidate_portal_state(src)
 		return
 	to_chat(user, span_info("I slide the viewport closed."))
 	windowed = FALSE
 	set_opacity(TRUE)
-	playsound(src, 'sound/foley/doors/windowup.ogg', 100)
+	playsound(src, 'sound/foley/doors/windowup.ogg', 100, acoustic_profile = /datum/acoustic_event_profile/machinery)
+	GLOB.acoustic_system?.m2_invalidate_portal_state(src)
 
 /obj/structure/door/get_mechanics_examine(mob/user)
 	. = ..()

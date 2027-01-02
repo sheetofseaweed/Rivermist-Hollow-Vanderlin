@@ -71,6 +71,11 @@ GLOBAL_LIST_INIT(blacklisted_automated_baseturfs, typecacheof(list(
 	if(flags & CHANGETURF_SKIP)
 		return new path(src)
 
+	// Runtime wall/floor replacement changes acoustic connectivity and material transmission.
+	// Map initialization is excluded because no propagation cache can yet be stale.
+	if(SSatoms.initialized == INITIALIZATION_INNEW_REGULAR)
+		GLOB.acoustic_system?.m2_invalidate_geometry(src)
+
 	var/old_type = type
 	var/old_opacity = opacity
 	var/old_dynamic_lighting = dynamic_lighting

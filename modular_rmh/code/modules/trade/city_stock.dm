@@ -694,7 +694,7 @@
 		say("Accepted [units] units for [payout] amna.")
 	else
 		say("Accepted [units] donated units.")
-	playsound(src, 'sound/misc/hiss.ogg', 100, FALSE, -1)
+	playsound(src, 'sound/misc/hiss.ogg', 100, FALSE, -1, acoustic_profile = /datum/acoustic_event_profile/machinery)
 	SStreasury.refresh_city_trade_uis()
 
 /datum/stock/bounty

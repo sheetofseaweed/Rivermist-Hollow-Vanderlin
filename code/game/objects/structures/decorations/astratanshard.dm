@@ -84,6 +84,8 @@ GLOBAL_LIST_EMPTY(street_lamp_lights)
 	fool.dust(drop_items = TRUE)
 
 /datum/looping_sound/astratanshard_hum
+	acoustic_profile = /datum/acoustic_event_profile/ambient_loop
+	ignore_walls = FALSE
 	mid_sounds = list('sound/misc/loops/LightCrystal1.ogg')
 	mid_length = 145
 	volume = 100
@@ -91,6 +93,8 @@ GLOBAL_LIST_EMPTY(street_lamp_lights)
 	vary = TRUE
 
 /datum/looping_sound/astratanshard_broken
+	acoustic_profile = /datum/acoustic_event_profile/ambient_loop
+	ignore_walls = FALSE
 	mid_sounds = list('sound/misc/loops/LightCrystal2.ogg')
 	mid_length = 145
 	volume = 100

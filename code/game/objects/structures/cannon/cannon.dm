@@ -56,7 +56,10 @@
 		turf_to_shoot_from = get_turf(src)
 
 	playsound(src, 'sound/foley/tinnitus.ogg', 60, FALSE, -6)
-	playsound(src, 'sound/combat/Ranged/muskshoot.ogg', 60, FALSE, SOUND_EXTRA_RANGE_CANNON)
+	playsound(src, 'sound/combat/Ranged/muskshoot.ogg', 60, FALSE, SOUND_EXTRA_RANGE_CANNON, acoustic_profile = /datum/acoustic_event_profile/weapon_report, ignore_walls = FALSE)
+	// Cannon fire is not routed through /obj/item/gun, so dispatch its room
+	// reflection tail explicitly alongside the powder report.
+	play_cannon_sound_tail(get_turf(src))
 	new /obj/effect/particle_effect/smoke/chem/transparent(get_turf(src))
 	var/datum/component/storage/STR = GetComponent(/datum/component/storage) // don't @ me
 

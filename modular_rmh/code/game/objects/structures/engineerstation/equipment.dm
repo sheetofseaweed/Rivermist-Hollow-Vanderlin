@@ -534,7 +534,7 @@
 
 	installed_station_equipment[slot_id] = I
 	visible_message(span_notice("[src] accepts [E.display_name] as its new [get_technician_equipment_slot_name(slot_id)] equipment."))
-	playsound(src, 'sound/misc/machinevomit.ogg', 75, TRUE, -1)
+	playsound(src, 'sound/misc/machinevomit.ogg', 75, TRUE, -1, acoustic_profile = /datum/acoustic_event_profile/machinery)
 	qdel(E)
 	SStgui.update_uis(src)
 	return TRUE

@@ -102,7 +102,7 @@
 					var/amt2raise = floor(GET_MOB_ATTRIBUTE_VALUE(user, STAT_INTELLIGENCE) * 0.25)
 					smith_mind?.add_sleep_experience(repair_target.anvilrepair, amt2raise)
 
-					playsound(src, 'sound/items/bsmith3.ogg', 100, FALSE)
+					playsound(src, 'sound/items/bsmith3.ogg', 100, FALSE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 					user.visible_message(span_info("[user] works new material into [repair_target], restoring some of its integrity."))
 					if(restores_done >= 2)
 						to_chat(user, span_warning("The metal is taking the new material less readily now. Further restorations will be less effective."))
@@ -195,7 +195,7 @@
 
 	if(!success)
 		shake_camera(user, 1, 1)
-		playsound(src, 'sound/items/bsmithfail.ogg', 100, FALSE)
+		playsound(src, 'sound/items/bsmithfail.ogg', 100, FALSE, acoustic_profile = /datum/acoustic_event_profile/machinery)
 
 	if(success)
 		var/skill_boost = 0

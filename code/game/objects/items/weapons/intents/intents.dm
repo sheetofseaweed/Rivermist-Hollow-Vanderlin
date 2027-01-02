@@ -291,30 +291,40 @@
 	noaa = TRUE
 
 /datum/looping_sound/invokegen
+	acoustic_profile = /datum/acoustic_event_profile/ambient_loop
+	ignore_walls = FALSE
 	mid_sounds = list('sound/magic/charging.ogg')
 	mid_length = 130
 	volume = 100
 	extra_range = 3
 
 /datum/looping_sound/invokefire
+	acoustic_profile = /datum/acoustic_event_profile/ambient_loop
+	ignore_walls = FALSE
 	mid_sounds = list('sound/magic/charging_fire.ogg')
 	mid_length = 130
 	volume = 100
 	extra_range = 3
 
 /datum/looping_sound/invokelightning
+	acoustic_profile = /datum/acoustic_event_profile/ambient_loop
+	ignore_walls = FALSE
 	mid_sounds = list('sound/magic/charging_lightning.ogg')
 	mid_length = 130
 	volume = 100
 	extra_range = 3
 
 /datum/looping_sound/invokeholy
+	acoustic_profile = /datum/acoustic_event_profile/ambient_loop
+	ignore_walls = FALSE
 	mid_sounds = list('sound/magic/holycharging.ogg')
 	mid_length = 320
 	volume = 100
 	extra_range = 3
 
 /datum/looping_sound/flailswing
+	acoustic_profile = /datum/acoustic_event_profile/ambient_loop
+	ignore_walls = FALSE
 	mid_sounds = list('sound/combat/wooshes/flail_swing.ogg')
 	mid_length = 7
 	volume = 100

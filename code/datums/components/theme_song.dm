@@ -84,6 +84,8 @@
 
 
 /datum/looping_sound/theme_song
+	acoustic_profile = /datum/acoustic_event_profile/ambient_loop
+	ignore_walls = FALSE
 	mid_sounds = list()
 	mid_length = 240 SECONDS
 	volume = 100
