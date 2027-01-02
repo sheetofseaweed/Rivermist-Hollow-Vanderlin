@@ -30,11 +30,6 @@
 
 /datum/job/swamp_witch/after_spawn(mob/living/carbon/human/spawned, client/player_client)
 	. = ..()
-	var/holder = spawned.patron?.devotion_holder
-	if(holder)
-		var/datum/devotion/devotion = new holder()
-		devotion.make_cleric()
-		devotion.grant_to(spawned)
 
 //SUBCLASSES
 /datum/attribute_holder/sheet/job/advclass/swamp_witch/alchemist
@@ -59,10 +54,15 @@
 
 	magic_user = TRUE
 	spell_points = 20
-	attunements_max = 5
-	attunements_min = 1
+	caster_archetype = CASTER_FULL
+	caster_stat = STAT_CHARISMA
+	caster_tradition = list(TRADITION_OCCULT, TRADITION_ARCANE)
+	prepares_spells = FALSE
+	form_points = 3
+	technique_points = 1
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/swamp_witch/alchemist
+	class_level = 5
 
 
 	traits = list(
@@ -74,6 +74,7 @@
 	spells = list(
 		/datum/action/cooldown/spell/undirected/shapeshift/crow,
 		/datum/action/cooldown/spell/undirected/touch/prestidigitation,
+		/datum/action/cooldown/spell/projectile/arcyne_bolt,
 		/datum/action/cooldown/spell/undirected/conjure_item/light,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/healing/greater,
@@ -149,10 +150,15 @@
 
 	magic_user = TRUE
 	spell_points = 30
-	attunements_max = 10
-	attunements_min = 5
+	caster_archetype = CASTER_FULL
+	caster_stat = STAT_CHARISMA
+	caster_tradition = list(TRADITION_OCCULT, TRADITION_ARCANE)
+	prepares_spells = FALSE
+	form_points = 4
+	technique_points = 2
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/swamp_witch/cinder
+	class_level = 5
 
 
 	traits = list(
@@ -162,6 +168,7 @@
 
 	spells = list(
 		/datum/action/cooldown/spell/undirected/touch/prestidigitation,
+		/datum/action/cooldown/spell/projectile/arcyne_bolt,
 		/datum/action/cooldown/spell/undirected/conjure_item/light,
 		/datum/action/cooldown/spell/status/guidance,
 		/datum/action/cooldown/spell/pointed/silence,
@@ -232,10 +239,15 @@
 
 	magic_user = TRUE
 	spell_points = 30
-	attunements_max = 10
-	attunements_min = 5
+	caster_archetype = CASTER_FULL
+	caster_stat = STAT_CHARISMA
+	caster_tradition = list(TRADITION_OCCULT, TRADITION_ARCANE)
+	prepares_spells = FALSE
+	form_points = 4
+	technique_points = 2
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/swamp_witch/hex
+	class_level = 5
 
 
 	traits = list(
@@ -245,12 +257,14 @@
 	spells = list(
 		/datum/action/cooldown/spell/undirected/shapeshift/crow,
 		/datum/action/cooldown/spell/undirected/touch/prestidigitation,
+		/datum/action/cooldown/spell/projectile/arcyne_bolt,
 		/datum/action/cooldown/spell/undirected/conjure_item/light,
 		/datum/action/cooldown/spell/status/guidance,
 		/datum/action/cooldown/spell/pointed/silence,
 		/datum/action/cooldown/spell/essence/neutralize/class_granted,
 		/datum/action/cooldown/spell/find_flaw,
-		/datum/action/cooldown/spell/cone/staggered/eldritch_blast,
+		/datum/action/cooldown/spell/projectile/eldritch_blast,
+		/datum/action/cooldown/spell/cone/staggered/entropic_plume,
 		/datum/action/cooldown/spell/status/infestation,
 		/datum/action/cooldown/spell/mimicry,
 		/datum/action/cooldown/spell/aoe/on_turf/ensnare,
@@ -318,10 +332,15 @@
 
 	magic_user = TRUE
 	spell_points = 25
-	attunements_max = 10
-	attunements_min = 5
+	caster_archetype = CASTER_FULL
+	caster_stat = STAT_CHARISMA
+	caster_tradition = list(TRADITION_OCCULT, TRADITION_ARCANE)
+	prepares_spells = FALSE
+	form_points = 3
+	technique_points = 1
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/swamp_witch/wild
+	class_level = 5
 
 
 	traits = list(
@@ -332,6 +351,7 @@
 	spells = list(
 		/datum/action/cooldown/spell/undirected/shapeshift/crow,
 		/datum/action/cooldown/spell/undirected/touch/prestidigitation,
+		/datum/action/cooldown/spell/projectile/arcyne_bolt,
 		/datum/action/cooldown/spell/undirected/conjure_item/light,
 		/datum/action/cooldown/spell/status/guidance,
 		/datum/action/cooldown/spell/pointed/silence,

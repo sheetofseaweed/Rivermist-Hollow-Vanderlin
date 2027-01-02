@@ -172,7 +172,7 @@
 /obj/effect/temp_visual/snap_freeze
 	icon = 'icons/effects/effects.dmi'
 	icon_state = "shieldsparkles"
-	name = "rippeling arcyne ice"
+	name = "rippeling arcane ice"
 	desc = "Get out of the way!"
 	randomdir = FALSE
 	duration = 1 SECONDS

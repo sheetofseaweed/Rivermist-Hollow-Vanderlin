@@ -3,7 +3,7 @@
 // Turn this into a continuous spell type?
 /datum/action/cooldown/spell/avert
 	name = "Borrowed Time"
-	desc = "Shield someone from the Undermaiden's gaze, preventing them from slipping into death for as long as your faith and fatigue may muster."
+	desc = "Keeps someone beside you from dying for as long as you both stay still. Every few seconds the prayer eases their breath, holds enough blood in them to live, and takes 10 devotion from you. It ends when you move or your devotion runs dry, and it cannot help the dead."
 	button_icon_state = "borrowtime"
 	sound = 'sound/magic/churn.ogg'
 	charge_sound = 'sound/magic/holycharging.ogg'
@@ -14,12 +14,21 @@
 	antimagic_flags = MAGIC_RESISTANCE_HOLY
 	associated_skill = /datum/attribute/skill/magic/holy
 
-	invocation = "Undermaiden avert your gaze!"
+	invocation = "Jergal, stay your quill!"
 	invocation_type = INVOCATION_SHOUT
 
 	self_cast_possible = FALSE
 	charge_required = FALSE
 	cooldown_time = 3 MINUTES
+	attack_cooldown = 30 SECONDS
+
+	slot_level = 1
+	slot_level_max = 1
+	slot_only = TRUE
+	slot_label = "Borrowed Time"
+
+	/// Devotion each beat of the prayer takes; a slot pays only for its opening.
+	var/beat_cost = 10
 
 	var/static/list/near_death_lines = list(
 		"A haze begins to envelop me, but then suddenly recedes, as if warded back by some great light...",
@@ -30,6 +39,7 @@
 
 /datum/action/cooldown/spell/avert/templar
 	name = "Divine Grace"
+	slot_label = "Divine Grace"
 	invocation = "May the gods grace you with time!"
 
 /datum/action/cooldown/spell/avert/is_valid_target(atom/cast_on)
@@ -48,12 +58,29 @@
 		reset_spell_cooldown()
 		return . | SPELL_CANCEL_CAST
 
+/// Takes the price of one beat from the caster; FALSE when it cannot be paid.
+/datum/action/cooldown/spell/avert/proc/pay_beat()
+	if(!uses_spell_slots())
+		if(!check_cost(beat_cost, feedback = FALSE))
+			return FALSE
+		invoke_cost(beat_cost, re_run = TRUE)
+		return TRUE
+	// A paid slot cast passes every cost check, so the devotion is taken by hand.
+	var/mob/living/carbon/human/faithful = owner
+	if(!istype(faithful) || !faithful.cleric)
+		return TRUE
+	var/price = get_adjusted_cost(beat_cost)
+	if(!faithful.cleric.check_devotion(price))
+		return FALSE
+	faithful.cleric.update_devotion(-price)
+	return TRUE
+
 /datum/action/cooldown/spell/avert/cast(mob/living/cast_on)
 	. = ..()
 
 	owner.visible_message(
-		span_notice("Whispering motes gently bead from [owner]'s fingers as [owner.p_they()] place a hand near [cast_on], scriptures of the Undermaiden spilling from their lips..."),
-		span_notice("I stand beside [cast_on] and utter the hallowed words of Aeon's Intercession, staying Her grasp for just a little while longer..."),
+		span_notice("Whispering motes gently bead from [owner]'s fingers as [owner.p_they()] place a hand near [cast_on], scriptures of Jergal spilling from their lips..."),
+		span_notice("I stand beside [cast_on] and utter the words of Jergal's intercession, staying his hand for just a little while longer..."),
 	)
 
 	to_chat(owner, span_small("I must remain still and at [cast_on]'s side..."))
@@ -70,10 +97,8 @@
 		if(prob(5) && cast_on.health <= 5)
 			to_chat(cast_on, span_small(pick(near_death_lines)))
 
-		if(!check_cost(10, feedback = FALSE))
+		if(!pay_beat())
 			to_chat(owner, span_warning("My devotion runs dry, the intercession fades from my lips!"))
 			break
-
-		invoke_cost(10, re_run = TRUE)
 
 	REMOVE_TRAIT(cast_on, TRAIT_NODEATH, "avert_spell")

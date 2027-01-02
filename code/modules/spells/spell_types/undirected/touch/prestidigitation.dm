@@ -5,21 +5,22 @@
 
 /datum/action/cooldown/spell/undirected/touch/prestidigitation
 	name = "Prestidigitation"
-	desc = "A few basic tricks many apprentices use to practice basic manipulation of the arcyne."
+	desc = "A few basic tricks many apprentices use to practice basic manipulation of the arcane."
 	button_icon_state = "prestidigitation"
 	can_cast_on_self = TRUE
 
 	point_cost = 1
 	school = SCHOOL_TRANSMUTATION
-	attunements = list(
-		/datum/attunement/arcyne = 0.2,
-	)
 
-	cooldown_time = 1 MINUTES
+	cooldown_time = 5 SECONDS
+
+	slot_level = 0
+	required_form = FORM_ARCANE
+	required_technique = TECHNIQUE_ALTERATION
 
 	hand_path = /obj/item/melee/touch_attack/prestidigitation
-	draw_message = "I prepare to perform a minor arcyne incantation."
-	drop_message = "I release my minor arcyne focus."
+	draw_message = "I prepare to perform a minor arcane incantation."
+	drop_message = "I release my minor arcane focus."
 	charges = 10
 
 	var/obj/effect/wisp/prestidigitation/mote
@@ -54,7 +55,7 @@
 
 	owner.visible_message(
 		span_notice("[owner] holds open the palm of [owner.p_their()] hand and concentrates..."),
-		span_notice("I hold open the palm of my hand and concentrate on my arcyne power..."),
+		span_notice("I hold open the palm of my hand and concentrate on my arcane power..."),
 	)
 
 	if(do_after(owner, 2 SECONDS, owner))
@@ -81,18 +82,18 @@
 
 	if(istype(target, /obj/effect/decal/cleanable))
 		owner.visible_message(
-			span_notice("[owner] gestures at \the [target.name], arcyne power slowly scouring it away..."),
-			span_notice("I begin to scour \the [target.name] away with my arcyne power..."),
+			span_notice("[owner] gestures at \the [target.name], arcane power slowly scouring it away..."),
+			span_notice("I begin to scour \the [target.name] away with my arcane power..."),
 		)
 		if(do_after(owner, cleanspeed, target))
-			to_chat(owner, span_notice("I expunge \the [target.name] with my mana."))
+			to_chat(owner, span_notice("I expunge \the [target.name] with my arcane power."))
 			target.wash(CLEAN_WASH)
 			return TRUE
 		return FALSE
 
 	owner.visible_message(
-		span_notice("[owner] gestures at \the [target.name], tiny motes of arcyne power surging over [target.p_them()]..."),
-		span_notice("I begin to clean \the [target.name] with my arcyne power..."),
+		span_notice("[owner] gestures at \the [target.name], tiny motes of arcane power surging over [target.p_them()]..."),
+		span_notice("I begin to clean \the [target.name] with my arcane power..."),
 	)
 	if(do_after(owner, cleanspeed, target))
 		to_chat(owner, span_notice("I render \the [target.name] clean."))
@@ -109,7 +110,7 @@
 	var/gatherspeed =  3.5 SECONDS - (skill_level * 3)
 	if (istype(target, /turf/open/lava))
 		if (do_after(owner, gatherspeed, target))
-			to_chat(owner, span_notice("I mold a handful of oozing lava with my arcyne power, rapidly hardening it!"))
+			to_chat(owner, span_notice("I mold a handful of oozing lava with my arcane power, rapidly hardening it!"))
 			new /obj/item/natural/obsidian(owner.loc)
 
 /datum/action/cooldown/spell/undirected/touch/prestidigitation/proc/create_spark()
@@ -152,8 +153,8 @@
 /obj/item/melee/touch_attack/prestidigitation
 	name = "\improper prestidigitating touch"
 	desc = "You recall the following incantations you've learned:\n \
-	<b>Touch</b>: Use your arcyne powers to scrub an object or something clean, like using soap. Also known as the Apprentice's Woe.\n \
-	<b>Grab</b>: Use your arcyne powers to gather magical materials. \n \
+	<b>Touch</b>: Use your arcane powers to scrub an object or something clean, like using soap. Also known as the Apprentice's Woe.\n \
+	<b>Grab</b>: Use your arcane powers to gather magical materials. \n \
 	<b>Shove</b>: Will forth a spark <i>in front of you</i> to ignite flammable items and things like torches, lanterns or campfires. \n \
 	<b>Use</b>: Conjure forth an orbiting mote of magelight to light your way."
 	color = "#3FBAFD"
@@ -185,7 +186,7 @@
 
 /obj/effect/wisp/prestidigitation
 	name = "minor magelight mote"
-	desc = "A tiny display of arcyne power used to illuminate."
+	desc = "A tiny display of arcane power used to illuminate."
 	icon = 'icons/roguetown/items/lighting.dmi'
 	icon_state = "wisp"
 	light_outer_range =  4

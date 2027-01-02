@@ -2,6 +2,8 @@
 #define DEFEAT_SCREEN_STRENGTH 0.6
 #define DEFEAT_SCREEN_FADE_IN (2 SECONDS)
 #define DEFEAT_SCREEN_FADE_OUT (3 SECONDS)
+/// Share of the recovery time left that an eased trauma keeps.
+#define DEFEAT_EASED_RECOVERY_SHARE (2 / 3)
 
 /datum/status_effect/defeat_knockout
 	id = "defeat_knockout"
@@ -20,6 +22,8 @@
 	var/struggle_auto_at = 0
 	var/datum/action/innate/defeat_struggle_up/struggle_action
 	var/obj/effect/yield_indicator/yield_indicator
+	/// TRUE once eased: the traumas this knockout leaves on waking land already eased.
+	var/recovery_eased = FALSE
 
 /datum/status_effect/defeat_knockout/tick()
 	if(owner && !QDELETED(owner) && !owner.GetComponent(/datum/component/kidnap_captivity))
@@ -292,6 +296,8 @@
 	var/treatment_description = "Treat the lingering physical harm left by defeat."
 	var/severity = DEFEAT_SEVERITY_NORMAL
 	var/next_feedback_at = 0
+	/// Recovery time that was left right after the one easing this trauma allows; 0 until then.
+	var/eased_recovery = 0
 
 /datum/status_effect/debuff/defeat/on_creation(mob/living/new_owner, duration_override, severity_override)
 	if(severity_override)
@@ -324,7 +330,23 @@
 		treatment += " Field cures cannot lift it."
 	var/recovery = defeat_duration_for_severity(severity)
 	var/recovery_text = recovery == STATUS_EFFECT_PERMANENT ? "Requires treatment." : "Natural recovery: [DisplayTimeText(recovery)] when newly applied."
+	if(eased_recovery)
+		recovery_text = "Natural recovery: cut to [DisplayTimeText(eased_recovery)] when a miracle eased it."
 	return "Effects: [penalties.Join(", ")]. [recovery_text] [treatment]"
+
+/// TRUE while this trauma heals with time and has not been eased yet.
+/datum/status_effect/debuff/defeat/proc/can_ease_recovery()
+	return !eased_recovery && duration != STATUS_EFFECT_PERMANENT
+
+/// Takes a third off the recovery time left, once per trauma.
+/datum/status_effect/debuff/defeat/proc/ease_recovery()
+	if(!can_ease_recovery())
+		return FALSE
+	eased_recovery = max(1, round(time_left() * DEFEAT_EASED_RECOVERY_SHARE, 1))
+	duration = world.time + eased_recovery
+	refresh_trauma_alert()
+	update_alert_countdown()
+	return TRUE
 
 /datum/status_effect/debuff/defeat/remove_effect_on_heal(datum/source, heal_flags)
 	if((heal_flags & HEAL_ADMIN) && !owner.defeat_suppress_heal_cleanup)
@@ -370,9 +392,7 @@
 			return 3
 	return 2
 
-/// The normal-severity attribute profile for this trauma. Subtypes override with their own fixed
-/// profile (see DEFEAT_SYSTEM_SPEC_ADDENDUM.md section 4). Stamina% from the design is folded into
-/// STAT_ENDURANCE (about -1 per 10%). Mana% is handled separately where it matters (see rune trauma).
+/// Normal-severity attribute profile for this trauma; subtypes override it with their own.
 /datum/status_effect/debuff/defeat/proc/defeat_base_profile()
 	return list(STAT_ENDURANCE = -2, STAT_SPEED = -2)
 
@@ -582,10 +602,10 @@
 
 /datum/status_effect/debuff/defeat/rune
 	id = "defeat_rune_trauma"
-	trauma_label = "Mana Backlash"
+	trauma_label = "Rune Backlash"
 	trauma_category_label = "Backlash"
 	alert_type = /atom/movable/screen/alert/status_effect/debuff/defeat_trauma/rune
-	trauma_desc = "Cold rune-weariness from being wrenched back - your mind and will are dulled and your mana slow to return. A shrine of solace soothes it best; a trauma apparatus or a field cure also works."
+	trauma_desc = "Cold rune-weariness from being wrenched back - your mind and will are dulled and your energy half-spent. A shrine of solace soothes it best; a trauma apparatus or a field cure also works."
 	treatment_class = DEFEAT_TREATMENT_SPIRITUAL
 	trauma_category = DEFEAT_TRAUMA_CATEGORY_SPIRITUAL
 	accepted_provider_tags = list(DEFEAT_TRAUMA_PROVIDER_SHRINE, DEFEAT_TRAUMA_PROVIDER_MEDICAL, DEFEAT_TRAUMA_PROVIDER_UNIVERSAL)
@@ -593,7 +613,7 @@
 	treatment_skill_requirement = SKILL_RANK_NOVICE
 	treatment_description = "Soothe the spiritual and magical backlash left by the resurrection rune."
 
-// Mana-Backlash Exhaustion - the toll of being yanked back by the rune. Section 4.
+// Rune backlash: the toll of being pulled back by the resurrection rune.
 /datum/status_effect/debuff/defeat/rune/defeat_base_profile()
 	return list(STAT_INTELLIGENCE = -4, STAT_CONSTITUTION = -3, STAT_FORTUNE = -2)
 
@@ -601,9 +621,8 @@
 	. = ..()
 	if(!.)
 		return
-	// One-time mana backlash - drains half of whatever mana the caster had left.
-	if(owner.mana_pool)
-		owner.mana_pool.adjust_mana(-round(owner.mana_pool.amount * 0.5))
+	// One-time backlash: half of the energy the victim had left.
+	owner.adjust_energy(-round(owner.energy * 0.5))
 
 /datum/status_effect/debuff/defeat/rune/defeat_apply_feedback()
 	to_chat(owner, span_warning("A cold rune-weariness passes through my soul."))
@@ -710,10 +729,10 @@
 /datum/status_effect/debuff/defeat/horny/breathless/defeat_apply_feedback()
 	to_chat(owner, span_warning("I can't catch my breath, chest heaving uselessly."))
 
-// Lust-Mana Overcharge ("Horny Magic Burn") - one-time mana burn like the rune backlash.
+// Lust overcharge: a one-time energy drain like the rune backlash.
 /datum/status_effect/debuff/defeat/horny/overcharge
-	trauma_label = "Lust-Burned Mana"
-	trauma_desc = "Lust-scorched magic crackles uselessly through you - your wits are dulled and your mana half-spent. Spiritual care, time, or a potent remedy will mend it."
+	trauma_label = "Lust-Burned Magic"
+	trauma_desc = "Lust-scorched magic crackles uselessly through you - your wits are dulled and your strength half-spent. Spiritual care, time, or a potent remedy will mend it."
 
 /datum/status_effect/debuff/defeat/horny/overcharge/defeat_base_profile()
 	return list(STAT_INTELLIGENCE = -4, STAT_CONSTITUTION = -3, STAT_FORTUNE = -2)
@@ -722,8 +741,7 @@
 	. = ..()
 	if(!.)
 		return
-	if(owner.mana_pool)
-		owner.mana_pool.adjust_mana(-round(owner.mana_pool.amount * 0.5))
+	owner.adjust_energy(-round(owner.energy * 0.5))
 
 /datum/status_effect/debuff/defeat/horny/overcharge/defeat_apply_feedback()
 	to_chat(owner, span_warning("Lust-burned magic crackles uselessly through me."))
@@ -750,7 +768,7 @@
 	id = "defeat_grievous_trauma"
 	trauma_label = "Convalescence"
 	trauma_category_label = "Recovery"
-	trauma_desc = "Recovering unaided has left you unable to fight and slowed to a limp. This fades after fifteen minutes; either trauma station can end it sooner. Field cures cannot."
+	trauma_desc = "Recovering unaided has left you unable to fight and slowed to a limp. This fades with time; either trauma station can end it sooner. Field cures cannot."
 	remove_on_fullheal = FALSE
 	// Deliberately narrower than the base list: dropping the universal tag keeps field healing out.
 	accepted_provider_tags = list(DEFEAT_TRAUMA_PROVIDER_MEDICAL, DEFEAT_TRAUMA_PROVIDER_SHRINE)
@@ -1016,3 +1034,4 @@
 #undef DEFEAT_SCREEN_STRENGTH
 #undef DEFEAT_SCREEN_FADE_IN
 #undef DEFEAT_SCREEN_FADE_OUT
+#undef DEFEAT_EASED_RECOVERY_SHARE

@@ -44,6 +44,7 @@
 //DUSK SPIRE MANOR
 
 /area/indoors/town/rmh/manor
+	rest_shelter = FALSE
 	name = "Dusk Spire Manor"
 	first_time_text = "DUSK SPIRE MANOR"
 	icon_state = "manor"

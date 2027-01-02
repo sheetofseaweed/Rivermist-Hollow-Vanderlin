@@ -364,6 +364,7 @@
 	converted_type = /area/indoors/shelter/town/rmh/roofs
 
 /area/indoors/town/rmh
+	rest_shelter = TRUE
 	name = "indoors"
 	icon = 'modular_rmh/icons/turf/areas.dmi'
 	icon_state = "indoors"
@@ -442,11 +443,13 @@
 	converted_type = /area/outdoors/exposed/town/rmh
 
 /area/indoors/town/rmh/garrison/wall
+	rest_shelter = FALSE
 	name = "Town Wall"
 	icon_state = "wall"
 	first_time_text = "TOWN WALL"
 
 /area/indoors/town/rmh/cell
+	rest_shelter = FALSE
 	name = "Town Dungeon"
 	first_time_text = "TOWN DUNGEON"
 	icon_state = "cell"
@@ -459,6 +462,7 @@
 	cell_area = TRUE
 
 /area/indoors/town/rmh/windmill
+	rest_shelter = FALSE
 	name = "Old Windmill"
 	first_time_text = "WINDMILL"
 	icon_state = "cell"
@@ -518,6 +522,7 @@
 	background_track_night = 'sound/music/area/magiciantower.ogg'
 
 /area/indoors/town/rmh/magician/pass
+	rest_shelter = FALSE
 	name = "Secret Pass"
 	first_time_text = "SECRET PASS"
 	icon_state = "living"
@@ -531,6 +536,7 @@
 	first_time_text = "TOWN BARBER"
 
 /area/indoors/town/rmh/farm
+	rest_shelter = FALSE
 	name = "Town Farm"
 	first_time_text = "TOWN FARM"
 
@@ -544,6 +550,7 @@
 	first_time_text = "TOWN BANK"
 
 /area/indoors/town/rmh/sawmill
+	rest_shelter = FALSE
 	name = "Town Sawmill"
 	first_time_text = "TOWN SAWMILL"
 
@@ -571,6 +578,7 @@
 	first_time_text = "CRAFTERS GUILD"
 
 /area/indoors/town/rmh/crafters_guild/under
+	rest_shelter = FALSE
 	name = "Crafters Guild"
 	first_time_text = "CRAFTERS GUILD"
 	icon_state = "dwarfin"
@@ -709,6 +717,7 @@
 	background_track_dawn = 'modular_rmh/sound/music/area/townindoor_dawn.ogg'
 
 /area/indoors/town/rmh/greenhouse
+	rest_shelter = FALSE
 	name = "greenhouse"
 	icon = 'modular_rmh/icons/turf/areas.dmi'
 	icon_state = "indoors"
@@ -742,6 +751,7 @@
 	background_track_dawn = 'modular_rmh/sound/music/area/townindoor_dawn.ogg'
 
 /area/indoors/town/rmh/farm/house
+	rest_shelter = TRUE
 	name = "farm's house"
 	icon = 'modular_rmh/icons/turf/areas.dmi'
 	icon_state = "indoors"
@@ -1159,6 +1169,7 @@
 	converted_type = /area/outdoors/exposed/rmh/under/basement
 
 /area/under/town/rmh/basement/mages
+	rest_shelter = TRUE
 	name = "mage's basement"
 	icon_state = "basement"
 	droning_index = DRONING_BASEMENT
@@ -1171,6 +1182,7 @@
 	soundenv = 5
 
 /area/under/town/rmh/basement/tavern
+	rest_shelter = TRUE
 	name = "tavern's basement"
 	icon_state = "basement"
 	droning_index = DRONING_BASEMENT

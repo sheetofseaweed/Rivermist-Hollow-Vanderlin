@@ -24,6 +24,7 @@
 	total_positions = 2
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_wizard/hedge_wizard
+	class_level = 7
 
 
 	traits = list(
@@ -32,6 +33,7 @@
 
 	spells = list(
 		/datum/action/cooldown/spell/undirected/touch/prestidigitation,
+		/datum/action/cooldown/spell/projectile/arcyne_bolt,
 		/datum/action/cooldown/spell/enrapture,
 		/datum/action/cooldown/spell/forced_orgasm,
 	)
@@ -59,6 +61,7 @@
 
 	backpack_contents = list(
 		/obj/item/book/granter/spellbook/adept = 1,
+		/obj/item/spellbook/apprentice/starter/earth = 1,
 		/obj/item/chalk = 1,
 		/obj/item/rope/chain = 1,
 		/obj/item/reagent_containers/glass/bottle/stronghealthpot = 1,

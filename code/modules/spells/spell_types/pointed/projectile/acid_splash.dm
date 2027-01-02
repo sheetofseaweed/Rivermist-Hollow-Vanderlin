@@ -1,34 +1,58 @@
 /datum/action/cooldown/spell/projectile/acid_splash
 	name = "Acid Splash"
-	desc = "A slow-moving glob of acid that sprays over an area upon impact."
+	// The spray already covers an area; twinning is for spells with one target.
+	twinnable = FALSE
+	desc = "A slow-moving glob of acid that burns what it strikes and sprays over every creature within 1 tile, which keeps burning for 10 seconds."
 	button_icon_state = "acidsplash"
 	sound = 'sound/magic/whiteflame.ogg'
 
 	point_cost = 1
-	attunements = list(
-		/datum/attunement/blood = 0.3,
-		/datum/attunement/death = 0.4,
-	)
 
 	invocation = "HYDRO MURIATIC!!!!"
 	invocation_type = INVOCATION_SHOUT
 
-	charge_time = 3 SECONDS
+	charge_time = 1.5 SECONDS
 	charge_drain = 1
 	charge_slowdown = 0.7
 	cooldown_time = 15 SECONDS
-	spell_cost = 30
+	attack_cooldown = 6 SECONDS
+	spell_cost = SPELL_CANTRIP_COST
 	spell_flags = SPELL_RITUOS
 	projectile_type = /obj/projectile/magic/acidsplash
 
+	slot_level = 0
+	required_form = FORM_DEATH
+	required_technique = TECHNIQUE_DESTRUCTION
+
+	/// Damage of the glob itself, before the cantrip multiplier.
+	var/splash_damage = 10
+
+/datum/action/cooldown/spell/projectile/acid_splash/get_examine_effects()
+	if(isnull(slot_level))
+		return ..()
+	return list(
+		"<b>DAMAGE:</b> [round(splash_damage * get_cantrip_multiplier(), 0.1)] burn to the creature struck",
+		"<b>ACID:</b> 1 burn each second for 10 seconds to everyone within 1 tile",
+	)
+
 /datum/action/cooldown/spell/projectile/acid_splash/ready_projectile(obj/projectile/magic/acidsplash/to_fire, atom/target, mob/user, iteration)
 	. = ..()
-	to_fire.damage *= attuned_strength
-	to_fire.aoe_range *= attuned_strength
-	to_fire.strength_modifier *= attuned_strength
+	// Mindless casters, and the powers outside the slot system, scale the projectile's own numbers.
+	if(isnull(slot_level) || !owner?.mind)
+		to_fire.damage *= get_rank_multiplier()
+		to_fire.strength_modifier *= get_rank_multiplier()
+		return
+	to_fire.damage = splash_damage * get_cantrip_multiplier()
+	to_fire.aoe_range = 1
+	to_fire.strength_modifier = 1
 
 /datum/action/cooldown/spell/projectile/acid_splash/quietus
 	name = "Caustic Splash"
+	charge_time = 3 SECONDS
+	spell_cost = 15
+	learnable = FALSE
+	// The coven power keeps its own 80 damage instead of the cantrip's.
+	slot_level = null
 
 	projectile_type = /obj/projectile/magic/acidsplash/quietus
 
@@ -49,6 +73,8 @@
 	cooldown_time = 1 MINUTES
 	spell_type = SPELL_STAMINA
 	spell_cost = 40
+	slot_level = null
+	learnable = FALSE
 
 	has_visual_effects = FALSE
 

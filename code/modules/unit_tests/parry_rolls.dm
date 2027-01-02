@@ -139,6 +139,13 @@
 	TEST_ASSERT_EQUAL(get_chance(defender, attacker), 56, "A fervent attacker should cost 5%.")
 	attacker.attributes.remove_diceroll_modifier(/datum/diceroll_modifier/fervor)
 
+	defender.apply_status_effect(/datum/status_effect/buff/shield_of_faith)
+	TEST_ASSERT_EQUAL(get_chance(defender, attacker), 71, "Shield of Faith should add 10%.")
+	defender.remove_status_effect(/datum/status_effect/buff/shield_of_faith)
+	defender.apply_status_effect(/datum/status_effect/debuff/vow_of_enmity, null, attacker)
+	TEST_ASSERT_EQUAL(get_chance(defender, attacker), 51, "An attacker who swore enmity should take 10%.")
+	defender.remove_status_effect(/datum/status_effect/debuff/vow_of_enmity)
+
 	set_stat(attacker, STAT_SPEED, 13)
 	TEST_ASSERT_EQUAL(get_chance(defender, attacker), 61, "Speed alone should not matter.")
 	var/obj/item/blade = attacker.get_active_held_item()

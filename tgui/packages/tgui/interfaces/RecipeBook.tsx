@@ -976,7 +976,7 @@ const DetailRuneRitual = ({ r, lookup, pickerMap, allRecipes, essenceIndex, nav 
     <SectionHead>Instructions</SectionHead>
     <Box className="RecipeBook__step-block">
       <Box className="RecipeBook__step-row">
-        Draw the required rune with Arcyne Chalk, then supply the above items.
+        Draw the required rune with Arcane Chalk, then supply the above items.
       </Box>
     </Box>
   </>

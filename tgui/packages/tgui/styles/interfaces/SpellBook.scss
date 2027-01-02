@@ -1,0 +1,585 @@
+// Spellcraft window: learning and preparing spells.
+
+.SpellBook {
+  --sb-panel: #221b15;
+  --sb-panel-light: #2e251c;
+  --sb-bronze: #7a5f3a;
+  --sb-bronze-light: #a8854f;
+  --sb-gold: #e0bb5e;
+  --sb-glow: #8fd8c6;
+  --sb-dim: #8c8070;
+  --sb-serif: Georgia, 'Palatino Linotype', 'Book Antiqua', serif;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--color-text);
+
+  .Section {
+    background-color: var(--sb-panel);
+    border: 1px solid var(--sb-bronze);
+  }
+
+  .Section__titleText {
+    font-family: var(--sb-serif);
+    letter-spacing: 0.05em;
+  }
+}
+
+.SpellBook__header {
+  display: flex;
+  align-items: flex-end;
+  flex: none;
+  margin-bottom: 0.4em;
+}
+
+.SpellBook__tabs {
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+.SpellBook__help {
+  flex: none;
+  margin-left: 0.5em;
+}
+
+.SpellBook__page {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.SpellBook__zone {
+  min-width: 0;
+  min-height: 0;
+}
+
+.SpellBook__zone--rail {
+  flex: 0 0 17em;
+}
+
+.SpellBook__zone--detail {
+  flex: 0 0 23em;
+}
+
+// Sections whose own body is a column: a fixed head, a scroller, a fixed foot.
+.SpellBook__catalogue,
+.SpellBook__detail {
+  > .Section__rest {
+    min-height: 0;
+  }
+
+  > .Section__rest > .Section__content {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+}
+
+// Left rail
+.SpellBook__fact {
+  font-size: 0.9em;
+  line-height: 1.35;
+  margin-bottom: 0.15em;
+}
+
+.SpellBook__fact--hint {
+  cursor: help;
+}
+
+.SpellBook__factLabel {
+  display: inline-block;
+  min-width: 5.5em;
+  color: var(--sb-dim);
+}
+
+.SpellBook__pools {
+  display: flex;
+  gap: 0.4em;
+  margin: 0.6em 0;
+}
+
+.SpellBook__pool {
+  flex: 1 1 0;
+  padding: 0.3em;
+  text-align: center;
+  background: var(--sb-panel-light);
+  border: 1px solid var(--sb-bronze);
+  border-radius: 3px;
+}
+
+.SpellBook__pool--some {
+  border-color: var(--sb-glow);
+  box-shadow: 0 0 5px rgba(143, 216, 198, 0.35);
+}
+
+.SpellBook__poolNumber {
+  font-family: var(--sb-serif);
+  font-size: 1.5em;
+  line-height: 1.1;
+  color: var(--sb-gold);
+}
+
+.SpellBook__poolLabel {
+  font-size: 0.8em;
+  color: var(--sb-dim);
+}
+
+.SpellBook__railHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0.6em 0 0.3em;
+  padding-bottom: 0.15em;
+  font-family: var(--sb-serif);
+  color: var(--sb-gold);
+  border-bottom: 1px solid var(--sb-bronze);
+}
+
+.SpellBook__track {
+  display: flex;
+  gap: 0.25em;
+  margin-bottom: 0.25em;
+}
+
+.SpellBook .SpellBook__trackMain {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0.2em 0.45em;
+  line-height: 1.3;
+  white-space: normal;
+  color: var(--color-text);
+  background-color: var(--sb-panel-light);
+  border: 1px solid var(--sb-bronze);
+  transition:
+    border-color 150ms,
+    background-color 150ms;
+
+  &:hover,
+  &:focus {
+    background-color: #3a2f23;
+    border-color: var(--sb-bronze-light);
+  }
+
+  &.Button--selected {
+    color: var(--color-text);
+    background-color: #3d3020;
+    border-color: var(--sb-gold);
+  }
+}
+
+.SpellBook__trackHead {
+  display: flex;
+  align-items: baseline;
+}
+
+.SpellBook__trackName {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--sb-serif);
+}
+
+.SpellBook__trackRank {
+  flex: none;
+  margin-left: 0.4em;
+  font-size: 0.85em;
+  color: var(--sb-dim);
+}
+
+.SpellBook .SpellBook__plus {
+  flex: none;
+  margin: 0;
+  display: flex;
+  align-items: center;
+}
+
+.SpellBook__pips {
+  min-height: 0.9em;
+  font-size: 0.85em;
+  line-height: 0.9em;
+  color: var(--sb-dim);
+}
+
+.SpellBook__freeCount {
+  color: var(--sb-glow);
+}
+
+.SpellBook__pip {
+  display: inline-block;
+  width: 0.65em;
+  height: 0.65em;
+  margin-right: 0.25em;
+  border-radius: 50%;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+
+.SpellBook__pip--held {
+  background-color: var(--sb-gold);
+  border: 1px solid var(--sb-gold);
+}
+
+.SpellBook__pip--free {
+  border: 1px solid var(--sb-glow);
+  box-shadow: 0 0 4px var(--sb-glow);
+}
+
+// Catalogue
+.SpellBook__filters {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  flex: none;
+}
+
+.SpellBook__search {
+  flex: 1 1 auto;
+}
+
+.SpellBook__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em;
+  flex: none;
+  margin: 0.4em 0;
+}
+
+.SpellBook .SpellBook__chip {
+  margin: 0;
+  border-radius: 1em;
+  padding: 0 0.7em;
+}
+
+.SpellBook__warning {
+  flex: none;
+  margin-bottom: 0.4em;
+  padding: 0.3em 0.5em;
+  font-size: 0.9em;
+  color: var(--color-average);
+  background: rgba(139, 32, 32, 0.15);
+  border-left: 2px solid var(--color-bad);
+}
+
+.SpellBook__grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.SpellBook__groupHead {
+  margin: 0.4em 0 0.3em;
+  font-family: var(--sb-serif);
+  color: var(--sb-gold);
+  border-bottom: 1px solid rgba(122, 95, 58, 0.5);
+}
+
+.SpellBook__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 5.8em);
+  gap: 0.4em;
+}
+
+.SpellBook .SpellBook__tile {
+  position: relative;
+  width: 5.8em;
+  height: 6em;
+  margin: 0;
+  padding: 0.35em 0.2em 0.2em;
+  white-space: normal;
+  color: var(--color-text);
+  background-color: var(--sb-panel-light);
+  border: 1px solid var(--sb-bronze);
+  border-radius: 3px;
+  transition:
+    border-color 150ms,
+    box-shadow 150ms,
+    background-color 150ms;
+
+  > .Button__content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+  }
+
+  &:hover,
+  &:focus {
+    background-color: #3a2f23;
+    border-color: var(--sb-bronze-light);
+  }
+}
+
+.SpellBook__tileIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.4em;
+}
+
+.SpellBook__tileName {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 0.2em;
+  font-family: var(--sb-serif);
+  font-size: 0.8em;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.SpellBook .SpellBook__tileMark {
+  position: absolute;
+  top: 0.25em;
+  right: 0.3em;
+  font-size: 0.75em;
+}
+
+.SpellBook .SpellBook__tile--known {
+  border-color: var(--sb-gold);
+  background-color: rgba(224, 187, 94, 0.12);
+
+  .SpellBook__tileMark {
+    color: var(--sb-gold);
+  }
+}
+
+.SpellBook .SpellBook__tile--ready {
+  border-color: var(--sb-glow);
+  box-shadow: 0 0 6px rgba(143, 216, 198, 0.55);
+
+  .SpellBook__tileMark {
+    color: var(--sb-glow);
+  }
+}
+
+.SpellBook .SpellBook__tile--invest {
+  border-style: dashed;
+  border-color: var(--sb-glow);
+  box-shadow: 0 0 4px rgba(143, 216, 198, 0.3);
+
+  .SpellBook__tileMark {
+    color: var(--color-average);
+  }
+}
+
+.SpellBook .SpellBook__tile--locked {
+  background-color: #1b1611;
+  border-color: #4a3d2c;
+
+  .SpellBook__tileIcon,
+  .SpellBook__tileName {
+    filter: grayscale(1);
+    opacity: 0.45;
+  }
+
+  .SpellBook__tileMark {
+    color: var(--sb-dim);
+  }
+}
+
+.SpellBook .SpellBook__tile--selected {
+  outline: 2px solid #f3dc9a;
+  outline-offset: 1px;
+}
+
+// Detail panel
+.SpellBook__empty {
+  margin: auto;
+  text-align: center;
+  color: var(--sb-dim);
+}
+
+.SpellBook__detailBody {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.SpellBook__detailHead {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  flex: none;
+  padding-bottom: 0.4em;
+  border-bottom: 1px solid var(--sb-bronze);
+}
+
+.SpellBook__detailIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 4.6em;
+  height: 4.6em;
+  background: var(--sb-panel-light);
+  border: 1px solid var(--sb-bronze-light);
+  border-radius: 3px;
+}
+
+.SpellBook__detailTitle {
+  min-width: 0;
+}
+
+.SpellBook__spellName {
+  font-family: var(--sb-serif);
+  font-size: 1.25em;
+  color: var(--sb-gold);
+}
+
+.SpellBook__detailLine {
+  font-size: 0.85em;
+  color: var(--sb-dim);
+}
+
+.SpellBook__detailScroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding-top: 0.4em;
+}
+
+.SpellBook__marks {
+  display: flex;
+  gap: 0.4em;
+  margin-bottom: 0.4em;
+}
+
+.SpellBook__mark {
+  padding: 0 0.4em;
+  font-size: 0.85em;
+  color: var(--sb-glow);
+  border: 1px solid currentColor;
+  border-radius: 3px;
+}
+
+.SpellBook__mark--bad {
+  color: var(--color-bad);
+}
+
+.SpellBook__desc {
+  margin-bottom: 0.5em;
+}
+
+.SpellBook__subHead {
+  margin: 0.5em 0 0.25em;
+  font-family: var(--sb-serif);
+  color: var(--sb-gold);
+}
+
+.SpellBook__check {
+  font-size: 0.9em;
+  margin-bottom: 0.2em;
+}
+
+.SpellBook__check--ok {
+  color: var(--color-good);
+}
+
+.SpellBook__check--no {
+  color: var(--color-bad);
+}
+
+.SpellBook__detailFoot {
+  flex: none;
+  padding-top: 0.4em;
+  border-top: 1px solid var(--sb-bronze);
+}
+
+// Reserved so the button does not move when the summary changes length.
+.SpellBook__summary {
+  min-height: 3.6em;
+  font-size: 0.9em;
+  margin-bottom: 0.4em;
+}
+
+.SpellBook .SpellBook__action {
+  margin: 0;
+  text-align: center;
+}
+
+.SpellBook .SpellBook__action--learn:not(.Button--disabled) {
+  border: 1px solid var(--sb-glow);
+  box-shadow: 0 0 6px rgba(143, 216, 198, 0.45);
+}
+
+// Prepared page
+.SpellBook__noticeSlot {
+  min-height: 2.6em;
+}
+
+.SpellBook__prepRow {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin-bottom: 0.3em;
+  padding: 0.35em 0.5em;
+  background: var(--sb-panel-light);
+  border: 1px solid var(--sb-bronze);
+  border-radius: 3px;
+}
+
+.SpellBook__prepRow--on {
+  border-color: var(--sb-gold);
+}
+
+.SpellBook__prepText {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.SpellBook__prepDesc {
+  font-size: 0.9em;
+  color: var(--sb-dim);
+}
+
+.SpellBook__tag {
+  margin-left: 0.5em;
+  padding: 0 0.35em;
+  font-size: 0.8em;
+  color: var(--sb-dim);
+  border: 1px solid currentColor;
+  border-radius: 3px;
+}
+
+.SpellBook__tag--bad {
+  color: var(--color-bad);
+}
+
+// Tutorial
+.SpellBook .SpellBook__tutorial {
+  max-width: 34em;
+  background-color: var(--sb-panel);
+  border: 1px solid var(--sb-bronze-light);
+}
+
+.SpellBook__tutorialCount {
+  font-size: 0.85em;
+  color: var(--sb-dim);
+}
+
+.SpellBook__tutorialTitle {
+  margin-bottom: 0.4em;
+  font-family: var(--sb-serif);
+  font-size: 1.3em;
+  color: var(--sb-gold);
+}
+
+.SpellBook__tutorialText {
+  min-height: 8em;
+}
+
+.SpellBook__tutorialButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.3em;
+}

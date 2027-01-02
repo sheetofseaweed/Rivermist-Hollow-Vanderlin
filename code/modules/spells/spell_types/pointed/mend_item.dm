@@ -1,17 +1,19 @@
 /datum/action/cooldown/spell/mend_item
 	name = "Mend Item"
-	desc = "Use arcyne energy to mend an item."
+	desc = "Use arcane energy to mend an item."
 	point_cost = 1
 	sound = 'sound/magic/whiteflame.ogg'
 	self_cast_possible = FALSE
 	spell_flags = SPELL_RITUOS
-	attunements = list(
-		/datum/attunement/life = 1.2
-	)
 
 	charge_time = 3 SECONDS
-	cooldown_time = 30 SECONDS
-	spell_cost = 40
+	cooldown_time = 5 SECONDS
+	spell_cost = SPELL_UTILITY_CANTRIP_COST
+
+	slot_level = 0
+	required_form = FORM_LIFE
+	required_technique = TECHNIQUE_ALTERATION
+	extra_tradition = TRADITION_DIVINE
 
 	/// Amount to repair by
 	var/repair_percent = 0.25

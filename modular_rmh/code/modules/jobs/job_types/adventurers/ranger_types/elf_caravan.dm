@@ -28,6 +28,7 @@
 
 	// Base stats
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_ranger/elf_caravan
+	class_level = 3
 
 	// Base skills
 

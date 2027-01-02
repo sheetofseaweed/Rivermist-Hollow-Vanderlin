@@ -33,6 +33,7 @@
 	outfit = /datum/outfit/adventurer_monk/shadow
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_monk/shadow
+	class_level = 7
 
 
 	traits = list(

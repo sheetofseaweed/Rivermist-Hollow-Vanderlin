@@ -246,10 +246,9 @@
 		to_chat(human, span_warning("A tingling chill spreads under your skin as your hair falls away."))
 	..()
 
-//Someone please remember to change this to actually do mana at some point?
 /datum/reagent/medicine/manapot
-	name = "Mana Potion"
-	description = "Gradually regenerates energy."
+	name = "Potion of Vitality"
+	description = "Restores energy and a little stamina."
 	reagent_state = LIQUID
 	color = "#000042"
 	taste_description = "sweet mana"
@@ -257,21 +256,25 @@
 	metabolization_rate = REAGENTS_METABOLISM
 	alpha = 173
 	price_per_unit = 0.5
+	/// Stamina restored per tick, before efficiency. Stamina potions restore more.
+	var/stamina_restored = 1
+	/// Energy restored per tick, before efficiency.
+	var/energy_restored = 8
 
 /datum/reagent/medicine/manapot/on_mob_life(mob/living/carbon/M, efficiency)
-	M.mana_pool.adjust_mana(4 * efficiency)
+	if(!HAS_TRAIT(M,TRAIT_NOSTAMINA))
+		M.adjust_stamina(-stamina_restored * efficiency, internal_regen = FALSE)
+		M.adjust_energy(energy_restored * efficiency)
 	..()
 
 /datum/reagent/medicine/manapot/weak
-	name = "Weak Mana Potion"
-
-/datum/reagent/medicine/manapot/weak/on_mob_life(mob/living/carbon/M, efficiency)
-	M.mana_pool.adjust_mana(2 * efficiency)
-	..()
+	name = "Weak Potion of Vitality"
+	stamina_restored = 0.5
+	energy_restored = 4
 
 /datum/reagent/medicine/strongmana
-	name = "Strong Mana Potion"
-	description = "Rapidly regenerates energy."
+	name = "Strong Potion of Vitality"
+	description = "Restores energy quickly, and some stamina."
 	color = "#0000ff"
 	taste_description = "raw power"
 	scent_description = "dry air"
@@ -279,8 +282,88 @@
 	price_per_unit = 3
 
 /datum/reagent/medicine/strongmana/on_mob_life(mob/living/carbon/M, efficiency)
-	M.mana_pool.adjust_mana(8 * efficiency)
+	if(!HAS_TRAIT(M,TRAIT_NOSTAMINA))
+		M.adjust_stamina(-4 * efficiency, internal_regen = FALSE)
+		M.adjust_energy(16 * efficiency)
 	..()
+
+/// Shared gate for slot draughts; returns the drinker's spell slots or explains why nothing happens.
+/// Minimum units in the blood for a slot draught to act; smaller sips are wasted.
+#define SLOT_DRAUGHT_MIN_DOSE 3
+
+/datum/reagent/medicine/proc/get_draught_spell_slots(mob/living/drinker, dose)
+	RETURN_TYPE(/datum/spell_slots)
+	var/datum/spell_slots/slots = drinker.mind?.spell_slots
+	if(!slots)
+		to_chat(drinker, span_notice("The [name] settles in my belly, and nothing happens."))
+		return null
+	if(dose < SLOT_DRAUGHT_MIN_DOSE)
+		to_chat(drinker, span_warning("That sip of [name] was too small to stir anything."))
+		return null
+	if(drinker.has_status_effect(/datum/status_effect/debuff/arcane_sickness))
+		to_chat(drinker, span_warning("My mind is too raw to hold another draught of power."))
+		return null
+	return slots
+
+/// Reports the result and locks the drinker when slots or pools came back.
+/datum/reagent/medicine/proc/finish_slot_draught(mob/living/drinker, restored, success_text, pools_refilled = FALSE)
+	if(restored <= 0 && !pools_refilled)
+		to_chat(drinker, span_notice("The [name] finds nothing spent to restore."))
+		return
+	if(restored > 0)
+		to_chat(drinker, span_notice("[success_text] [restored] spell slot[restored == 1 ? "" : "s"] restored."))
+	else
+		to_chat(drinker, span_notice("[success_text] My powers return."))
+	drinker.apply_status_effect(/datum/status_effect/debuff/arcane_sickness)
+
+/datum/reagent/medicine/recollection_draught
+	name = "draught of recollection"
+	description = "Draws the memory of spent spells back into a caster's mind."
+	reagent_state = LIQUID
+	color = "#4b3a8c"
+	taste_description = "half-remembered words"
+	scent_description = "old parchment"
+	metabolization_rate = REAGENTS_METABOLISM
+	alpha = 173
+	/// Set once the draught acts, so a stalled and resumed metabolism cannot repeat it.
+	var/took_effect = FALSE
+
+/datum/reagent/medicine/recollection_draught/on_mob_metabolize(mob/living/L)
+	. = ..()
+	if(took_effect)
+		return
+	took_effect = TRUE
+	var/datum/spell_slots/slots = get_draught_spell_slots(L, volume)
+	if(!slots)
+		return
+	var/restored = slots.apply_recovery(slots.get_recovery(slots.get_rest_priority(), budget = 3))
+	finish_slot_draught(L, restored, "Memories of spent spells drift back to me.")
+
+/datum/reagent/medicine/second_wind_elixir
+	name = "elixir of the second wind"
+	description = "Floods a weary caster's mind with the recovery of a short rest in one swallow."
+	reagent_state = LIQUID
+	color = "#d4a017"
+	taste_description = "cold mountain air"
+	scent_description = "wild mint"
+	metabolization_rate = REAGENTS_METABOLISM
+	alpha = 173
+	/// Set once the elixir acts, so a stalled and resumed metabolism cannot repeat it.
+	var/took_effect = FALSE
+
+/datum/reagent/medicine/second_wind_elixir/on_mob_metabolize(mob/living/L)
+	. = ..()
+	if(took_effect)
+		return
+	took_effect = TRUE
+	var/datum/spell_slots/slots = get_draught_spell_slots(L, volume)
+	if(!slots)
+		return
+	var/pools_refilled = slots.features_need_refill(REST_SHORT)
+	var/restored = slots.grant_free_short_rest()
+	finish_slot_draught(L, restored, "A second wind clears my weary mind, as if I had rested.", pools_refilled)
+
+#undef SLOT_DRAUGHT_MIN_DOSE
 
 
 /datum/reagent/medicine/stampot

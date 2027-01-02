@@ -24,7 +24,13 @@
 
 /datum/action/cooldown/spell/appraise/holy
 	name = "Appraise"
+	desc = "Tells you how many amnas a person carries and how many they keep in their meister."
 
 	spell_type = SPELL_MIRACLE
 	antimagic_flags = MAGIC_RESISTANCE_HOLY
 	associated_skill = /datum/attribute/skill/magic/holy
+	attack_cooldown = 5 SECONDS
+
+	slot_level = 0
+	slot_only = TRUE
+	slot_label = "Appraise"

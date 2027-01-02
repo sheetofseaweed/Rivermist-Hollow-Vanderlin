@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/undirected/list_target/vicious_mimicry
 	name = "Vicious Mimicry"
-	desc = "Speak for target in range."
+	desc = "Makes a creature within 6 tiles say words you choose, in its own voice. You laugh aloud as it speaks."
 	button_icon_state = "mimicry"
 
 	spell_type = SPELL_MIRACLE
@@ -8,7 +8,12 @@
 	associated_skill = /datum/attribute/skill/magic/holy
 
 	cooldown_time = 1 MINUTES
-	spell_cost = 25
+	spell_cost = SPELL_CANTRIP_COST
+	attack_cooldown = 30 SECONDS
+
+	slot_level = 0
+	slot_only = TRUE
+	slot_label = "Vicious Mimicry"
 
 	choose_target_message = "Choose who to speak as."
 	target_radius = 6

@@ -1,29 +1,11 @@
 /atom/movable/proc/process_mana_overload(effect_mult)
 	mana_overloaded = TRUE
 
+/// Overload on a mob only empties the hidden pool; it causes no harm and no message.
 /mob/process_mana_overload(effect_mult)
-	if (!mana_overloaded)
-		to_chat(src, span_warning("You start feeling fuzzy and tingly all around..."))
 	mana_pool.amount = 0
 
 	return ..()
 
-/mob/living/carbon/process_mana_overload(effect_mult)
-	. = ..()
-
-	var/adjusted_mult = effect_mult
-
-	adjust_disgust(adjusted_mult)
-
-	SEND_SIGNAL(src, COMSIG_SEX_ADJUST_AROUSAL, 0.5)
-	//if (effect_mult > MANA_OVERLOAD_DAMAGE_THRESHOLD)
-	//	apply_damage(MANA_OVERLOAD_BASE_DAMAGE * adjusted_mult, damagetype = BRUTE, forced = TRUE, spread_damage = TRUE)
-	//	blood_volume = max(BLOOD_VOLUME_BAD, blood_volume - round(effect_mult * 0.25, 1))
-
 /atom/movable/proc/stop_mana_overload()
 	mana_overloaded = FALSE
-
-/mob/stop_mana_overload()
-	to_chat(src, span_notice("You feel your body returning to normal."))
-
-	return ..()

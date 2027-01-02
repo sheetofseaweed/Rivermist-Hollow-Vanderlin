@@ -128,8 +128,19 @@
 /obj/item/book/granter/spell/on_reading_finished(mob/living/user)
 	to_chat(user, "<span class='notice'>I feel like you've experienced enough to cast [spellname]!</span>")
 	user.add_spell(spell)
+	grant_reader_slot(user)
 	user.log_message("learned the spell [spellname]", LOG_ATTACK, color="orange")
 	onlearned(user)
+
+/// A reader outside the caster classes gets one slot of the first level to cast a levelled spell with.
+/obj/item/book/granter/spell/proc/grant_reader_slot(mob/living/user)
+	var/spell_level = initial(spell.slot_level)
+	if(!(spell_level > 0) || !user.mind || user.mind.is_slot_caster())
+		return
+	if(user.grant_borrowed_slot(SPELL_SLOT_MIN))
+		to_chat(user, span_notice("The words leave a spark of power in me: one spell slot of the first level, which rest brings back."))
+	if(spell_level > SPELL_SLOT_MIN)
+		to_chat(user, span_warning("[capitalize(spellname)] asks for more than that spark. I know its shape, but I cannot cast it yet."))
 
 /obj/item/book/granter/spell/recoil(mob/user)
 	user.visible_message("<span class='warning'>[src] glows in a black light!</span>")
@@ -159,13 +170,6 @@
 	spell = /datum/action/cooldown/spell/projectile/fireball
 	spellname = "fireball"
 	icon_state = "scrollred"
-	remarks = list("Ignis et oleum..", "Flammam continere ad momentum..", "Flammam iactare..", "Sit flamma constructum..")
-
-/obj/item/book/granter/spell/magick/greaterfireball
-	name = "Scroll of Greater Fireball"
-	spell =  /datum/action/cooldown/spell/projectile/fireball/greater
-	spellname = "greater fireball"
-	icon_state = "scrolldarkred"
 	remarks = list("Ignis et oleum..", "Flammam continere ad momentum..", "Flammam iactare..", "Sit flamma constructum..")
 
 /obj/item/book/granter/spell/magick/lightning
@@ -218,18 +222,41 @@
 
 //scroll for giving the reader a spell point, this should be dungeon loot
 /obj/item/book/granter/spell_points
-	name = "Arcyne Insight"
+	name = "Arcane Insight"
 	icon_state = "scrollpurple"
 	icon = 'icons/roguetown/items/misc.dmi'
 	oneuse = TRUE
 	drop_sound = 'sound/foley/dropsound/paper_drop.ogg'
 	pickup_sound =  'sound/blank.ogg'
 
+/// A slot caster needs Novice in its own casting skill; anyone else needs it in the arcane skill.
+/obj/item/book/granter/spell_points/proc/can_absorb(mob/living/user)
+	var/datum/spell_slots/slots = user.mind?.spell_slots
+	if(slots && user.mind.is_slot_caster())
+		return slots.get_skill_rank() >= SKILL_RANK_NOVICE
+	return GET_MOB_SKILL_VALUE(user, /datum/attribute/skill/magic/arcane) >= SKILL_LEVEL_NOVICE
+
+/// Turns away a slot caster with no room for another technique point; the scroll keeps its ink.
+/obj/item/book/granter/spell_points/already_known(mob/user)
+	if(used || !user.mind?.is_slot_caster() || user.mind.get_spell_mastery().get_bonus_technique_room())
+		return FALSE
+	to_chat(user, span_warning("This scroll can teach me no more technique. I leave its insight for someone else."))
+	return TRUE
+
 /obj/item/book/granter/spell_points/on_reading_finished(mob/living/user)
-	var/arcaneskill = GET_MOB_SKILL_VALUE(user, /datum/attribute/skill/magic/arcane)
-	if(arcaneskill >= SKILL_LEVEL_NOVICE) //Required arcane skill of NOVICE or higher to use the granter
+	if(can_absorb(user))
+		if(already_known(user))
+			return
 		to_chat(user, span_notice("I absorb the insights on the scroll, and feel more adept at spellcraft!"))
-		user.adjust_spell_points(1)
+		// A caster with a slot ladder gets one Spellcraft form and technique point instead.
+		if(user.mind?.is_slot_caster())
+			var/datum/spell_mastery/mastery = user.mind.get_spell_mastery()
+			mastery.adjust_form_points(1)
+			mastery.recalculate_unspent_points()
+			mastery.grant_bonus_technique()
+			to_chat(user, span_notice("I can spend this insight in my Spellcraft: one form and one technique."))
+		else
+			user.adjust_spell_points(1)
 		onlearned(user)
 	else
 		to_chat(user, span_notice("I don't know what to make of this."))

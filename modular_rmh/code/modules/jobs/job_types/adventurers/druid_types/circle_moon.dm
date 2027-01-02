@@ -20,6 +20,7 @@
 	give_bank_account = TRUE
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_druid/circle_moon
+	class_level = 7
 
 
 	traits = list(
@@ -30,6 +31,9 @@
 	)
 
 	spells = list(
+		/datum/action/cooldown/spell/projectile/water_bolt,
+		/datum/action/cooldown/spell/projectile/thorn_whip,
+		/datum/action/cooldown/spell/spare_the_dying,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/essence/toxic_cleanse/class_granted,
 		/datum/action/cooldown/spell/status/guidance,
@@ -39,17 +43,17 @@
 		/datum/action/cooldown/spell/undirected/conjure_item/briar_claw,
 		/datum/action/cooldown/spell/undirected/call_bird,
 		/datum/action/cooldown/spell/undirected/beast_sense,
-		/datum/action/cooldown/spell/undirected/shapeshift/crow,
-		/datum/action/cooldown/spell/undirected/shapeshift/cat,
-		/datum/action/cooldown/spell/undirected/shapeshift/fox,
-		/datum/action/cooldown/spell/undirected/shapeshift/mole,
-		/datum/action/cooldown/spell/undirected/shapeshift/raccoon,
-		/datum/action/cooldown/spell/undirected/shapeshift/saiga,
-		/datum/action/cooldown/spell/undirected/shapeshift/smallrat,
-		/datum/action/cooldown/spell/undirected/shapeshift/spider,
-		/datum/action/cooldown/spell/undirected/shapeshift/wolf,
-		/datum/action/cooldown/spell/undirected/shapeshift/wolf/dire,
-		/datum/action/cooldown/spell/undirected/shapeshift/direbear,
+		/datum/action/cooldown/spell/undirected/shapeshift/crow/wild,
+		/datum/action/cooldown/spell/undirected/shapeshift/cat/wild,
+		/datum/action/cooldown/spell/undirected/shapeshift/fox/wild,
+		/datum/action/cooldown/spell/undirected/shapeshift/mole/wild,
+		/datum/action/cooldown/spell/undirected/shapeshift/raccoon/wild,
+		/datum/action/cooldown/spell/undirected/shapeshift/horse/wild,
+		/datum/action/cooldown/spell/undirected/shapeshift/smallrat/wild,
+		/datum/action/cooldown/spell/undirected/shapeshift/spider/wild,
+		/datum/action/cooldown/spell/undirected/shapeshift/wolf/wild,
+		/datum/action/cooldown/spell/undirected/shapeshift/wolf/dire/wild,
+		/datum/action/cooldown/spell/undirected/shapeshift/direbear/wild,
 	)
 
 /datum/outfit/adventurer_druid/circle_moon

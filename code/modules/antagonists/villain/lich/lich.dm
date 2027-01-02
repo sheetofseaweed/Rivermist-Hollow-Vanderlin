@@ -85,6 +85,7 @@
 		RegisterSignal(owner.current, COMSIG_LIVING_DEATH, PROC_REF(on_death))
 	if(ishuman(lich))
 		lich.grant_reverie(REF(src), "Grave Vigil")
+	owner.make_caster(CASTER_FULL, /datum/attribute/skill/magic/arcane, STAT_INTELLIGENCE, 9, 8, 4)
 	for(var/datum/action/spell as anything in spells)
 		owner.current.add_spell(spell, source = src)
 	owner.special_role = name
@@ -137,7 +138,7 @@
 	L.grant_undead_eyes()
 	L.skeletonize(FALSE)
 	L.equipOutfit(/datum/outfit/lich)
-	L.set_patron(/datum/patron/inhumen/zizo)
+	L.set_patron(/datum/patron/faerun/evil_gods/Lolth)
 
 /datum/outfit/lich/pre_equip(mob/living/carbon/human/H)
 	..()
@@ -157,7 +158,6 @@
 
 	H.attributes?.add_sheet(/datum/attribute_holder/sheet/job/lich)
 
-	H.adjust_spell_points(17) //Same as CM - Until they receive their spellbook.
 	H.grant_language(/datum/language/undead)
 	if(H.dna?.species)
 		H.dna.species.native_language = "Undead Chant"

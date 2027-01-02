@@ -1,5 +1,6 @@
 /datum/action/cooldown/spell/find_flaw
 	name = "Find Flaw"
+	desc = "Reads a living person's heart and names every vice in it."
 	button_icon_state = "tragedy"
 	sound = null
 	self_cast_possible = FALSE
@@ -8,6 +9,11 @@
 	antimagic_flags = NONE
 	charge_required = FALSE
 	cooldown_time = 30 SECONDS
+	attack_cooldown = 10 SECONDS
+
+	slot_level = 0
+	slot_only = TRUE
+	slot_label = "Find Flaw"
 
 /datum/action/cooldown/spell/find_flaw/is_valid_target(atom/cast_on)
 	. = ..()
@@ -23,7 +29,7 @@
 
 	if(length(cast_on.quirks))
 
-		to_chat(owner, span_green("You discover [cast_on]'s flaws:"))
+		to_chat(owner, span_green("I discover [cast_on]'s flaws:"))
 		for(var/datum/quirk/negative/vice in cast_on.quirks)
 			to_chat(owner, span_green("<b>[vice.name]</b>"))
 			SEND_SIGNAL(owner, COMSIG_FLAW_FOUND, vice, cast_on)

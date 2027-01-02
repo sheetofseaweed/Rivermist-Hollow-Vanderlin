@@ -271,6 +271,8 @@
 
 	update_total()
 	R.update_total()
+	if(amount > 0 && (method & INGEST) && iscarbon(target))
+		SEND_SIGNAL(target, COMSIG_CARBON_SWALLOWED, transfer_log, my_atom)
 	if(!no_react)
 		R.handle_reactions()
 		src.handle_reactions()

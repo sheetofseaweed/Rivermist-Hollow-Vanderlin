@@ -1,6 +1,6 @@
 /obj/item/clothing/head/wizhat/bighat
 	name = "Eryn’s archwyzardly hat"
-	desc = "In the oldest days, a magos’s mastery of the Arcyne was documented by the size of their hat. This one is comically large."
+	desc = "In the oldest days, a magos’s mastery of the Arcane was documented by the size of their hat. This one is comically large."
 	icon = 'modular_azurepeak/icons/clothing/donor_clothes.dmi'
 	mob_overlay_icon = 'modular_azurepeak/icons/clothing/onmob/donor_clothes64.dmi'
 	sleeved = null

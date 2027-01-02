@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/undirected/jaunt/bush_jaunt
 	name = "Nature's Concealment"
-	desc = "Disguise yourself as a nearby bush."
+	desc = "Disguise yourself as a nearby bush. The minor form copies a bush within two tiles and fades after half a minute. Using the miracle again drops the disguise at no cost."
 	button_icon_state = "bush_jaunt"
 	jaunt_type = /obj/effect/dummy/bush_disguise
 	sound = 'sound/magic/fleshtostone.ogg'
@@ -10,11 +10,19 @@
 	antimagic_flags = MAGIC_RESISTANCE_HOLY
 	associated_skill = /datum/attribute/skill/magic/holy
 	cooldown_time = 2 MINUTES
+	attack_cooldown = 30 SECONDS
+	minor_keeps_cooldown = TRUE
 	spell_cost = 20
+
+	required_form = FORM_EARTH
+	required_technique = TECHNIQUE_ALTERATION
+	slot_level = 1
+	minor_cost = SPELL_MINOR_COST_DEFAULT
 	has_visual_effects = FALSE
-	attunements = list(/datum/attunement/life = 0.5)
 
 	var/obj/effect/dummy/bush_disguise/active_dummy = null
+	/// Set for a Minor disguise: short reach and a timed end.
+	var/minor_jaunt = FALSE
 	var/static/list/allowed_structures = list(
 		/obj/structure/flora/grass/bush,
 		/obj/structure/flora/grass/thorn_bush,
@@ -22,11 +30,19 @@
 		/obj/structure/innocent_bush,
 	)
 
+/// Leaving the bush is free and waits for nothing.
+/datum/action/cooldown/spell/undirected/jaunt/bush_jaunt/Trigger(trigger_flags, atom/target)
+	if(active_dummy && !QDELETED(active_dummy))
+		end_jaunt(owner)
+		return TRUE
+	return ..()
+
 /datum/action/cooldown/spell/undirected/jaunt/bush_jaunt/cast(mob/living/cast_on)
 	if(active_dummy && !QDELETED(active_dummy))
 		end_jaunt(cast_on)
 		return TRUE
 
+	minor_jaunt = is_minor_cast()
 	new /obj/effect/temp_visual/bush_transform(get_turf(cast_on))
 	cast_on.Immobilize(1 SECONDS)
 	. = ..()
@@ -53,7 +69,7 @@
 		return
 	var/obj/structure/nearest
 	var/turf/origin = get_turf(cast_on)
-	var/range = 10
+	var/range = minor_jaunt ? 2 : 10
 	for(var/turf/T in view(range, origin))
 		for(var/obj/O in T)
 			if(is_type_in_list(O, allowed_structures))
@@ -76,8 +92,10 @@
 	holder.activate(cast_on, temp.appearance, src, temp.name)
 	cast_on.forceMove(holder)
 	cast_on.cancel_camera()
-	to_chat(cast_on, span_notice("You blend into your surroundings..."))
+	to_chat(cast_on, span_notice("I blend into my surroundings..."))
 	active_dummy = holder
+	if(minor_jaunt)
+		addtimer(CALLBACK(src, PROC_REF(end_jaunt), cast_on), 30 SECONDS)
 
 /datum/action/cooldown/spell/undirected/jaunt/bush_jaunt/proc/end_jaunt(mob/living/cast_on)
 	if(!active_dummy || QDELETED(active_dummy))
@@ -96,7 +114,7 @@
 		qdel(active_dummy)
 		active_dummy = null
 
-		to_chat(cast_on, span_notice("Your disguise fades away."))
+		to_chat(cast_on, span_notice("My disguise fades away."))
 		new /obj/effect/temp_visual/emp/bush(get_turf(cast_on))
 		playsound(cast_on, 'sound/misc/woodhit.ogg', 80, TRUE)
 

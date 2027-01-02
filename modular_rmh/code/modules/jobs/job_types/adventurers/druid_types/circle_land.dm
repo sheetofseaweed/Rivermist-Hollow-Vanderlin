@@ -21,6 +21,7 @@
 	give_bank_account = TRUE
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_druid/circle_land
+	class_level = 7
 
 
 	traits = list(
@@ -31,6 +32,9 @@
 	)
 
 	spells = list(
+		/datum/action/cooldown/spell/projectile/water_bolt,
+		/datum/action/cooldown/spell/projectile/thorn_whip,
+		/datum/action/cooldown/spell/spare_the_dying,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/healing/greater,
 		/datum/action/cooldown/spell/essence/toxic_cleanse/class_granted,
@@ -50,6 +54,7 @@
 		/datum/action/cooldown/spell/transfrom_tree,
 		/datum/action/cooldown/spell/aoe/lightning_lure,
 		/datum/action/cooldown/spell/projectile/lightning,
+		/datum/action/cooldown/spell/undirected/arcane_recovery/natural,
 	)
 
 /datum/outfit/adventurer_druid/circle_land
@@ -80,29 +85,29 @@
 /datum/job/advclass/combat/adventurer_druid/circle_land/after_spawn(mob/living/carbon/human/spawned, client/player_client)
 	. = ..()
 	spawned.update_sight()
-	var/shapes = list("Crow", "Cat", "Fox", "Mole", "Raccoon", "Saiga", "Smallrat", "Spider", "Wolf", "Direvolf", "Direbear")
+	var/shapes = list("Crow", "Cat", "Fox", "Mole", "Raccoon", "Horse", "Smallrat", "Spider", "Wolf", "Direvolf", "Direbear")
 	var/shape_choice = browser_input_list(spawned, "CHOOSE YOUR WILD SHAPE.", "WHO ARE YOU", shapes)
 
 	switch(shape_choice)
 		if("Crow")
-			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/crow)
+			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/crow/wild)
 		if("Cat")
-			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/cat)
+			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/cat/wild)
 		if("Fox")
-			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/fox)
+			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/fox/wild)
 		if("Mole")
-			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/mole)
+			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/mole/wild)
 		if("Raccoon")
-			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/raccoon)
-		if("Saiga")
-			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/saiga)
+			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/raccoon/wild)
+		if("Horse")
+			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/horse/wild)
 		if("Smallrat")
-			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/smallrat)
+			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/smallrat/wild)
 		if("Spider")
-			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/spider)
+			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/spider/wild)
 		if("Wolf")
-			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/wolf)
+			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/wolf/wild)
 		if("Direvolf")
-			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/wolf/dire)
+			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/wolf/dire/wild)
 		if("Direbear")
-			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/direbear)
+			spawned.add_spell(/datum/action/cooldown/spell/undirected/shapeshift/direbear/wild)

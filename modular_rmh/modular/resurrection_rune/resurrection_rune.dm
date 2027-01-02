@@ -175,7 +175,7 @@
 			return
 		var/list/choices = list(KIDNAP_CHOICE_CALL_RUNE, RUNE_CALL_CHOICE_TERMS, "Not yet")
 		var/first_return = !carbon_owner.mind?.defeat_rune_first_free_used
-		var/price_line = first_return ? "It takes coin and half your mana." : "It takes coin, blood and half your mana."
+		var/price_line = first_return ? "It takes coin and half your energy." : "It takes coin, blood and half your energy."
 		var/charge_line = first_return ? "The rune answers freely this once and spends no charge." : "It spends one of your [carbon_owner.mind?.get_defeat_rune_charges()] rune charges."
 		var/confirm
 		// The terms button prints the long version to chat and brings the prompt back.
@@ -210,7 +210,7 @@
 		"<b>Where you wake.</b> The rune pulls you from where you fell and you wake beside it, far away. It leaves a compass in your hand that points back to that place for a short while.",
 		"<b>Clothing and armor.</b> The pull may tear away what you wear. Underwear and bags stay on you, with everything inside the bags.",
 		"<b>Insured belongings.</b> Anything you insured with the Guild that lies within [RUNE_INSURANCE_PULL_RADIUS] paces of you goes to the Guild's vault. Claim it at an insurance machine.",
-		"<b>Mana and weariness.</b> A backlash burns away half your mana and leaves rune-weariness on top of the injuries of your defeat. A town healer or a shrine can mend both.",
+		"<b>Energy and weariness.</b> A backlash burns away half your energy and leaves rune-weariness on top of the injuries of your defeat. A town healer or a shrine can mend both.",
 		"<b>Coin and blood.</b> Every return costs a tithe of coin from your account. Every return after your first also costs more coin and a tax of your blood, both heavier as your charges run low.",
 		"<b>Charges.</b> The rune answers your first call freely and spends no charge. Each one after it spends one of your [DEFEAT_RUNE_MAX_CHARGES] rune charges, and one charge comes back every [DisplayTimeText(DEFEAT_RUNE_RECHARGE_TIME)]. With none left, no rune answers until one returns.",
 	)

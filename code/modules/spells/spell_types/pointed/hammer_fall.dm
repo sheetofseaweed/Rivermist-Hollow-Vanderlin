@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/hammer_fall
 	name = "Hammerfall"
-	desc = ""
+	desc = "With a hammer in hand, you leap to the chosen spot and bring it down. The ground quakes for 3 tiles around: everyone outside your party is rooted for 1 second, or knocked down when their perception and speed fail them. Walls, doors, rock and furniture within 1 tile take 250 damage. Each slot level above the third breaks a quarter more; the quake stays the same."
 	button_icon_state = "craft_buff"
 	sound = 'sound/items/bsmithfail.ogg'
 	charge_sound = 'sound/magic/holycharging.ogg'
@@ -16,6 +16,11 @@
 	charge_slowdown = 1.3
 	cooldown_time = 3 MINUTES
 	spell_cost = 75
+	attack_cooldown = 20 SECONDS
+
+	slot_level = 3
+	slot_only = TRUE
+	slot_label = "Hammerfall"
 
 	var/static/list/hammer_weapons = typecacheof(list(
 		/obj/item/weapon/hammer,
@@ -32,10 +37,10 @@
 		return
 	for(var/obj/item/I in owner.held_items)
 		if(is_type_in_typecache(I.type, hammer_weapons))
-			break
-		if(feedback)
-			to_chat(owner, "I need a hammer to cast this.")
-		return FALSE
+			return TRUE
+	if(feedback)
+		to_chat(owner, span_warning("I need a hammer in hand to cast this."))
+	return FALSE
 
 /datum/action/cooldown/spell/hammer_fall/before_cast(atom/cast_on)
 	. = ..()
@@ -52,7 +57,7 @@
 	do_slam()
 
 /datum/action/cooldown/spell/hammer_fall/proc/do_slam()
-	var/static/damage = 250 //Structural damage the spell does. At 250, it would take 4 casts (12 minutes and 320 devotion) to destroy a normal door.
+	var/damage = 250 * get_upcast_multiplier() //Structural damage. At 250, a normal door takes 4 casts.
 	var/static/radius = 1 //Radius of the spell
 	var/static/shakeradius = 3 //Radius of the quake
 	var/static/dc = 42 //Code will roll 2d20 and add target's perception and Speed then compare to this to see if they fall down or not. 42 Means they need to roll 2x 20 with Speed and Perception at I
@@ -60,7 +65,7 @@
 	var/turf/T = get_turf(owner)
 	if(istype(T, /turf/closed))
 		return
-	owner.visible_message("<font color='yellow'>[owner] hurls their hammer towards the ground, shaking its very foundations!</font>", "<font color='yellow'>You hurl your hammer toward the ground and shake its very foundations!</font>")
+	owner.visible_message("<font color='yellow'>[owner] hurls their hammer towards the ground, shaking its very foundations!</font>", "<font color='yellow'>I hurl my hammer toward the ground and shake its very foundations!</font>")
 	for (var/turf/open/visual in view(radius, T))
 		var/obj/effect/temp_visual/lavastaff/Lava = new /obj/effect/temp_visual/lavastaff(visual)
 		animate(Lava, alpha = 255, time = 5)

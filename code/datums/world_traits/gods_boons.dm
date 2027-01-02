@@ -32,7 +32,7 @@
 
 /datum/world_trait/noc_wisdom
 	name = "Mystra's Wisdom"
-	desc = "All magic actions cost less mana."
+	desc = "Cantrips and minor spells tire you less."
 
 /datum/world_trait/baotha_revelry
 	name = "Blissara's Revelry"

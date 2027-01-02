@@ -96,9 +96,9 @@
 /datum/particle_weather/rain/blood_rain/weather_act(mob/living/L)
 	if(!prob(20))
 		return
-	if(istype(L.patron, /datum/patron/inhumen/graggar))
+	if(istype(L.patron, /datum/patron/faerun/evil_gods/Gruumsh))
 		L.add_stress(/datum/stress_event/blood_rain_gruumsh)
-	else if(istype(L.patron, /datum/patron/inhumen/zizo))
+	else if(istype(L.patron, /datum/patron/faerun/evil_gods/Lolth))
 		L.add_stress(/datum/stress_event/blood_rain_lolth)
 
 /datum/particle_weather/rain/blood_rain/storm

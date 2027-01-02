@@ -61,7 +61,7 @@
 			STATS_SKILLS_DREAMED = list("name" = "Skills dreamed:", "points" = 0.265, "capacity" = 80),
 		),
 		"Set 5" = list(
-			STATS_MANA_SPENT = list("name" = "Mana spent:", "points" = 0.010, "capacity" = 90),
+			STATS_MANA_SPENT = list("name" = "Magic worked:", "points" = 0.010, "capacity" = 90),
 		)
 	)
 

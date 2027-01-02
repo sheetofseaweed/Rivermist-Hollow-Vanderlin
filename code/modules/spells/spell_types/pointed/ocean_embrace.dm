@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/ocean_embrace
 	name = "Ocean's Embrace"
-	desc = "Restore the blood of a target, or drown them."
+	desc = "A wave washes the living clean and gives back more than half of a body's blood, up to twice as much with open water around you. The undead drown in it instead: 80 suffocation, and they are thrown down, slowed and dizzied. A vampire lord shrugs it off. Each slot level above the second adds a quarter to the blood and to the drowning."
 	button_icon_state = "revive"
 	sound = 'sound/foley/jumpland/waterland.ogg'
 	charge_sound = 'sound/magic/holycharging.ogg'
@@ -16,6 +16,11 @@
 	charge_time = 1 SECONDS
 	cooldown_time = 30 SECONDS
 	spell_cost = 50
+	attack_cooldown = 30 SECONDS
+
+	slot_level = 2
+	slot_only = TRUE
+	slot_label = "Ocean's Embrace"
 
 /datum/action/cooldown/spell/ocean_embrace/is_hostile_to(atom/cast_on)
 	if(!isliving(cast_on))
@@ -38,7 +43,7 @@
 		cast_on.visible_message(span_danger("[cast_on] is drowned by turbulent tides!"), span_userdanger("I'm being drowned by turbulent tides!"))
 		cast_on.safe_throw_at(get_step(cast_on, get_dir(owner, cast_on)), 1, 1, owner, spin = TRUE, force = cast_on.move_force)
 		var/already_dead = cast_on.stat == DEAD ? TRUE : FALSE
-		cast_on.adjustOxyLoss(80)
+		cast_on.adjustOxyLoss(80 * get_upcast_multiplier())
 		if(!already_dead && cast_on.stat == DEAD && cast_on.client)
 			record_round_statistic(STATS_PEOPLE_DROWNED)
 		else
@@ -59,4 +64,4 @@
 			situational_bonus = min(situational_bonus + 0.1, 2)
 	if(situational_bonus > 1)
 		to_chat(owner, span_greentext("Channeling Umberlee's power is easier in these conditions!"))
-	cast_on.blood_volume = max(cast_on.blood_volume, min(cast_on.blood_volume + BLOOD_VOLUME_OKAY * situational_bonus, BLOOD_VOLUME_NORMAL))
+	cast_on.blood_volume = max(cast_on.blood_volume, min(cast_on.blood_volume + BLOOD_VOLUME_OKAY * situational_bonus * get_upcast_multiplier(), BLOOD_VOLUME_NORMAL))

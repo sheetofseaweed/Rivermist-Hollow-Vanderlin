@@ -49,6 +49,7 @@
 
 	allowed_patrons = list(/datum/patron/faerun/good_gods/Selune)
 	attribute_sheet = /datum/attribute_holder/sheet/job/moon_priest
+	class_level = 9
 
 
 	traits = list(
@@ -61,10 +62,17 @@
 
 	magic_user = TRUE
 	spell_points = 30
+	caster_archetype = CASTER_FULL
+	caster_rank_skill = /datum/attribute/skill/magic/holy
+	caster_stat = STAT_WISDOM
+	prepares_spells = FALSE
+	form_points = 6
+	technique_points = 4
 
 	spells = list(/datum/action/cooldown/spell/undirected/list_target/convert_role/chapel_acolyte,
 		/datum/action/cooldown/spell/undirected/call_bird/priest,
 		/datum/action/cooldown/spell/undirected/touch/orison,
+		/datum/action/cooldown/spell/spare_the_dying,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/healing/greater,
 		/datum/action/cooldown/spell/revive,
@@ -80,13 +88,13 @@
 		/datum/action/cooldown/spell/undirected/longstrider,
 		/datum/action/cooldown/spell/undirected/conjure_item/light,
 		/datum/action/cooldown/spell/undirected/forcewall/breakable,
-		/datum/action/cooldown/spell/aoe/churn_undead,
+		/datum/action/cooldown/spell/aoe/churn_undead/channel,
 		/datum/action/cooldown/spell/aoe/abrogation,
 		/datum/action/cooldown/spell/undirected/locate_dead,
 		/datum/action/cooldown/spell/undirected/soul_speak,
 		/datum/action/cooldown/spell/projectile/moonlit_dagger,
 		/datum/action/cooldown/spell/sacred_flame,
-		/datum/action/cooldown/spell/undirected/divine_strike,
+		/datum/action/cooldown/spell/undirected/divine_strike/channel,
 		/datum/action/cooldown/spell/pointed/silence,
 		/datum/action/cooldown/spell/undirected/succubus_consecrate_refuge,
 		/datum/action/cooldown/spell/succubus_deliverance,

@@ -29,7 +29,7 @@
 		var/mob/living/L = AM
 		if(L.z == z)
 			if(!HAS_TRAIT(L, TRAIT_KNEESTINGER_IMMUNITY))
-				if(L.electrocute_act(20, src))
+				if(L.take_spell_shock(20, src))
 					L.emote("painscream")
 					if(ishuman(L))
 						var/mob/living/carbon/human/stung = L

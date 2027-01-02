@@ -652,7 +652,7 @@
 	for(var/atom/A in list(T) + T.contents)
 		if(A.flags_1 & CONDUCT_1)
 			L.visible_message(span_warning("[L] gets shocked!"), span_danger("Electricity courses through your body!"))
-			L.electrocute_act(shock_strength, src)
+			L.take_spell_shock(shock_strength, src)
 			return
 
 /atom/movable/screen/alert/status_effect/debuff/electrified

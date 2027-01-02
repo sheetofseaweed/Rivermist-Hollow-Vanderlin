@@ -21,15 +21,18 @@
 	category_tags = list(CAT_ADVENTURER_SORCERER)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_sorcerer/desert_sorceress
+	class_level = 5
 
 
 	traits = list(
 		TRAIT_GOODLOVER,
 		TRAIT_NOFIRE,
+		TRAIT_SORCERER,
 	)
 
 	spells = list(
 		/datum/action/cooldown/spell/undirected/touch/prestidigitation,
+		/datum/action/cooldown/spell/projectile/arcyne_bolt,
 		/datum/action/cooldown/spell/undirected/conjure_item/light,
 		/datum/action/cooldown/spell/status/guidance,
 		/datum/action/cooldown/spell/pointed/silence,

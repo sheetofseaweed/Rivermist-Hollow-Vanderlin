@@ -29,6 +29,7 @@
 	faction = FACTION_RATS
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_barbarian/rat_wildman
+	class_level = 9
 
 
 	traits = list(

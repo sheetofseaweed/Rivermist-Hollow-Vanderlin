@@ -27,6 +27,7 @@
 	give_bank_account = TRUE
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_cleric/death_domain
+	class_level = 5
 
 
 	traits = list(
@@ -41,12 +42,14 @@
 
 	spells = list(
 		/datum/action/cooldown/spell/undirected/touch/orison,
+		/datum/action/cooldown/spell/spare_the_dying,
+		/datum/action/cooldown/spell/toll_the_dead,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/essence/toxic_cleanse/class_granted,
 		/datum/action/cooldown/spell/chill_touch,
 		/datum/action/cooldown/spell/cone/staggered/cone_of_cold/void,
 		/datum/action/cooldown/spell/control_undead,
-		/datum/action/cooldown/spell/aoe/churn_undead,
+		/datum/action/cooldown/spell/aoe/churn_undead/channel,
 		/datum/action/cooldown/spell/raise_undead,
 		/datum/action/cooldown/spell/gravemark,
 		/datum/action/cooldown/spell/undirected/soul_speak,

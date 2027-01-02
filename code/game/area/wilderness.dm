@@ -49,6 +49,7 @@
 	icon_state = "indoorwild"
 
 /area/indoors/wilderness/tavern
+	rest_shelter = TRUE
 	name = "fermented cackleberry"
 	icon_state = "tavern"
 	first_time_text = "The Fermented Cackleberry"

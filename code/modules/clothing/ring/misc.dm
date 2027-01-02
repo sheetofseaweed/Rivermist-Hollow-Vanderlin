@@ -353,7 +353,7 @@
 // ................... Ring of Protection ....................... (rare treasure with a random effect)
 /obj/item/clothing/ring/gold/protection
 	name = "ring of protection"
-	desc = "Old ring, inscribed with arcyne words. Once held magical powers, perhaps it does still?"
+	desc = "Old ring, inscribed with arcane words. Once held magical powers, perhaps it does still?"
 	icon_state = "ring_protection"
 	var/static/list/random_protection_traits = list(
 		TRAIT_LEECHIMMUNE,
@@ -375,7 +375,7 @@
 
 /obj/item/clothing/ring/gold/ravox
 	name = "ring of Tempus"
-	desc = "Old ring, inscribed with arcyne words. Just being near it imbues you with otherworldly strength."
+	desc = "Old ring, inscribed with arcane words. Just being near it imbues you with otherworldly strength."
 	icon_state = "ring_ravox"
 	worn_effect_type = /datum/status_effect/buff/ravox/ring
 	worn_stats = list(STAT_CONSTITUTION = 1, STAT_ENDURANCE = 1, STAT_STRENGTH = 1)
@@ -389,7 +389,7 @@
 
 /obj/item/clothing/ring/silver/noc
 	name = "ring of Mystra"
-	desc = "Old ring, inscribed with arcyne words. Just being near it imbues you with otherworldly knowledge."
+	desc = "Old ring, inscribed with arcane words. Just being near it imbues you with otherworldly knowledge."
 	icon_state = "ring_sapphire"
 	worn_effect_type = /datum/status_effect/buff/noc/ring
 	worn_stats = list(STAT_INTELLIGENCE = 3)

@@ -32,6 +32,7 @@
 	total_positions = 1
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_fighter/fallen_lord
+	class_level = 5
 
 
 	traits = list(

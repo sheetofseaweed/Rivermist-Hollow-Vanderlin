@@ -17,7 +17,7 @@
 /obj/item/spellbook_unfinished/pre_arcyne
 	name = "tome in waiting"
 	icon_state = "spellbook_unfinished"
-	desc = "A fully bound tome of scroll paper. It's lacking a certain arcyne energy."
+	desc = "A fully bound tome of scroll paper. It's lacking a certain arcane energy."
 
 /obj/item/spellbook_unfinished/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
 	if(!istype(tool, /obj/item/paper/scroll))
@@ -39,7 +39,7 @@
 
 	playsound(src, 'sound/items/book_open.ogg', 100, TRUE)
 	if(GET_MOB_SKILL_VALUE(user, /datum/attribute/skill/magic/arcane) > SKILL_LEVEL_NONE)
-		to_chat(user, span_notice("The book is bound. I must find a catalyst to channel the arcyne into it now."))
+		to_chat(user, span_notice("The book is bound. I must find a catalyst to channel the arcane into it now."))
 	else
 		to_chat(user, span_notice("I've made an empty book of thick, useless scroll paper. I can't even thumb through it!"))
 	new /obj/item/spellbook_unfinished/pre_arcyne(loc)
@@ -49,7 +49,7 @@
 
 /obj/item/spellbook_unfinished/pre_arcyne/item_interaction(mob/living/user, obj/item/tool, list/modifiers)
 	if(istype(tool, /obj/item/gem/amethyst))
-		user.visible_message(span_notice("[user] runs arcyne energy into [tool], but its artificial lattice pulses and falls dormant."), span_notice("I run my arcyne energy into the crystal. Its artificial lattice pulses and falls dormant; it is not strong enough to make a spellbook."))
+		user.visible_message(span_notice("[user] runs arcane energy into [tool], but its artificial lattice pulses and falls dormant."), span_notice("I run my arcane energy into the crystal. Its artificial lattice pulses and falls dormant; it is not strong enough to make a spellbook."))
 		return ITEM_INTERACT_BLOCKING
 
 	if(isturf(loc) && !locate(/obj/structure/table) in loc)
@@ -65,7 +65,7 @@
 	if(istype(tool, /obj/item/natural/stone))
 		var/obj/item/natural/stone/stone = tool
 		if(!stone.magic_power)
-			to_chat(user, span_notice("This is a mere rock—it has no arcyne potential."))
+			to_chat(user, span_notice("This is a mere rock—it has no arcane potential."))
 			return ITEM_INTERACT_BLOCKING
 		apply_stone_catalyst(user, stone)
 		return ITEM_INTERACT_SUCCESS
@@ -75,14 +75,22 @@
 		return ITEM_INTERACT_SUCCESS
 	return NONE
 
-/// Spawns a finished book, assigns its owner, and consumes the catalyst and unfinished tome.
+/// Spawns the finished book after the crafter picks tome or grimoire, consuming the catalyst and unfinished tome.
 /obj/item/spellbook_unfinished/pre_arcyne/proc/finish_book(mob/living/user, obj/item/catalyst, book_type, born_of_rock = FALSE, extra_desc)
+	book_type = choose_finish(user, book_type)
+	if(QDELETED(src) || QDELETED(catalyst))
+		return
 	playsound(src, 'sound/magic/crystal.ogg', 100, TRUE)
 	var/atom/old_loc = loc
-	var/obj/item/book/granter/spellbook/new_book = new book_type(get_turf(src))
-	new_book.owner = user
-	if(born_of_rock)
-		new_book.born_of_rock = TRUE
+	var/obj/item/new_book
+	if(ispath(book_type, /obj/item/spellbook))
+		new_book = new book_type(get_turf(src))
+	else
+		var/obj/item/book/granter/spellbook/tome = new book_type(get_turf(src))
+		tome.owner = user
+		if(born_of_rock)
+			tome.born_of_rock = TRUE
+		new_book = tome
 	if(extra_desc)
 		new_book.desc += extra_desc
 	qdel(catalyst)
@@ -90,6 +98,42 @@
 	if(ismob(old_loc))
 		var/mob/living/holder = old_loc
 		holder.put_in_hands(new_book)
+	return new_book
+
+/// Offers a grimoire of the tome's tier; no client, no answer or a slow one keeps the tome.
+/obj/item/spellbook_unfinished/pre_arcyne/proc/choose_finish(mob/living/user, tome_type)
+	var/obj/item/spellbook/grimoire_type = grimoire_for_tome(tome_type)
+	if(!grimoire_type || !user?.client)
+		return tome_type
+	var/obj/item/book/granter/spellbook/typed_tome = tome_type
+	var/list/choices = list(
+		"[initial(typed_tome.name)]" = tome_type,
+		"[initial(grimoire_type.name)]" = grimoire_type,
+	)
+	var/asked_at = world.time
+	var/choice = tgui_input_list(user, "What should the catalyst make of the bound pages?", "Finish the Book", choices, timeout = 30 SECONDS)
+	if(!choice || world.time > asked_at + 30 SECONDS)
+		return tome_type
+	return choices[choice]
+
+/// The grimoire tier that mirrors a point tome tier; null for anything else.
+/obj/item/spellbook_unfinished/pre_arcyne/proc/grimoire_for_tome(tome_type)
+	switch(tome_type)
+		if(/obj/item/book/granter/spellbook/horrible)
+			return /obj/item/spellbook/horrible
+		if(/obj/item/book/granter/spellbook/mid)
+			return /obj/item/spellbook/mid
+		if(/obj/item/book/granter/spellbook/apprentice)
+			return /obj/item/spellbook/apprentice
+		if(/obj/item/book/granter/spellbook/adept)
+			return /obj/item/spellbook/adept
+		if(/obj/item/book/granter/spellbook/expert)
+			return /obj/item/spellbook/expert
+		if(/obj/item/book/granter/spellbook/master)
+			return /obj/item/spellbook/master
+		if(/obj/item/book/granter/spellbook/legendary)
+			return /obj/item/spellbook/legendary
+	return null
 
 /obj/item/spellbook_unfinished/pre_arcyne/proc/apply_gem_catalyst(mob/living/user, obj/item/gem/gem, book_type)
 	if(!do_after(user, max(0, 100 - GET_MOB_SKILL_VALUE_OLD(user, /datum/attribute/skill/magic/arcane) * 5), target = src))
@@ -99,7 +143,7 @@
 		return
 	user.visible_message(
 		span_warning("[user] crushes [gem], and its powder seeps into [src]."),
-		span_notice("I run my arcyne energy into the crystal. It shatters and seeps into the tome, covering its pages in unknowable runes."),
+		span_notice("I run my arcane energy into the crystal. It shatters and seeps into the tome, covering its pages in unknowable runes."),
 	)
 	finish_book(user, gem, book_type)
 
@@ -111,7 +155,7 @@
 	if(GET_MOB_SKILL_VALUE(user, /datum/attribute/skill/magic/arcane) > SKILL_LEVEL_NONE)
 		user.visible_message(
 			span_warning("[user] crushes [stone], and its powder seeps into [src]."),
-			span_notice("I join my arcyne energy with the stone. It dissolves into motes of ash and unknowable runes cover the tome."),
+			span_notice("I join my arcane energy with the stone. It dissolves into motes of ash and unknowable runes cover the tome."),
 		)
 		finish_book(user, stone, book_type, born_of_rock = TRUE, extra_desc = " Traces of multicolored stone limn its margins.")
 		return
@@ -142,13 +186,13 @@
 	if(GET_MOB_SKILL_VALUE(user, /datum/attribute/skill/magic/arcane) > SKILL_LEVEL_NONE)
 		user.visible_message(
 			span_warning("[user] imbues [melded], and it fuses into [src]."),
-			span_notice("I join my arcyne energy with [melded]. It dissolves into motes of energy and unknowable runes cover the tome."),
+			span_notice("I join my arcane energy with [melded]. It dissolves into motes of energy and unknowable runes cover the tome."),
 		)
 		finish_book(user, melded, book_type)
 		return
 	user.visible_message(
 		span_warning("[melded] violently explodes on the surface of [src]!"),
-		span_notice("I should have known that meddling with the arcyne was dangerous!"),
+		span_notice("I should have known that meddling with the arcane was dangerous!"),
 	)
 	user.electrocute_act(shock_damage, src)
 	qdel(melded)

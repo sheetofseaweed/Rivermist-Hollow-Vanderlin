@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/instill_perfection
 	name = "Instill Perfection"
-	desc = "Grants target a super-natural beauty for a time, increasing their mood."
+	desc = "Washes the target clean, leaves a sweet scent on them for 2 minutes, and grants a divine beauty that lifts their mood for 5 minutes. Each slot level above the first keeps the beauty for half as long again."
 	button_icon_state = "perfume"
 	sound = 'sound/magic/churn.ogg'
 
@@ -14,6 +14,11 @@
 	charge_required = FALSE
 	cooldown_time = 2 MINUTES
 	spell_cost = 20
+	attack_cooldown = 0
+
+	slot_level = 1
+	slot_only = TRUE
+	slot_label = "Instill Perfection"
 
 /datum/action/cooldown/spell/instill_perfection/is_valid_target(atom/cast_on)
 	. = ..()
@@ -23,7 +28,7 @@
 
 /datum/action/cooldown/spell/instill_perfection/cast(mob/living/cast_on)
 	. = ..()
-	cast_on.apply_status_effect(/datum/status_effect/buff/divine_beauty)
+	cast_on.apply_lasting_effect(/datum/status_effect/buff/divine_beauty, /datum/status_effect/buff/divine_beauty::duration * get_upcast_duration_multiplier())
 	cast_on.wash(CLEAN_WASH)
 	cast_on.AddComponent(/datum/component/temporary_pollution_emission, pick(subtypesof(/datum/pollutant/fragrance)), 1, 2 MINUTES)
 	if(ishuman(cast_on))

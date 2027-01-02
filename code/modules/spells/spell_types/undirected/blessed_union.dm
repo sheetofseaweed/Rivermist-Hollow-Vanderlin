@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/undirected/blessed_union
 	name = "Blessed Union"
-	desc = "Toggle. While active, each beat of an intimate act heals your partner's wounds and costs mana. Stops when your mana runs out or you enter combat mode."
+	desc = "Toggle. While active, each beat of an intimate act heals your partner's wounds and tires you. Stops when you are too winded or you enter combat mode."
 	button_icon_state = "lesserheal"
 	sound = 'sound/magic/heal.ogg'
 
@@ -12,7 +12,7 @@
 	charge_required = FALSE
 	cooldown_time = 3 SECONDS
 	// Paid per healing beat, not on toggle.
-	spell_cost = 5
+	spell_cost = 2
 
 	/// Brute healed per beat before the holy skill bonus. Burn and wounds heal half.
 	var/base_heal = 1
@@ -62,7 +62,7 @@
 	duration = STATUS_EFFECT_PERMANENT
 	tick_interval = STATUS_EFFECT_NO_TICK
 	alert_type = null
-	/// The spell that started this effect; it sets the heal and mana cost.
+	/// The spell that started this effect; it sets the heal and stamina cost.
 	var/datum/weakref/spell_ref
 
 /datum/status_effect/blessed_union/on_creation(mob/living/new_owner, duration_override, datum/action/cooldown/spell/undirected/blessed_union/source_spell)
@@ -82,7 +82,7 @@
 	spell?.build_all_button_icons()
 	return ..()
 
-/// Heals the partner of each act beat and pays the spell's mana cost. Must not sleep.
+/// Heals the partner of each act beat and pays the spell's stamina cost. Must not sleep.
 /datum/status_effect/blessed_union/proc/on_beat(datum/source, datum/sex_action/action, mob/living/action_user, mob/living/action_target)
 	SIGNAL_HANDLER
 
@@ -103,7 +103,7 @@
 	if(partner.getBruteLoss() <= 0 && partner.getFireLoss() <= 0 && !length(partner.get_wounds()))
 		return
 	if(!spell.check_cost(spell.spell_cost, FALSE))
-		to_chat(owner, span_warning("My mana runs out and Blessed Union stops."))
+		to_chat(owner, span_warning("I am too winded and Blessed Union stops."))
 		owner.remove_status_effect(type)
 		return
 

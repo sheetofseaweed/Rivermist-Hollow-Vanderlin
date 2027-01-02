@@ -10,7 +10,7 @@
 /// With a plug on the inner fitting inside her, plus a little per plug size step.
 #define STRAPON_FEEL_INNER 1
 #define STRAPON_FEEL_INNER_PER_SIZE 0.1
-/// The arcyne harness makes the toy feel like her own flesh.
+/// The arcane harness makes the toy feel like her own flesh.
 #define STRAPON_FEEL_ARCYNE 1.25
 #define STRAPON_SEAT_TIME (1 SECONDS)
 /// Percent chance per rough thrust that the leather creaks.
@@ -852,10 +852,10 @@ GLOBAL_VAR_INIT(strapon_lock_serial, 0)
 		"I feel the plug inside me shift every time I move my hips.",
 	)
 
-// ---- Arcyne ----
+// ---- Arcane ----
 
 /obj/item/strapon_harness/arcyne
-	name = "arcyne strap-on harness"
+	name = "arcane strap-on harness"
 	desc = "A violet strap-on harness with silver runes. The wearer feels the seated toy as her own flesh, and when she climaxes the toy pumps her release into her partner."
 	icon_state = "strapon_arcyne"
 	base_icon_state = "strapon_arcyne"
@@ -891,7 +891,7 @@ GLOBAL_VAR_INIT(strapon_lock_serial, 0)
 	requirements = list(/obj/item/natural/hide/cured = 2, /obj/item/ingot/iron = 1)
 
 /datum/repeatable_crafting_recipe/arcyne/strapon_harness
-	name = "arcyne strap-on harness"
+	name = "arcane strap-on harness"
 	reagent_requirements = list()
 	tool_usage = list()
 	requirements = list(

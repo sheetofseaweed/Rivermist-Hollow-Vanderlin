@@ -8,12 +8,18 @@
 	antimagic_flags = MAGIC_RESISTANCE_HOLY
 	associated_skill = /datum/attribute/skill/magic/holy
 
-	invocation = "Undermaiden grant thee passage forth and spare the trials of the forgotten."
+	invocation = "Jergal grant thee passage forth and spare the trials of the forgotten."
 	invocation_type = INVOCATION_WHISPER
 
 	charge_required = FALSE
 	cooldown_time = 75 SECONDS
 	spell_cost = 40
+
+	required_form = FORM_HOLY
+	required_technique = TECHNIQUE_ILLUSION
+	slot_level = 2
+	slot_only = TRUE
+	required_level = MASTERY_RANK_ADEPT
 
 	var/datum/weakref/soul
 

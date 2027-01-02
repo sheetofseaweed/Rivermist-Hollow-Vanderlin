@@ -1,6 +1,6 @@
 /datum/action/cooldown/spell/projectile/moonlit_dagger
 	name = "Moonlit Dagger"
-	desc = "Fire off a piercing moonlit-dagger, smiting unholy creechers!"
+	desc = "Hurls a dagger of moonlight up to 7 tiles that stabs whatever it hits. On a vampire or a werewolf in beast form it also acts as silver and weakens their curse for a while. Each slot level above the first adds a quarter more damage."
 	button_icon_state = "moondagger"
 	sound = 'sound/misc/stings/generic.ogg'
 	charge_sound = 'sound/magic/holycharging.ogg'
@@ -16,6 +16,11 @@
 	charge_slowdown = 0.3
 	cooldown_time = 30 SECONDS
 	spell_cost = 35
+	attack_cooldown = SPELL_ATTACK_COOLDOWN
+
+	slot_level = 1
+	slot_only = TRUE
+	slot_label = "Moonlit Dagger"
 
 	projectile_type = /obj/projectile/magic/moondagger
 

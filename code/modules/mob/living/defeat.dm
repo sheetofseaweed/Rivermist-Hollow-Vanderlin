@@ -388,10 +388,14 @@
 	channel.resources_reserved = FALSE
 	var/mob/living/helper = channel.resolve_helper()
 	defeat_recovery_safety_pass()
-	if(!has_status_effect(/datum/status_effect/defeat_knockout))
+	var/datum/status_effect/defeat_knockout/knockout = has_status_effect(/datum/status_effect/defeat_knockout)
+	if(!knockout)
 		return FALSE
+	var/recovery_eased = knockout.recovery_eased
 	remove_status_effect(/datum/status_effect/defeat_knockout)
 	channel.profile.apply_aftermath(channel)
+	if(recovery_eased && ease_defeat_traumas())
+		to_chat(src, span_notice("The miracle laid on me while I was down eases what the defeat left behind."))
 	channel.profile.apply_helper_cost(channel)
 	channel.active = FALSE
 	SEND_SIGNAL(src, COMSIG_LIVING_DEFEAT_RESCUED, helper, channel.rescue_source)
@@ -462,7 +466,8 @@
 		return FALSE
 	if(!perform_defeat_rescue(null, "struggle", /datum/defeat_recovery_profile/self_recovery/ko_only))
 		return FALSE
-	to_chat(src, span_userdanger("Gritting your teeth, you drag yourself up from defeat. You need [DisplayTimeText(DEFEAT_GRIEVOUS_RECOVERY_TIME)] to regain your fighting strength, or skilled medical trauma treatment to recover sooner."))
+	var/datum/status_effect/debuff/defeat/grievous/convalescence = has_status_effect(/datum/status_effect/debuff/defeat/grievous)
+	to_chat(src, span_userdanger("Gritting your teeth, you drag yourself up from defeat. You need [DisplayTimeText(convalescence ? convalescence.time_left() : DEFEAT_GRIEVOUS_RECOVERY_TIME)] to regain your fighting strength, or skilled medical trauma treatment to recover sooner."))
 	return TRUE
 
 /// Empty-handed revive channel length, scaled by the reviver's medicine skill: no skill takes the
@@ -784,6 +789,31 @@
 		if(istype(trauma))
 			return TRUE
 	return FALSE
+
+/// TRUE when this body is down with an uneased defeat, or carries a trauma that can still be eased.
+/mob/living/proc/can_ease_defeat()
+	var/datum/status_effect/defeat_knockout/knockout = has_status_effect(/datum/status_effect/defeat_knockout)
+	if(knockout && !knockout.recovery_eased)
+		return TRUE
+	for(var/datum/status_effect/debuff/defeat/trauma in status_effects)
+		if(trauma.can_ease_recovery())
+			return TRUE
+	return FALSE
+
+/// Eases every trauma carried now, and those a current knockout will leave. TRUE if anything was eased.
+/mob/living/proc/ease_defeat()
+	. = ease_defeat_traumas()
+	var/datum/status_effect/defeat_knockout/knockout = has_status_effect(/datum/status_effect/defeat_knockout)
+	if(knockout && !knockout.recovery_eased)
+		knockout.recovery_eased = TRUE
+		return TRUE
+
+/// Eases each trauma that still can be. Returns how many were.
+/mob/living/proc/ease_defeat_traumas()
+	. = 0
+	for(var/datum/status_effect/debuff/defeat/trauma in status_effects)
+		if(trauma.ease_recovery())
+			.++
 
 /mob/living/proc/has_any_defeat_physical_trauma()
 	return has_status_effect(/datum/status_effect/debuff/defeat/physical) \

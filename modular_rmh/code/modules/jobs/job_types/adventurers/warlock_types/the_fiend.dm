@@ -21,6 +21,7 @@
 	category_tags = list(CAT_ADVENTURER_WARLOCK)
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_warlock/the_fiend
+	class_level = 4
 
 
 	traits = list(
@@ -28,7 +29,8 @@
 	)
 
 	spells = list(
-		/datum/action/cooldown/spell/cone/staggered/eldritch_blast,
+		/datum/action/cooldown/spell/projectile/eldritch_blast,
+		/datum/action/cooldown/spell/cone/staggered/entropic_plume,
 		/datum/action/cooldown/spell/status/guidance,
 		/datum/action/cooldown/spell/essence/toxic_cleanse/class_granted,
 		/datum/action/cooldown/spell/pointed/silence,

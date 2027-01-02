@@ -6,10 +6,6 @@
 	spell_requirements = NONE
 	charge_time = 2 SECONDS
 
-	attunements = list(
-		/datum/attunement/death = 0.2,
-	)
-
 /datum/action/cooldown/spell/enchant_door/cast(obj/structure/door/target_door)
 	. = ..()
 	var/datum/antagonist/overlord/overlord_datum = owner.mind.has_antag_datum(/datum/antagonist/overlord)
@@ -77,10 +73,6 @@
 	charge_time = 2 SECONDS
 	spell_requirements = NONE
 
-	attunements = list(
-		/datum/attunement/death = 0.2,
-	)
-
 /datum/action/cooldown/spell/undirected/enter_overseer_mode/can_cast_spell(feedback)
 	. = ..()
 	if(!.)
@@ -135,10 +127,6 @@
 	charge_time = 2 SECONDS
 	spell_requirements = NONE
 
-	attunements = list(
-		/datum/attunement/death = 0.2,
-	)
-
 	cast_range = 1
 
 /datum/action/cooldown/spell/remove_enchantment/can_cast_spell(feedback)
@@ -176,16 +164,12 @@
 
 /datum/action/cooldown/spell/undirected/summon_worker
 	name = "Summon Worker"
-	desc = "Uses an astronomical amount of mana to summon a worker if you are lacking."
+	desc = "Summon a worker if you have none. Very tiring."
 	button_icon_state = "blind"
 	cooldown_time = 10 MINUTES
 	charge_time = 10 SECONDS
 	spell_requirements = NONE
-	spell_cost = 100
-
-	attunements = list(
-		/datum/attunement/death = 0.2,
-	)
+	spell_cost = 40
 
 /datum/action/cooldown/spell/undirected/summon_worker/before_cast(atom/cast_on)
 	. = ..()

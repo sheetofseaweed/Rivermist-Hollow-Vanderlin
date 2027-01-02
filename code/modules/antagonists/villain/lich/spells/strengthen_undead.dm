@@ -1,17 +1,12 @@
 /datum/action/cooldown/spell/strengthen_undead
 	name = "Repair Undead"
-	desc = "Repair undead or smite the living."
+	desc = "Repair undead or smite the living. A living target rolls constitution: on a failure it is also paralysed for 3 seconds."
 	button_icon_state = "raiseskele"
 	sound = 'sound/magic/whiteflame.ogg'
 
-	attunements = list(
-		/datum/attunement/dark = 0.4,
-		/datum/attunement/death = 0.5,
-	)
-
 	charge_required = FALSE
 	cooldown_time = 15 SECONDS
-	spell_cost = 30
+	spell_cost = 15
 
 /datum/action/cooldown/spell/strengthen_undead/is_valid_target(atom/cast_on)
 	. = ..()
@@ -34,5 +29,7 @@
 		cast_on.visible_message(span_danger("[cast_on] reforms under the vile energy!"), span_notice("I'm remade by dark magic!"))
 	else
 		cast_on.visible_message(span_info("Necrotic energy floods over [cast_on]!"), span_userdanger("I feel colder as the dark energy floods into me!"))
-		cast_on.Paralyze(5 SECONDS)
+		// A passed constitution roll leaves only the damage.
+		if(!target_resists(cast_on, STAT_CONSTITUTION, DICE_CONTEXT_PHYSICAL))
+			cast_on.Paralyze(3 SECONDS)
 		cast_on.adjustBruteLoss(20, damage_type = BCLASS_LASHING)

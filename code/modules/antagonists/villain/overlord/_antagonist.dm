@@ -68,6 +68,7 @@
 	if(ishuman(owner.current))
 		var/mob/living/carbon/human/overlord_human = owner.current
 		overlord_human.grant_reverie(REF(src), "Grave Vigil")
+	owner.make_caster(CASTER_FULL, /datum/attribute/skill/magic/arcane, STAT_INTELLIGENCE, 9, 8, 4)
 	for(var/datum/action/spell as anything in spells)
 		owner.current.add_spell(spell, source = src)
 
@@ -126,7 +127,7 @@
 	L.grant_undead_eyes()
 	L.skeletonize(FALSE)
 	L.equipOutfit(/datum/outfit/overlord)
-	L.set_patron(/datum/patron/inhumen/zizo)
+	L.set_patron(/datum/patron/faerun/evil_gods/Lolth)
 
 /datum/antagonist/overlord/proc/on_death(datum/source)
 	SIGNAL_HANDLER

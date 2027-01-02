@@ -27,6 +27,8 @@
 #define COMSIG_BORG_SAFE_DECONSTRUCT "borg_safe_decon"			//sent from borg mobs to itself, for tools to catch an upcoming destroy() due to safe decon (rather than detonation)
 #define COMSIG_MOB_ACTIVE_PERCEPTION "comsig_mob_active_perception"	//sent from mob/living/proc/look_around(): (mob/living/source)
 #define COMSIG_LIVING_WOUND_GAINED "wound_gained"
+/// From apply_damage() when the head takes damage after armour: (damage, damagetype)
+#define COMSIG_LIVING_HEAD_STRUCK "living_head_struck"
 
 // Client
 /// sent when a mob/login() finishes: (client)

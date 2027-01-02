@@ -27,6 +27,7 @@
 	give_bank_account = TRUE
 
 	attribute_sheet = /datum/attribute_holder/sheet/job/advclass/combat/adventurer_cleric/ironmaiden
+	class_level = 5
 
 
 	traits = list(
@@ -39,6 +40,7 @@
 
 	spells = list(
 		/datum/action/cooldown/spell/undirected/touch/orison,
+		/datum/action/cooldown/spell/spare_the_dying,
 		/datum/action/cooldown/spell/healing,
 		/datum/action/cooldown/spell/healing/greater,
 		/datum/action/cooldown/spell/attach_bodypart,
@@ -50,6 +52,13 @@
 		/datum/action/cooldown/spell/undirected/blade_ward,
 	)
 
+/datum/job/advclass/combat/adventurer_cleric/ironmaiden/after_spawn(mob/living/carbon/human/spawned, client/player_client)
+	. = ..()
+	var/holder = spawned.patron?.devotion_holder
+	if(holder)
+		var/datum/devotion/devotion = new holder()
+		devotion.make_cleric()
+		devotion.grant_to(spawned)
 
 /datum/outfit/adventurer_cleric/ironmaiden
 	name = "Iron Maiden"

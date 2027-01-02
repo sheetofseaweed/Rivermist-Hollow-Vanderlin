@@ -1,6 +1,7 @@
 ///// MANOR AREAS //////
 
 /area/indoors/town/keep
+	rest_shelter = TRUE
 	name = "Manor"
 	icon = 'icons/turf/areas/manor.dmi'
 	icon_state = "manor"
@@ -84,6 +85,7 @@
 	icon_state = "kitchen"
 
 /area/indoors/town/keep/kitchen/cellar
+	rest_shelter = FALSE
 	name = "Keep Kitchen Cellar"
 	icon_state = "kitchen"
 
@@ -156,6 +158,7 @@
 	icon_state = "manorgarri"
 
 /area/indoors/town/keep/gate
+	rest_shelter = FALSE
 	name = "Manor Gate"
 	icon_state = "manorgate"
 	background_track = 'sound/music/area/manorgarri.ogg'
@@ -192,6 +195,7 @@
 
 // Minor Nobles
 /area/indoors/town/noble_manor
+	rest_shelter = TRUE
 	icon = 'icons/turf/areas/manor.dmi'
 	icon_state = "noble"
 	background_track = 'sound/music/area/manor.ogg'

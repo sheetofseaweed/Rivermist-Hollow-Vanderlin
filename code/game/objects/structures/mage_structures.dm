@@ -13,7 +13,7 @@ GLOBAL_LIST_EMPTY(mana_fountains)
 	icon_state = "imbuement2"
 
 /obj/structure/door/arcyne
-	name = "arcyne door"
+	name = "arcane door"
 	icon_state = "arcyne"
 	blade_dulling = DULLING_BASH
 	resistance_flags = FIRE_PROOF
@@ -240,7 +240,7 @@ GLOBAL_LIST_EMPTY(mana_fountains)
 
 	else
 		if(!active)
-			to_chat(user, span_notice("I wave a hand through the circle of rocks, and pulse my arcyne magic through it. The leyline activates!"))
+			to_chat(user, span_notice("I wave a hand through the circle of rocks, and pulse my arcane magic through it. The leyline activates!"))
 			icon_state = "leylinerupture"
 			name = "active leyline"
 			desc = "An active tear into the leyline. It gives off plenty of energy."
