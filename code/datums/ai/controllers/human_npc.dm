@@ -68,12 +68,37 @@
 	new_pawn.AddComponent(/datum/component/ai_inventory_manager)
 	new_pawn.AddElement(/datum/element/interrupt_on_damage)
 	new_pawn.AddComponent(/datum/component/combat_vocalizer)
+	RegisterSignal(new_pawn, COMSIG_AI_BLACKBOARD_KEY_SET(BB_BASIC_MOB_CURRENT_TARGET), PROC_REF(update_combat_readiness))
+	RegisterSignal(new_pawn, COMSIG_AI_BLACKBOARD_KEY_CLEARED(BB_BASIC_MOB_CURRENT_TARGET), PROC_REF(update_combat_readiness))
 
 /datum/ai_controller/human_npc/UnpossessPawn(destroy)
 	UnregisterSignal(pawn, list(
 		COMSIG_MOB_MOVESPEED_UPDATED,
+		COMSIG_AI_BLACKBOARD_KEY_SET(BB_BASIC_MOB_CURRENT_TARGET),
+		COMSIG_AI_BLACKBOARD_KEY_CLEARED(BB_BASIC_MOB_CURRENT_TARGET),
 	))
 	return ..()
+
+/// Keeps the pawn in combat mode, in a defense it can use, for as long as it has someone to fight.
+/datum/ai_controller/human_npc/proc/update_combat_readiness()
+	SIGNAL_HANDLER
+	var/mob/living/living_pawn = pawn
+	if(QDELETED(living_pawn))
+		return
+	if(!isliving(blackboard[BB_BASIC_MOB_CURRENT_TARGET]))
+		living_pawn.cmode = FALSE
+		return
+	living_pawn.cmode = TRUE
+	living_pawn.d_intent = pick_defense_stance(living_pawn)
+
+/// A dodger by habit or by training dodges; whoever is trained with what they hold parries; the rest dodge.
+/datum/ai_controller/human_npc/proc/pick_defense_stance(mob/living/living_pawn)
+	if(initial(living_pawn.d_intent) == INTENT_DODGE || HAS_TRAIT(living_pawn, TRAIT_DODGEEXPERT))
+		return INTENT_DODGE
+	for(var/obj/item/held in living_pawn.held_items)
+		if(held.can_parry && held.associated_skill && living_pawn.get_skill_level(held.associated_skill) > 0)
+			return INTENT_PARRY
+	return INTENT_DODGE
 
 /datum/ai_controller/human_npc/proc/update_movespeed(mob/living/pawn)
 	SIGNAL_HANDLER

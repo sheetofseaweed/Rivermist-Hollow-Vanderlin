@@ -25,42 +25,28 @@
 			def_zone = BODY_ZONE_HEAD
 	var/protection = 0
 	var/obj/item/clothing/used
-	var/list/body_parts = list(skin_armor, head, wear_mask, wear_wrists, gloves, wear_neck, cloak, wear_armor, wear_shirt, shoes, wear_pants, backr, backl, belt) + wear_rings
-	for(var/bp in body_parts)
-		if(!bp)
+	var/innate_protection = physiology ? physiology.armor.get_rating(d_type) : 0
+	var/full_damage = damage || 999
+	// From the outside in: cloak and body armor, then the piece for each part, then what is worn beneath, then the skin.
+	var/list/layers = list(cloak, wear_armor, head, wear_mask, wear_neck, wear_wrists, gloves, shoes, wear_pants, backr, backl, belt) + wear_rings + list(wear_shirt, skin_armor)
+	for(var/obj/item/clothing/layer in layers)
+		if(!zone2covered(def_zone, layer.body_parts_covered))
 			continue
-		if(bp && istype(bp , /obj/item/clothing))
-			var/obj/item/clothing/C = bp
-			if(zone2covered(def_zone, C.body_parts_covered))
-				if(C.uses_integrity)
-					if(C.get_integrity() <= 0)
-						continue
-				var/val = C.get_armor_rating(d_type)
-				// The code below finally fixes the targetting order of armor > shirt > flesh. - Foxtrot (#gundamtanaka)
-				var/obj/item/armorworn = src.get_item_by_slot(ITEM_SLOT_ARMOR) // The armor we're wearing
-				var/obj/item/shirtworn = src.get_item_by_slot(ITEM_SLOT_SHIRT) // The shirt we're wearing
-				var/armor_protection = 0 // We are going to check if the armor protects more than the shirt.
-				if(bp == armorworn && (armorworn.uses_integrity && armorworn.get_integrity() > 0) && zone2covered(def_zone, armorworn.body_parts_covered)) // If the targeted bodypart has an armor...
-					if(val > 0) // ...and it's an actual armor with armor values...
-						if(val > protection)
-							protection = val
-							armor_protection = val
-							used = armorworn // ...force us to use it above all!
-				// If we don't have armor equipped or the one we have is broken...
-				else if(bp == shirtworn)
-					if(val > 0) // ...and it's not just a linen shirt...
-						if(val > protection && val > armor_protection)
-							protection = val
-							if(skin_armor)
-								used = skin_armor
-							else
-								used = shirtworn //  ...skip straight to the shirt slot, and target it!
-				// Otherwise, proceed with normal assignment of bodypart protected by armor that isn't armor or shirt
-				else if(!istype(bp, wear_armor) && !istype(bp, wear_shirt))
-					if(val > 0)
-						if(val > protection)
-							protection = val
-							used = C
+		if(layer.uses_integrity && layer.get_integrity() <= 0)
+			continue
+		var/val = layer.get_armor_rating(d_type)
+		if(val <= 0)
+			continue
+		// The outermost layer that stops the blow takes it, whatever lies beneath.
+		var/layer_pen_info = isnull(pen_info) ? get_pen_info(attacker, used_weapon, used_intent, armor_penetration, val + innate_protection) : pen_info
+		if(get_armor_blocked_damage(d_type, val + innate_protection, armor_penetration, damage, layer_pen_info) >= full_damage)
+			protection = val
+			used = layer
+			break
+		// If no layer stops it, the best one softens it; of equals, the outer.
+		if(val > protection)
+			protection = val
+			used = layer
 
 	var/obj/item/clothing/cloak/boiler/steam_boiler = get_item_by_slot(ITEM_SLOT_BACK_R) || get_item_by_slot(ITEM_SLOT_BACK_L)
 	if(!istype(steam_boiler))
@@ -68,9 +54,7 @@
 
 	var/boiler_damage = damage / 5
 
-	var/total_protection = protection
-	if(physiology)
-		total_protection += physiology.armor.get_rating(d_type)
+	var/total_protection = protection + innate_protection
 
 	if(used)
 		if(used.blocksound)
@@ -80,7 +64,7 @@
 		// Worked out from the returned rating, as in run_armor_check(), so the piece and the body agree on the hit.
 		var/hit_pen_info = isnull(pen_info) ? get_pen_info(attacker, used_weapon, used_intent, armor_penetration, total_protection) : pen_info
 		var/blocked_damage = get_armor_blocked_damage(d_type, total_protection, armor_penetration, damage, hit_pen_info)
-		var/fully_stopped = blocked_damage >= (damage || 999)
+		var/fully_stopped = blocked_damage >= full_damage
 		if(protection_tier > ARMOR_TIER_NONE && (d_type in ARMOR_DR_PIERCE_TYPES))
 			intdamage = get_armor_blocked_damage(d_type, protection, armor_penetration, damage)
 		// Blunt-rated armor fully absorbs the blow for the wearer but bruises at 1.6x;

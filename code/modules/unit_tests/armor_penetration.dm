@@ -347,6 +347,50 @@
 	strike(swordsman, defender)
 	TEST_ASSERT_EQUAL(last_wear, 17, "A sword thrust from an adjacent tile should keep its penetration.")
 
+/// Of several layers over one place, the outermost that stops a blow takes it; the best softens one that none can stop.
+/datum/unit_test/armor_penetration/layers
+
+/// A blow to the chest of someone in brigandine over mail. Returns how much each of the two pieces wore and how much was stopped.
+/datum/unit_test/armor_penetration/layers/proc/hit(damage_type, penetration)
+	var/mob/living/carbon/human/defender = allocate(/mob/living/carbon/human, centre)
+	var/obj/item/clothing/outer = allocate(/obj/item/clothing/armor/brigandine, centre)
+	var/obj/item/clothing/under = allocate(/obj/item/clothing/armor/chainmail, centre)
+	defender.equip_to_slot_or_del(outer, ITEM_SLOT_ARMOR)
+	defender.equip_to_slot_or_del(under, ITEM_SLOT_SHIRT)
+	if(QDELETED(outer) || QDELETED(under) || outer.loc != defender || under.loc != defender)
+		return null
+	var/outer_before = outer.get_integrity()
+	var/under_before = under.get_integrity()
+	var/stopped = defender.run_armor_check(defender.get_bodypart(BODY_ZONE_CHEST), damage_type, armor_penetration = penetration, damage = 20)
+	return list("outer" = outer_before - outer.get_integrity(), "under" = under_before - under.get_integrity(), "stopped" = stopped)
+
+/datum/unit_test/armor_penetration/layers/Run()
+	// Brigandine: slash 50, stab 25, blunt 50. Mail: slash 50, stab 50, blunt 25.
+	var/list/bite = hit("stab", 0)
+	TEST_ASSERT_NOTNULL(bite, "Test setup: could not wear brigandine over mail.")
+	TEST_ASSERT(bite["stopped"] >= 20, "A stab with no penetration should be stopped.")
+	TEST_ASSERT(bite["outer"] > 0, "The outer piece can stop a stab with no penetration, so it should take it.")
+	TEST_ASSERT_EQUAL(bite["under"], 0, "The mail beneath should not be touched by a blow the outer piece stops.")
+
+	var/list/thrust = hit("stab", 30)
+	TEST_ASSERT(thrust["stopped"] >= 20, "A thrust that beats the outer piece should still be stopped by the mail.")
+	TEST_ASSERT_EQUAL(thrust["outer"], 0, "A piece that cannot stop the blow should not wear when one beneath can.")
+	TEST_ASSERT(thrust["under"] > 0, "The mail should take the thrust the outer piece could not stop.")
+
+	var/list/spear = hit("stab", 40)
+	TEST_ASSERT(spear["stopped"] > 0 && spear["stopped"] < 20, "A thrust no layer stops should be softened, not stopped.")
+	TEST_ASSERT_EQUAL(spear["outer"], 0, "When no layer stops a blow, the best one should take it, not the outer.")
+	TEST_ASSERT(spear["under"] > 0, "When no layer stops a blow, the best one should wear.")
+
+	var/list/cut = hit("slash", 40)
+	TEST_ASSERT(cut["stopped"] > 0 && cut["stopped"] < 20, "A cut no layer stops should be softened, not stopped.")
+	TEST_ASSERT(cut["outer"] > 0, "Of two equal layers that cannot stop a blow, the outer should take it.")
+	TEST_ASSERT_EQUAL(cut["under"], 0, "Of two equal layers that cannot stop a blow, the inner should be spared.")
+
+	var/list/club = hit("blunt", 0)
+	TEST_ASSERT(club["outer"] > 0, "The outer piece soaks a blunt blow, so it should take it.")
+	TEST_ASSERT_EQUAL(club["under"], 0, "The mail beneath should not be touched by a blunt blow the outer piece soaks.")
+
 /// Ordinary humanoid NPCs start with worn body armor, the toughest ones and everyone else with whole armor.
 /datum/unit_test/armor_penetration/npc_armor
 

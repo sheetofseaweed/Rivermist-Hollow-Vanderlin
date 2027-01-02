@@ -2,13 +2,6 @@
 // windup, but this effect makes the windup *visible game state*: clicks are
 // gated via is_swinging(), and disrupt-type swings can be cancelled by a hit.
 
-/// Shortest windup, in deciseconds, that outlines the swinger.
-#define SWING_TELEGRAPH_MIN 4
-/// The effect outlives the windup by this much, so the disrupt check after the sleep can still read it.
-#define SWING_WINDUP_GRACE 2
-/// Windup of the heaviest animals, in deciseconds.
-#define BEAST_HEAVY_WINDUP 7
-
 /datum/status_effect/swingdelay
 	id = "swingdelay"
 	duration = 1 SECONDS

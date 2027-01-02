@@ -439,8 +439,8 @@
 
 /datum/unit_test/flight/dive_parried/Run()
 	var/mob/living/carbon/human/harpy = make_diver()
-	var/mob/living/carbon/human/prey = allocate(/mob/living/carbon/human, ground)
-	prey.adjust_skill_level(/datum/attribute/skill/combat/swords, 40)
+	var/mob/living/carbon/human/unit_test_parry_roll/prey = allocate(/mob/living/carbon/human/unit_test_parry_roll, ground)
+	prey.forced_result = DICE_SUCCESS
 	prey.put_in_active_hand(allocate(/obj/item/weapon/sword))
 	prey.cmode = TRUE
 	prey.d_intent = INTENT_PARRY
